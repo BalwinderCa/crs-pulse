@@ -1,0 +1,58 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Updates from 'expo-updates';
+import { applyUpdateAtLaunch } from '@/services/otaService';
+
+jest.mock('expo-updates', () => ({
+  isEnabled: true,
+  checkForUpdateAsync: jest.fn(),
+  fetchUpdateAsync: jest.fn(),
+  reloadAsync: jest.fn(),
+}));
+
+const check = Updates.checkForUpdateAsync as jest.Mock;
+const fetchUpdate = Updates.fetchUpdateAsync as jest.Mock;
+const reload = Updates.reloadAsync as jest.Mock;
+const yes = () => true;
+
+describe('applyUpdateAtLaunch', () => {
+  const dev = (global as { __DEV__?: boolean }).__DEV__;
+  beforeAll(() => { (global as { __DEV__?: boolean }).__DEV__ = false; });
+  afterAll(() => { (global as { __DEV__?: boolean }).__DEV__ = dev; });
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await AsyncStorage.clear();
+    check.mockResolvedValue({ isAvailable: true });
+    fetchUpdate.mockResolvedValue({ isNew: true, manifest: { id: 'u1' } });
+  });
+
+  it('reloads into a new update, but only once for that update', async () => {
+    expect(await applyUpdateAtLaunch(1000, yes)).toBe(true);
+    expect(await applyUpdateAtLaunch(1000, yes)).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('boots normally with no update', async () => {
+    check.mockResolvedValue({ isAvailable: false });
+    expect(await applyUpdateAtLaunch(1000, yes)).toBe(false);
+    expect(fetchUpdate).not.toHaveBeenCalled();
+  });
+
+  it('boots normally offline', async () => {
+    check.mockRejectedValue(new Error('offline'));
+    expect(await applyUpdateAtLaunch(1000, yes)).toBe(false);
+  });
+
+  it('gives up after the cap and never reloads later', async () => {
+    let finish: (v: unknown) => void = () => {};
+    fetchUpdate.mockReturnValue(new Promise((r) => { finish = r; }));
+    expect(await applyUpdateAtLaunch(10, yes)).toBe(false);
+    finish({ isNew: true, manifest: { id: 'u1' } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('does not reload a launch that came from a notification', async () => {
+    expect(await applyUpdateAtLaunch(1000, () => false)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+});

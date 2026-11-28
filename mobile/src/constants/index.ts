@@ -88,6 +88,8 @@ export const STORAGE_KEYS = {
   LAST_SEEN_DRAW: 'crs_pulse.last_seen_draw_number',
   PUSH_TOKEN: 'crs_pulse.push_token',
   ONBOARDING_SEEN: 'crs_pulse.onboarding_seen',
+  /** Id of the over-the-air update the app last reloaded into at launch. */
+  OTA_RELOADED: 'crs_pulse.ota_reloaded',
   TRACKED_APPLICATION: 'crs_pulse.tracked_application',
   APPLICATION_HISTORY: 'crs_pulse.application_history',
   CALCULATOR_INPUTS: 'crs_pulse.calculator_inputs',

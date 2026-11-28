@@ -11,6 +11,10 @@ export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 // A tap that launched the app arrives before the navigator exists.
 let pending: PushTarget | null = null;
+let tapped = false;
+
+/** Whether a notification tap has opened a screen in this run. */
+export const openedFromPush = (): boolean => tapped;
 
 function go(target: PushTarget): void {
   // Never skip onboarding.
@@ -27,6 +31,7 @@ function go(target: PushTarget): void {
 }
 
 export function openFromPush(target: PushTarget): void {
+  tapped = true;
   if (navigationRef.isReady()) go(target);
   else pending = target;
 }
