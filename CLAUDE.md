@@ -147,6 +147,12 @@ managed publishing is off, so it goes live on approval. The public Data safety p
 user-generated content"; "Name" is not declared (display names are random). The rating summary shows
 all-ages ratings with no descriptors; it doesn't show the individual answers.
 
+**2026-11-30: second 1.0.19 update** (group `8424bdac`, iOS and Android, from `c33ac5b`): clearer CRS
+calculator (floating "Open Language" card removed, CLB 4+ instruction highlighted, disclaimer at the
+bottom), more padding in the Share my timeline header, and a 4 s (was 3 s) app open wait. Seen only in an
+iOS simulator dev build (not the score state, dark mode, French or Android) and published without a device
+test. To judge the wait, compare `ad_late` and `ad_shown` `placement: launch` per open on 1.0.19.
+
 **Apply-update-on-first-launch is parked** on local branch `feature/ota-first-launch` (`0a0ba60`, not
 pushed): `otaService.applyUpdateAtLaunch` holds the splash up to 4 s and reloads into a new update. Unit
 tested only, never run on a release build. A slow update can miss the cap, partly because JS update calls
