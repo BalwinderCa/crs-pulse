@@ -753,9 +753,14 @@ Checked 2026-11-30: none of the 310 KV tokens carries a trial start (`g`), so no
 with both App Store products, entitlement `pro` exists, the In-App Purchase key shows valid credentials and the
 iOS public key matches eas.json. No App Store Connect API key is uploaded (products show "Could not check") and
 no Apple server notification has arrived. The worker's secret value is untested until a sandbox purchase.
-**Before release:** deploy the worker, check the RevenueCat dashboard and secret, submit both subscriptions with the
-version, update the App Store privacy label (Purchases → Purchase History), publish the terms and privacy
-text and the website's "no subscriptions" FAQ, and test a sandbox purchase and restore on a device. OTAs for
+**Release progress (2026-12-01):** iOS build 78 (1.0.20) is in TestFlight; a sandbox purchase and restore worked
+on a device, and the plan survived a reinstall. Worker deployed (version `4a2f381e`; `/register` honours `proGate`). Website
+FAQ, terms and privacy text pushed to main (`9f978bc`). App Store privacy label has Purchases (App Functionality, not
+linked, no tracking). The 1.0.20 version exists in App Store Connect (build 78 attached, manual release, What's New en and
+fr-CA, Pro review notes, terms and privacy links at the end of both descriptions). **Still open:** a paywall screenshot for
+each subscription's review information, add both subscriptions to the version, then Add for Review; French copy review; the
+worker's RevenueCat secret is untested (a sandbox purchase never reached it, since the worker was deployed after);
+the free week's end and the post-trial lock were not tested. OTAs for
 1.0.19 must come from branch `release/1.0.19`.
 
 **Rewarded ad in Settings ("3 days without ads"): removed 2026-11-14.** It shipped in the fourth
