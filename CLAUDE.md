@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-CRS Pulse is a React Native (Expo) mobile app for Canadian Express Entry immigration applicants. It bundles several eligibility calculators (CRS, FSW 67-point grid, BC PNP SIRS, SINP EOI), fetches live IRCC draw results, provides analytics (free draw insights plus the personalised "Your Plan" tab, monetised entirely with Google AdMob ads), tracks the user's application with a milestone timeline / processing-time estimates / per-program document checklists, and delivers push notifications via a Cloudflare Worker. All user profile data stays on-device. Only anonymous Expo push tokens go to the worker, and anonymous usage events (screens, taps, lifecycle) go to PostHog. There are no in-app purchases and no payment data of any kind.
+CRS Pulse is a React Native (Expo) mobile app for Canadian Express Entry immigration applicants. It bundles several eligibility calculators (CRS, FSW 67-point grid, BC PNP SIRS, SINP EOI), fetches live IRCC draw results, provides analytics (free draw insights plus the personalised "Your Plan" tab, monetised entirely with Google AdMob ads), tracks the user's application with a milestone timeline / processing-time estimates / per-program document checklists, and delivers push notifications via a Cloudflare Worker. All user profile data stays on-device. Only anonymous Expo push tokens go to the worker, and anonymous usage events (screens, taps, lifecycle) go to PostHog. Up to 1.0.19 there are no in-app purchases; 1.0.20 (not yet released) adds the optional iOS Pro subscription (see Monetisation), with payments handled by Apple and RevenueCat.
 
 The repository has two independent workspaces:
 - `mobile/` — Expo React Native app
@@ -642,7 +642,7 @@ Optional: `EXPO_PUBLIC_POSTHOG_KEY`/`_HOST` (analytics; off when unset and in de
 `src/services/` holds cross-feature services:
 - `pushService.ts` — Expo token register/revoke against the worker; skips on simulator/Expo Go
 - `errorReporter.ts` — Production-safe error reporter; ring-buffer of recent errors, POST to optional `EXPO_PUBLIC_ERROR_REPORT_URL`; no-ops/console in dev; installs global JS error handler
-- `analyticsService.ts` — Anonymous PostHog analytics: lifecycle events, screen views (reported from `RootNavigator`'s `onStateChange`, since PostHog's screen autocapture doesn't support React Navigation 7), and taps. `personProfiles: 'never'`, no session replay, and touch autocapture is narrowed to `testID`/`ph-label` because its default records the tapped element's text, which on calculator screens is the user's own data. Custom events go through `track()`, whose `EventProperties` map types every event and its allowed properties: `crs_calculated`, `push_enabled`/`_disabled`/`_enable_failed`, `milestone_added`, `checklist_item_checked`, `ad_shown` (app open ads add `placement`: `launch` or `resume`), `ad_late` (an app open ad that loaded after the splash cap, with its `load_ms`), `push_opened` (a tapped push: `type`, plus `draw_number` for `new_draw`; counted once per notification even when a cold start delivers it twice), `review_requested` (the native rating sheet was requested: `trigger` is `checklist` or `moments`; the OS may still not show it). Key buttons carry a stable `ph-label` (e.g. `home-calculate-crs`, `menu-<id>`, `draws-filter-<category>`) so taps are readable in PostHog; add one to any new button you want to measure. **Never send calculator inputs, scores, timeline or checklist data as event properties.** The public privacy policy (`docs/PRIVACY_POLICY.md`) promises this. Production builds send events to `https://t.crspulse.com`, PostHog's managed reverse proxy (a CNAME on `crspulse.com` to `proxyhog.com`), so blocklists that match `*.posthog.com` don't drop them. Builds up to and including 1.0.9 still post straight to `us.i.posthog.com`. Keep that CNAME in place for as long as proxied builds are installed.
+- `analyticsService.ts` — Anonymous PostHog analytics: lifecycle events, screen views (reported from `RootNavigator`'s `onStateChange`, since PostHog's screen autocapture doesn't support React Navigation 7), and taps. `personProfiles: 'never'`, no session replay, and touch autocapture is narrowed to `testID`/`ph-label` because its default records the tapped element's text, which on calculator screens is the user's own data. Custom events go through `track()`, whose `EventProperties` map types every event and its allowed properties: `crs_calculated`, `push_enabled`/`_disabled`/`_enable_failed`, `milestone_added`, `checklist_item_checked`, `ad_shown` (app open ads add `placement`: `launch` or `resume`), `ad_late` (an app open ad that loaded after the splash cap, with its `load_ms`), `push_opened` (a tapped push: `type`, plus `draw_number` for `new_draw`; counted once per notification even when a cold start delivers it twice), `review_requested` (the native rating sheet was requested: `trigger` is `checklist` or `moments`; the OS may still not show it), `paywall_viewed` (from 1.0.20). Key buttons carry a stable `ph-label` (e.g. `home-calculate-crs`, `menu-<id>`, `draws-filter-<category>`) so taps are readable in PostHog; add one to any new button you want to measure. **Never send calculator inputs, scores, timeline or checklist data as event properties.** The public privacy policy (`docs/PRIVACY_POLICY.md`) promises this. Production builds send events to `https://t.crspulse.com`, PostHog's managed reverse proxy (a CNAME on `crspulse.com` to `proxyhog.com`), so blocklists that match `*.posthog.com` don't drop them. Builds up to and including 1.0.9 still post straight to `us.i.posthog.com`. Keep that CNAME in place for as long as proxied builds are installed.
 
 **The website (`web/build.mjs`) sends to the same PostHog project** through the same proxy
 (`$lib` = `web`, filter on it to separate site from app), cookieless (`cookieless_mode:
@@ -734,7 +734,25 @@ paging, report: 3 reports hide, and the admin.crspulse.com sidebar shows a red c
 reports, which replaced the per-report email on 2026-11-18; block, share/edit/stop, offline catch-up
 on the next launch, dark mode, French).
 
-### Monetisation: ads only, no IAP
+### Monetisation: ads + Pro subscription (from 1.0.20)
+
+**Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat
+subscription (`react-native-purchases` v11) with one entitlement, `pro`, monthly and yearly
+(`crspulse_pro_monthly` / `_yearly`). **One rule for existing and new users:** 7 days free from the first
+launch of a Pro build (`PRO_TRIAL_START`, kept on Reset All Data), with **no ads** during them. After that,
+processing-time alerts, AOR-month alerts and *changing* the appearance need Pro, and ads return; a look
+already chosen stays applied. A one-time notice (`ProNotice`, on Home) says when the week ends. **Where Pro
+can't be bought** (no RevenueCat key: Android today) nothing locks, ads stay, no Pro UI shows and the trial
+clock doesn't start: `isProOn` (features) and `isProAdFree` (ads) in `src/store/proStore.ts`. **Worker:**
+only a `/register` carrying `proGate: 1` gets a trial start (`g`) and can be limited, so 1.0.19 and Android
+tokens are never cut off; `x` is the paid-until time from RevenueCat (`REVENUECAT_SECRET`), kept if a
+lookup fails. Analytics adds only `paywall_viewed` (conversions come from RevenueCat; no purchase data goes to PostHog).
+**Before release:** count KV tokens stamped with `g` by the Nov 18–25 Pro worker (not re-registered ones would
+count as expired), deploy the worker, check the RevenueCat dashboard and secret, remove the
+stores' one-week introductory offer (the app already gives the week), submit both subscriptions with the
+version, update the App Store privacy label (Purchases → Purchase History), publish the terms and privacy
+text and the website's "no subscriptions" FAQ, and test a sandbox purchase and restore on a device. OTAs for
+1.0.19 must come from branch `release/1.0.19`.
 
 **Rewarded ad in Settings ("3 days without ads"): removed 2026-11-14.** It shipped in the fourth
 and fifth 1.0.15 updates and natively in 1.0.16 (iOS build 69, Android versionCode 33). One user
@@ -746,7 +764,7 @@ they can be deleted once no install can hold one. The AdMob rewarded ad units
 **AdMob's rewarded-ad policy forbids a plain "watch to support us" button**; there must be a real
 in-app reward, stated before the ad, and declining must cost nothing.
 
-**The app has no in-app purchase.** Everything, including the analytics "Your Plan" tab, is free; revenue comes from AdMob alone. `react-native-iap` was removed on 2026-09-08 because Google Play began rejecting uploads that bundle Play Billing < 8.0.0, and react-native-iap 12.x pins 7.0.0. Moving to a Billing-8 release (14.0.0+) would have required `react-native-nitro-modules`, Kotlin 2.1 and compileSdk 36 — an Expo SDK upgrade — so with the purchase never having been sold (Android had 0 installs, and the product was Play-only so it never loaded on iOS) the purchase path was dropped instead.
+**Until 1.0.20 the app had no in-app purchase** (see Pro above). The analytics "Your Plan" tab stays free. `react-native-iap` was removed on 2026-09-08 because Google Play began rejecting uploads that bundle Play Billing < 8.0.0, and react-native-iap 12.x pins 7.0.0. Moving to a Billing-8 release (14.0.0+) would have required `react-native-nitro-modules`, Kotlin 2.1 and compileSdk 36 — an Expo SDK upgrade — so with the purchase never having been sold (Android had 0 installs, and the product was Play-only so it never loaded on iOS) the purchase path was dropped instead.
 
 Removed with it: `premiumStore`, `iapService`, the `paywall` feature, `UpgradeBanner`, the header PRO badge, and the locked "Your Plan" preview. Ads never gated on entitlement — `AdBanner` checks `MONETIZATION_ENABLED` and ad availability only — so ad behaviour is unchanged. **Do not reintroduce `react-native-iap` without first checking the Play Billing minimum**, which Google raises periodically.
 

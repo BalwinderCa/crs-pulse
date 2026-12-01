@@ -14,9 +14,11 @@ CRS Pulse is an independent app. It is **not** affiliated with, endorsed by, or 
 
 The app does not require an account. Your profile and calculator inputs are stored on your device. Our limited data practices are described in the [Privacy Policy](./PRIVACY_POLICY.md), which is incorporated into these Terms by reference.
 
-## 3. Free to use, ad-supported
+## 3. Free features, ads and Pro
 
-CRS Pulse is **free** — the calculators, live draws, analytics, timeline, and push alerts are all available at no charge. The app shows small banner ads (Google AdMob). There are no in-app purchases, no trials, and no subscriptions.
+The calculators, live draws, analytics, timeline, Community and new-draw alerts are free. The free app shows ads (Google AdMob).
+
+On iOS, **Pro** is an optional auto-renewing subscription (monthly or yearly) that removes ads, adds processing-time and same-AOR-month alerts, and lets you change the app's appearance. Pro features are open to everyone for 7 days from first opening a version that includes Pro. After that they need a subscription; an appearance you already chose stays. The price is shown before you buy. Payment is charged to your Apple Account, and the subscription renews unless you cancel at least 24 hours before the period ends, in your account settings. On Android there is currently no subscription and these features are not limited.
 
 ## 4. Acceptable use
 
