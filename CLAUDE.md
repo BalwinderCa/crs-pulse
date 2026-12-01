@@ -747,9 +747,9 @@ clock doesn't start: `isProOn` (features) and `isProAdFree` (ads) in `src/store/
 only a `/register` carrying `proGate: 1` gets a trial start (`g`) and can be limited, so 1.0.19 and Android
 tokens are never cut off; `x` is the paid-until time from RevenueCat (`REVENUECAT_SECRET`), kept if a
 lookup fails. Analytics adds only `paywall_viewed` (conversions come from RevenueCat; no purchase data goes to PostHog).
+The App Store's one-week introductory offers on both products were deleted on 2026-11-30 (the app gives the week).
 **Before release:** count KV tokens stamped with `g` by the Nov 18–25 Pro worker (not re-registered ones would
-count as expired), deploy the worker, check the RevenueCat dashboard and secret, remove the
-stores' one-week introductory offer (the app already gives the week), submit both subscriptions with the
+count as expired), deploy the worker, check the RevenueCat dashboard and secret, submit both subscriptions with the
 version, update the App Store privacy label (Purchases → Purchase History), publish the terms and privacy
 text and the website's "no subscriptions" FAQ, and test a sandbox purchase and restore on a device. OTAs for
 1.0.19 must come from branch `release/1.0.19`.
