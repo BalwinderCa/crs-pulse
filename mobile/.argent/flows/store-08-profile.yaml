@@ -1,0 +1,10 @@
+# My Profile screen (Settings > My Profile): saved CRS profile details. Run after store-02-crs.
+steps:
+  - launch: com.crspulse.app
+  - await: { visible: { text: Recent Draws } }
+  - await: { idle: true }
+  - tap: { text: Profile }
+  - await: { idle: true }
+  - tap: { text: My Profile }
+  - wait: 1500
+  - await: { idle: true }

@@ -117,6 +117,21 @@ const config = {
       subhead: { "en-US": "Your score against real cutoffs, and what would move it." },
     },
 
+    {
+      kind: "screenshot",
+      id: "community",
+      flow: "store-07-community",
+      headline: { "en-US": "See where others are in line" },
+      subhead: { "en-US": "Anonymous timelines from applicants with your program." },
+    },
+    {
+      kind: "screenshot",
+      id: "profile",
+      flow: "store-08-profile",
+      headline: { "en-US": "Your details stay on your phone" },
+      subhead: { "en-US": "Saved once, used by every calculator." },
+    },
+
     // Exactly one preview scene. Clips are joined as recorded: Apple requires an
     // app preview to be a plain screen recording, no bezel and no captions.
     // Play takes no video upload (its promo is a YouTube link), so the Android

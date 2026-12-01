@@ -8,7 +8,9 @@
     "timeline",
     "calculators",
     "analytics",
-    "crs"
+    "crs",
+    "community",
+    "profile"
   ],
   "template": "editorial",
   "layout": "classic",

@@ -1,0 +1,12 @@
+# Community feed (Timeline > Community). Reads the live feed; random display names only.
+# Run after store-02-crs so the profile exists, from a build that has the real push key.
+steps:
+  - launch: com.crspulse.app
+  - await: { visible: { text: Recent Draws } }
+  - await: { idle: true }
+  - tap: { text: Timeline }
+  - await: { idle: true }
+  - tap: { text: Community }
+  - echo: The feed fetches from the worker on first open.
+  - wait: 6000
+  - await: { idle: true }
