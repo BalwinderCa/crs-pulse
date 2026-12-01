@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/common/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useProfileStore, type CalcInputs, DEFAULT_CALC_INPUTS } from '@/store/profileStore';
@@ -682,12 +682,14 @@ export default function DashboardScreen() {
       >
         {/* Calculator */}
         <View style={st.calcSection}>
-          <Text style={[st.calcSub, { color: c.textMuted }]}>
-            {scoreReady ? t('crsCalculator.scoreLive') : t('crsCalculator.enterScores')}
-          </Text>
-          <Text style={[st.disclaimer, { color: c.textMuted }]}>
-            {t('crsCalculator.disclaimer')}
-          </Text>
+          {scoreReady ? (
+            <Text style={[st.calcSub, { color: c.textMuted }]}>{t('crsCalculator.scoreLive')}</Text>
+          ) : (
+            <View style={[st.enterBox, { backgroundColor: accent + '15', borderColor: accent + '55' }]}>
+              <Ionicons name="information-circle" size={20} color={accent} />
+              <Text style={[st.enterTxt, { color: c.textPrimary }]}>{t('crsCalculator.enterScores')}</Text>
+            </View>
+          )}
 
           <SectionHeader title={t('crsCalculator.sectionPersonal')}        icon="person-outline"    expanded={exp.personal}
             onToggle={() => tog('personal')}   summaryText={persSummary} score={scoreReady ? result.agePoints : null} />
@@ -732,11 +734,15 @@ export default function DashboardScreen() {
             <Ionicons name="chevron-forward" size={15} color="#fff" />
           </TouchableOpacity>
         )}
+
+        <Text style={[st.disclaimer, { color: c.textMuted }]}>
+          {t('crsCalculator.disclaimer')}
+        </Text>
       </ScrollView>
 
       {/* ── Floating score pill (taps pass through to the inputs below) ── */}
       <View style={[st.floatWrap, { bottom: floatingBottomOffset }]} pointerEvents="box-none">
-        {scoreReady ? (
+        {scoreReady && (
           <View
             style={[st.floatCard, { backgroundColor: c.surfaceCard, borderColor: c.border,
               shadowColor: scoreClr }]}
@@ -767,19 +773,6 @@ export default function DashboardScreen() {
               ) : null}
             </View>
           </View>
-        ) : (
-          <View
-            style={[st.floatHint, { backgroundColor: c.surfaceCard, borderColor: c.border }]}
-            pointerEvents="none"
-          >
-            <Ionicons name="calculator-outline" size={15} color={c.textMuted} />
-            <Text style={[st.floatHintTxt, { color: c.textMuted }]}>
-              <Trans
-                i18nKey="crsCalculator.floatHint"
-                components={{ accent: <Text style={{ color: accent }} /> }}
-              />
-            </Text>
-          </View>
         )}
       </View>
     </SafeAreaView>
@@ -806,8 +799,13 @@ const st = StyleSheet.create({
 
   // Calculator
   calcSection: { marginTop: spacing.md, marginBottom: spacing.lg },
-  calcSub:     { fontSize: typography.xs, marginBottom: spacing.xs },
+  calcSub:     { fontSize: typography.xs, marginBottom: spacing.base },
   disclaimer:  { fontSize: typography.xs, lineHeight: 16, marginBottom: spacing.lg, fontStyle: 'italic' },
+
+  enterBox:    { flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+                 borderWidth: 1, borderRadius: borderRadius.lg,
+                 paddingHorizontal: spacing.base, paddingVertical: spacing.md, marginBottom: spacing.base },
+  enterTxt:    { flex: 1, fontSize: typography.sm, lineHeight: 20, fontWeight: typography.semibold },
 
   // Section header
   secHeader: { flexDirection: 'row', alignItems: 'center', padding: spacing.lg,
@@ -893,9 +891,4 @@ const st = StyleSheet.create({
                 gap: 2, paddingVertical: spacing.md, borderRadius: borderRadius.lg,
                 marginTop: spacing.sm, marginBottom: spacing.base },
   fabTxt:     { color: '#fff', fontSize: typography.sm, fontWeight: typography.bold },
-
-  floatHint:    { flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-                  borderRadius: borderRadius.xl, borderWidth: 1,
-                  paddingHorizontal: spacing.base, paddingVertical: spacing.md },
-  floatHintTxt: { flex: 1, fontSize: typography.sm },
 });

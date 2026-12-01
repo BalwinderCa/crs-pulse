@@ -174,8 +174,9 @@ export function ShareTimelineModal({ visible, onClose }: { visible: boolean; onC
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.base,
-         paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  // Roomy top and sides: the iOS page sheet's rounded corners clip a button placed any closer.
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl,
+         paddingTop: spacing.xl, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   barSide: { width: 96 },
   barTitle: { flex: 1, textAlign: 'center', fontSize: typography.base, fontWeight: typography.semibold },
   barBtnTxt: { fontSize: typography.base },

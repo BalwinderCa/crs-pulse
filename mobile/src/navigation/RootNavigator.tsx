@@ -46,7 +46,8 @@ const BOOT_TIMEOUT_MS = 5_000;
 // Hard cap on how long the splash waits for an app-open ad to load. Past this
 // the splash hides with no ad — a slow or unfilled request must never turn the
 // launch into a stall.
-const SPLASH_AD_TIMEOUT_MS = 3_000;
+// 4s, up from 3s: the median ad that missed the 3s cap took 3.6s to load.
+const SPLASH_AD_TIMEOUT_MS = 4_000;
 
 export default function RootNavigator() {
   const { profile, load: loadProfile } = useProfileStore();

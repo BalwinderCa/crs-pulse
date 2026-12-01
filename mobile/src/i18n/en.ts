@@ -487,7 +487,6 @@ const en = {
     category: 'CATEGORY',
     vsCutoff: 'vs cutoff',
     viewAnalytics: 'See your odds & draw trends',
-    floatHint: 'Open <accent>Language</accent> and set all 4 CLB scores to see your CRS',
     sectionPersonal: 'Personal',
     sectionEducation: 'Education',
     sectionLanguage: 'Language',

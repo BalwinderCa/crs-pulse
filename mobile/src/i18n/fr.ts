@@ -497,7 +497,6 @@ const fr: TranslationKeys = {
     category: 'CATÉGORIE',
     vsCutoff: 'vs seuil',
     viewAnalytics: 'Voir vos chances et les tendances',
-    floatHint: 'Ouvrez <accent>Langue</accent> et saisissez les 4 scores NCLC pour voir votre SGC',
     sectionPersonal: 'Personnel',
     sectionEducation: 'Éducation',
     sectionLanguage: 'Langue',
