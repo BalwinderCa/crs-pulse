@@ -346,8 +346,8 @@ test('AOR digest: 20 shares in a night become one push with the count, after 30 
   const { queueAorMonth, flushAorDigests } = await import('./index.ts');
   const { registerToken } = await import('./tokenStore.ts');
   const kv = new MetaKV() as unknown as KVNamespace;
-  await registerToken(kv, 'ExpoPushToken[me]', 'ios', { d: 1, t: 1, a: '2026-03' });
-  await registerToken(kv, 'ExpoPushToken[sharer]', 'ios', { d: 1, t: 1, a: '2026-03' });
+  await registerToken(kv, 'ExpoPushToken[me]', 'ios', { d: 1, t: 1, a: '2026-03', g: Date.now() });
+  await registerToken(kv, 'ExpoPushToken[sharer]', 'ios', { d: 1, t: 1, a: '2026-03', g: Date.now() });
   await registerToken(kv, 'ExpoPushToken[other]', 'ios', { d: 1, t: 1, a: '2026-04' });
   const t0 = Date.UTC(2026, 10, 18, 2, 0);
   for (let i = 0; i < 19; i++) await queueAorMonth(kv, '2026-03', `id${i}`, `admin${i}`, null, t0 + i * 60_000);
@@ -366,4 +366,46 @@ test('AOR digest: 20 shares in a night become one push with the count, after 30 
   await queueAorMonth(kv, '2026-03', 'id21', 'late', null, t0 + 2 * 3600_000);
   assert.deepEqual(await flushAorDigests(kv, t0 + 3 * 3600_000, send), []);
   assert.equal(sent.length, 1);
+});
+
+test('proUntil reads the pro entitlement from RevenueCat and ignores everything else', async () => {
+  const { proUntil } = await import('./index.ts');
+  const now = Date.UTC(2026, 11, 1);
+  const reply = (ent: unknown, ok = true) => (async () => new Response(JSON.stringify({ subscriber: { entitlements: ent } }), { status: ok ? 200 : 500 })) as unknown as typeof fetch;
+  const env = { REVENUECAT_SECRET: 'sk_test' };
+  const id = '$RCAnonymousID:abc123';
+  assert.equal(await proUntil(env, id, now, reply({ pro: { expires_date: '2026-12-31T00:00:00Z' } })), Date.parse('2026-12-31T00:00:00Z'));
+  assert.ok((await proUntil(env, id, now, reply({ pro: { expires_date: null } })))! > now + 1e12); // lifetime
+  assert.equal(await proUntil(env, id, now, reply({ pro: { expires_date: '2026-11-01T00:00:00Z' } })), undefined); // expired
+  assert.equal(await proUntil(env, id, now, reply({})), undefined); // no Pro
+  assert.equal(await proUntil(env, id, now, reply({}, false)), undefined); // RevenueCat error
+  assert.equal(await proUntil({}, id, now, reply({ pro: { expires_date: null } })), undefined); // not set up
+  assert.equal(await proUntil(env, '../../evil', now, reply({ pro: { expires_date: null } })), undefined); // bad id
+});
+
+test('register starts the Pro trial only for builds that can sell Pro', async () => {
+  const meta = new Map<string, Record<string, number> | undefined>();
+  const kv = {
+    get: async () => null,
+    getWithMetadata: async (k: string) => ({ value: meta.has(k) ? '1' : null, metadata: meta.get(k) ?? null }),
+    put: async (k: string, _v: string, o?: { metadata?: Record<string, number> }) => { meta.set(k, o?.metadata); },
+    delete: async (k: string) => { meta.delete(k); },
+  };
+  const env = { PUSH_API_SECRET: 's', TOKENS_KV: kv } as unknown as Parameters<typeof worker.fetch>[1];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('{"data":{"status":"ok"}}')) as typeof fetch;
+  try {
+    const register = (token: string, extra: object) =>
+      worker.fetch(new Request('https://worker/register', {
+        method: 'POST', headers: { Authorization: 'Bearer s' },
+        body: JSON.stringify({ token, platform: 'ios', prefs: { draws: true, times: true }, ...extra }),
+      }), env);
+    assert.equal((await register('ExpoPushToken[old]', {})).status, 200); // 1.0.19 and Android
+    assert.equal((await register('ExpoPushToken[new]', { proGate: 1 })).status, 200);
+    const of = (name: string) => [...meta].find(([k]) => k.includes(`[${name}]`) && k.startsWith('token:'))?.[1];
+    assert.equal(of('old')?.g, undefined);
+    assert.equal(typeof of('new')?.g, 'number');
+  } finally {
+    globalThis.fetch = original;
+  }
 });

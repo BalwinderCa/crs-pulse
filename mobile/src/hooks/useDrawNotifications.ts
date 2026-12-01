@@ -11,6 +11,7 @@ import {
 } from '@/services/pushService';
 import { track } from '@/services/analyticsService';
 import { useTimelineStore } from '@/store/timelineStore';
+import { isProOn, purchasesAvailable, useProStore } from '@/store/proStore';
 import { sharedAorMonth } from '@/features/community/model';
 
 Notifications.setNotificationHandler({
@@ -52,9 +53,16 @@ function failureKey(reason: PushRegisterFailure): string {
 }
 
 /** The device registers (with these prefs) while any alert is on, and revokes when all are off. */
-function register(p: PushPrefs) {
-  const aorMonth = p.aor ? sharedAorMonth(useTimelineStore.getState().milestones) ?? null : null;
-  return registerForPushNotifications({ draws: p.draws, times: p.times, aorMonth });
+async function register(p: PushPrefs) {
+  // Registering before the cached Pro state is read would switch Pro alerts off by mistake.
+  await useProStore.getState().load();
+  // Pro alerts are sent as off once the trial is over (without Pro), so the server never outlasts
+  // what the app shows; the saved choice stays for when they get Pro.
+  const pro = isProOn(useProStore.getState());
+  const aorMonth = pro && p.aor ? sharedAorMonth(useTimelineStore.getState().milestones) ?? null : null;
+  // `gated` tells the worker this build can sell Pro; it never limits builds that don't say so.
+  return registerForPushNotifications({ draws: p.draws, times: pro && p.times, aorMonth },
+    { gated: purchasesAvailable(), userId: useProStore.getState().userId });
 }
 
 type PushPrefsStore = {
@@ -63,6 +71,8 @@ type PushPrefsStore = {
   /** Reads saved prefs and re-registers so the server has the current AOR month. */
   load: () => Promise<void>;
   set: (change: Partial<PushPrefs>) => Promise<void>;
+  /** Re-registers with the current prefs (e.g. once Pro status is known), if any alert is on. */
+  resync: () => Promise<void>;
 };
 
 let busy = false;
@@ -88,6 +98,11 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
     } finally {
       setState({ loading: false });
     }
+  },
+
+  resync: async () => {
+    const p = get().prefs;
+    if (anyOn(p)) await register(p).catch(() => {});
   },
 
   // Flip at once and do the push (un)registration behind it: the token fetch +
