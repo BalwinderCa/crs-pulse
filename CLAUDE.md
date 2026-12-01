@@ -748,8 +748,12 @@ only a `/register` carrying `proGate: 1` gets a trial start (`g`) and can be lim
 tokens are never cut off; `x` is the paid-until time from RevenueCat (`REVENUECAT_SECRET`), kept if a
 lookup fails. Analytics adds only `paywall_viewed` (conversions come from RevenueCat; no purchase data goes to PostHog).
 The App Store's one-week introductory offers on both products were deleted on 2026-11-30 (the app gives the week).
-**Before release:** count KV tokens stamped with `g` by the Nov 18–25 Pro worker (not re-registered ones would
-count as expired), deploy the worker, check the RevenueCat dashboard and secret, submit both subscriptions with the
+Checked 2026-11-30: none of the 310 KV tokens carries a trial start (`g`), so no old test clock can cut anyone off
+(recheck if another Pro-aware worker is deployed before release). RevenueCat checked 2026-11-30 (project IRCC Tracker): `default` offering has `$rc_monthly` and `$rc_annual`
+with both App Store products, entitlement `pro` exists, the In-App Purchase key shows valid credentials and the
+iOS public key matches eas.json. No App Store Connect API key is uploaded (products show "Could not check") and
+no Apple server notification has arrived. The worker's secret value is untested until a sandbox purchase.
+**Before release:** deploy the worker, check the RevenueCat dashboard and secret, submit both subscriptions with the
 version, update the App Store privacy label (Purchases → Purchase History), publish the terms and privacy
 text and the website's "no subscriptions" FAQ, and test a sandbox purchase and restore on a device. OTAs for
 1.0.19 must come from branch `release/1.0.19`.

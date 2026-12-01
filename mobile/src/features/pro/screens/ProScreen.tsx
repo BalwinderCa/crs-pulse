@@ -222,7 +222,8 @@ export default function ProScreen() {
             <Button ph-label="pro-buy" title={trial !== null ? t('pro.startTrial', { count: trial }) : t('pro.subscribe')}
               fullWidth size="lg" onPress={buy} disabled={busy || !chosen || !canBuy} loading={busy} />
             <Text style={[s.reassure, { color: c.textMuted }]}>
-              {trial !== null ? t('pro.noPaymentNow') : t('pro.cancelAnytime')}
+              {/* The app's free week isn't a store trial: buying during it charges at once. */}
+              {trial !== null ? t('pro.noPaymentNow') : t(appTrial ? 'pro.chargedNow' : 'pro.cancelAnytime')}
             </Text>
           </>
         ) : null}

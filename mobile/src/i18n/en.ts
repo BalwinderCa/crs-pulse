@@ -233,6 +233,7 @@ const en = {
     startTrial_other: 'Try it free for {{count}} days',
     noPaymentNow: 'No payment now · Cancel anytime',
     cancelAnytime: 'Cancel anytime',
+    chargedNow: 'Subscribing now charges you today, even during the free week · Cancel anytime',
     pointAds: 'No ads',
     pointTimes: 'Processing updates',
     pointAor: 'AOR month alerts',

@@ -239,6 +239,7 @@ const fr: TranslationKeys = {
     startTrial_other: 'Essayer gratuitement {{count}} jours',
     noPaymentNow: 'Aucun paiement maintenant · Annulable à tout moment',
     cancelAnytime: 'Annulable à tout moment',
+    chargedNow: 'S’abonner maintenant est facturé aujourd’hui, même pendant la semaine gratuite · Annulable à tout moment',
     pointAds: 'Sans pub',
     pointTimes: 'Alertes délais',
     pointAor: 'Alertes mois d’AR',
