@@ -743,7 +743,7 @@ const fr: TranslationKeys = {
     a7: 'Oui. Le calculateur fonctionne entièrement hors ligne, et le dernier historique de tirage récupéré est mis en cache sur votre appareil. Vous n\'avez besoin d\'une connexion que pour actualiser les tirages ou recevoir des notifications.',
     q8: 'CRS Pulse est-il gratuit?',
     // [REVIEW]
-    a8: 'CRS Pulse est gratuit — le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes push sont sans frais. L\'application est financée par de petites bannières publicitaires (Google AdMob). Aucun achat intégré, aucun abonnement. C\'est un outil indépendant et il n\'est pas affilié à l\'IRCC ou au gouvernement du Canada.',
+    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence, avec les 7 premiers jours gratuits. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
   },
 
   cards: {

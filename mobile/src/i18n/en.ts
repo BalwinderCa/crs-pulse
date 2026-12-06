@@ -732,7 +732,7 @@ const en = {
     q7: 'Does the app work offline?',
     a7: 'Yes. The calculator works fully offline, and the latest fetched draw history is cached on your device. You only need a connection to refresh draws or receive notifications.',
     q8: 'Is CRS Pulse free?',
-    a8: 'CRS Pulse is free — draw tracking, all calculators, analytics, the timeline and push alerts cost nothing. The app is supported by small banner ads (Google AdMob). No in-app purchases, no subscriptions. It is an independent tool and is not affiliated with IRCC or the Government of Canada.',
+    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and new-draw alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). On iPhone, an optional Pro subscription (monthly or yearly, shown before you buy) removes ads and adds processing-time alerts, AOR-month alerts and appearance choices, with the first 7 days free. Android has no subscription. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
   },
 
   cards: {
