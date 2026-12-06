@@ -153,19 +153,9 @@ bottom), more padding in the Share my timeline header, and a 4 s (was 3 s) app o
 iOS simulator dev build (not the score state, dark mode, French or Android) and published without a device
 test. To judge the wait, compare `ad_late` and `ad_shown` `placement: launch` per open on 1.0.19.
 
-**Apply-update-on-first-launch + Settings "Check for updates" (built and tested 2026-12-05)**. Only the Settings
-button ships over the air; the launch-time restart is **off** (`APPLY_UPDATE_AT_LAUNCH = false` in `RootNavigator.tsx`) until it is tried on a physical iPhone. With it on, every cold start waits up to 4 s for an update check
-(`update_wait`: `updated` is sent by the run after the reload, `held` = downloaded but not reloaded into, `none`,
-`timeout`, `error`). Tested in a local Release simulator build (Xcode 27 + vtool, production env, channel
-`ota-test`, set by a temporary `requestHeaders` in `app.config.js`; `npm run ota -- --channel ota-test "msg"`
-publishes there, default stays `production`): first-launch restart (~1 s when the download fits), manual check and
-Restart to apply, a tapped notification (opens Draws, no restart, `held`), a hanging server (home after the 4 s
-cap) and an unreachable one (no wait). Roughly 3 of 8 fresh downloads on this Mac's Wi-Fi missed the 4 s cap and
-applied on the next start instead. Not tested on a physical iPhone, with a slow cellular network, or in French.
-Test traffic: events from this simulator (device model of the Mac simulator, 2026-12-05 ~02:40-03:06 UTC) are not
-real users.
+**Apply-update-on-first-launch + Settings "Check for updates" (built and tested 2026-12-05, both live).** Every cold start waits up to 4 s for an update check (`update_wait`: `updated` is sent by the run after the reload, `held` = downloaded but not reloaded into, `none`, `timeout`, `error`); `APPLY_UPDATE_AT_LAUNCH` in `RootNavigator.tsx` switches it. Tested in a local Release simulator build (channel `ota-test`; `npm run ota -- --channel ota-test "msg"` publishes there, default stays `production`): first-launch restart (~1 s when the download fits), manual check and Restart to apply, a tapped notification (opens Draws, no restart, `held`), a hanging server (home after the 4 s cap) and an unreachable one (no wait). About 3 of 8 fresh downloads on the Mac's Wi-Fi missed the 4 s cap and applied on the next start. **On a real iPhone (TestFlight 1.0.21 build 79, built from throwaway branch `test/ota-launch-build` with the flag on and channel `ota-test`; never attach it to a store version): the update applied on the launch that found it on Wi-Fi (`updated` 1.7 s, 0.9 s) and on mobile data (~1 s), later cold starts waited 0.1-0.6 s.** Not tried: slow or weak cellular, French, Android. Simulator events (2026-12-05 ~02:40-03:06 UTC) and build 79 events are test traffic. Build 79 also used the 1.0.21 train in TestFlight (Apple closes a version once it is live, so a test build of the live version is impossible).
 
-**Second 1.0.20 update (2026-12-05):** group `aafaae32` (from `9dfd96d`, runtime 1.0.20): Settings "Check for updates" card (Check / Restart to apply, store link), `update_check` event, FAQ and privacy-policy line. The launch-time restart is off. Third update `b062b348` (2026-12-05, reworded the up-to-date line as a test): on the developer's iPhone the card appeared, Check found it, Restart to apply worked and the new wording showed. Not tried: slow cellular, French, Android, or the launch-time restart.
+**Second 1.0.20 update (2026-12-05):** group `aafaae32` (from `9dfd96d`, runtime 1.0.20): Settings "Check for updates" card (Check / Restart to apply, store link), `update_check` event, FAQ and privacy-policy line. The launch-time restart is off. Third update `b062b348` (2026-12-05, reworded the up-to-date line as a test): on the developer's iPhone the card appeared, Check found it, Restart to apply worked and the new wording showed. Fourth update `95266af3` (2026-12-06, from `main`): the launch-time restart turned on. Not tried: slow cellular, French, Android.
 
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was
