@@ -53,6 +53,9 @@ const BOOT_TIMEOUT_MS = 5_000;
 const SPLASH_AD_TIMEOUT_MS = 4_000;
 // The same for finding and downloading an over-the-air update.
 const SPLASH_UPDATE_TIMEOUT_MS = 4_000;
+// Off until tried on a physical iPhone: it adds up to 4 s to every cold start, and about 3 in 8
+// fresh downloads missed the cap in testing. The Settings "Check for updates" button is separate.
+const APPLY_UPDATE_AT_LAUNCH = false;
 
 export default function RootNavigator() {
   const { profile, load: loadProfile } = useProfileStore();
@@ -138,7 +141,7 @@ export default function RootNavigator() {
     if (!ready) return;
     void (async () => {
       // First, so a reload doesn't use up an app-open ad turn.
-      if (await applyUpdateAtLaunch(SPLASH_UPDATE_TIMEOUT_MS, () => !openedFromPush())) return;
+      if (APPLY_UPDATE_AT_LAUNCH && (await applyUpdateAtLaunch(SPLASH_UPDATE_TIMEOUT_MS, () => !openedFromPush()))) return;
       // Pro (or an earned ad-free period) skips the launch ad without using up a turn.
       const [rewarded] = await Promise.all([useAdFreeStore.getState().load(), useProStore.getState().load()]);
       const adFree = rewarded || isProAdFree(useProStore.getState());
