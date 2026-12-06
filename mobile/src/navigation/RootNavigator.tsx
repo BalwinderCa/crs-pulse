@@ -53,9 +53,9 @@ const BOOT_TIMEOUT_MS = 5_000;
 const SPLASH_AD_TIMEOUT_MS = 4_000;
 // The same for finding and downloading an over-the-air update.
 const SPLASH_UPDATE_TIMEOUT_MS = 4_000;
-// Off until tried on a physical iPhone: it adds up to 4 s to every cold start, and about 3 in 8
-// fresh downloads missed the cap in testing. The Settings "Check for updates" button is separate.
-const APPLY_UPDATE_AT_LAUNCH = false;
+// On since 2026-12-06 after a TestFlight test (1.0.21 build 79, Wi-Fi and cellular): the app restarts
+// into an update found at launch. Each cold start waits up to SPLASH_UPDATE_TIMEOUT_MS for the check.
+const APPLY_UPDATE_AT_LAUNCH = true;
 
 export default function RootNavigator() {
   const { profile, load: loadProfile } = useProfileStore();
