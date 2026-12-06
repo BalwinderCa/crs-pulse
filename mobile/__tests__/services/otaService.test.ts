@@ -1,3 +1,4 @@
+import { track } from '@/services/analyticsService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
 import { applyUpdateAtLaunch, downloadUpdate } from '@/services/otaService';
@@ -10,6 +11,7 @@ jest.mock('expo-updates', () => ({
 }));
 
 jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+const tracked = () => (track as jest.Mock).mock.calls.map((c) => c[1].outcome);
 
 const check = Updates.checkForUpdateAsync as jest.Mock;
 const fetchUpdate = Updates.fetchUpdateAsync as jest.Mock;
@@ -31,6 +33,20 @@ describe('applyUpdateAtLaunch', () => {
     expect(await applyUpdateAtLaunch(1000, yes)).toBe(true);
     expect(await applyUpdateAtLaunch(1000, yes)).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the reload from the run that follows it, since this one is torn down', async () => {
+    await applyUpdateAtLaunch(1000, yes);
+    expect(tracked()).toEqual([]);
+    check.mockResolvedValue({ isAvailable: false });
+    await applyUpdateAtLaunch(1000, yes);
+    await applyUpdateAtLaunch(1000, yes);
+    expect(tracked()).toEqual(['updated', 'none', 'none']);
+  });
+
+  it('reports an update it downloaded but held back', async () => {
+    await applyUpdateAtLaunch(1000, () => false);
+    expect(tracked()).toEqual(['held']);
   });
 
   it('boots normally with no update', async () => {

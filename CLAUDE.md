@@ -153,13 +153,17 @@ bottom), more padding in the Share my timeline header, and a 4 s (was 3 s) app o
 iOS simulator dev build (not the score state, dark mode, French or Android) and published without a device
 test. To judge the wait, compare `ad_late` and `ad_shown` `placement: launch` per open on 1.0.19.
 
-**Apply-update-on-first-launch + Settings "Check for updates" (built 2026-12-05, not released)** are on local
-branch `feature/ota-first-launch` (not pushed; rebased onto main). `otaService.applyUpdateAtLaunch` holds the
-splash up to 4 s on every cold start for an update check, reloads once into a new update, and records
-`update_wait` (`outcome`, `wait_ms`). Settings has `UpdatesCard` (`update_check` event). The in-app FAQ no
-longer says there is no subscription. Unit tested; the card's states were seen in a simulator dev build with
-forced values. Never run on a release build: test with a real update on a separate channel, not
-`production`, before publishing. A slow update can miss the cap.
+**Apply-update-on-first-launch + Settings "Check for updates" (built and tested 2026-12-05, not released)** are on
+local branch `feature/ota-first-launch` (not pushed). Every cold start waits up to 4 s for an update check
+(`update_wait`: `updated` is sent by the run after the reload, `held` = downloaded but not reloaded into, `none`,
+`timeout`, `error`). Tested in a local Release simulator build (Xcode 27 + vtool, production env, channel
+`ota-test`, set by a temporary `requestHeaders` in `app.config.js`; `npm run ota -- --channel ota-test "msg"`
+publishes there, default stays `production`): first-launch restart (~1 s when the download fits), manual check and
+Restart to apply, a tapped notification (opens Draws, no restart, `held`), a hanging server (home after the 4 s
+cap) and an unreachable one (no wait). Roughly 3 of 8 fresh downloads on this Mac's Wi-Fi missed the 4 s cap and
+applied on the next start instead. Not tested on a physical iPhone, with a slow cellular network, or in French.
+Test traffic: events from this simulator (device model of the Mac simulator, 2026-12-05 ~02:40-03:06 UTC) are not
+real users.
 
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was

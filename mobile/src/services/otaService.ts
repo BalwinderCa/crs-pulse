@@ -10,6 +10,14 @@ import { track } from '@/services/analyticsService';
  * download still running is applied on the next cold start, as before.
  */
 
+/** Sends the wait that ended in the reload which started this run. */
+async function reportReload(): Promise<void> {
+  const ms = await AsyncStorage.getItem(STORAGE_KEYS.OTA_WAIT_MS);
+  if (ms === null) return;
+  await AsyncStorage.removeItem(STORAGE_KEYS.OTA_WAIT_MS);
+  track('update_wait', { outcome: 'updated', wait_ms: Number(ms) });
+}
+
 /** The update fetched in time, or null if there is nothing to switch to. */
 async function fetchNewUpdate(): Promise<string | null> {
   const check = await Updates.checkForUpdateAsync();
@@ -26,22 +34,32 @@ async function fetchNewUpdate(): Promise<string | null> {
 export async function applyUpdateAtLaunch(capMs: number, canReload: () => boolean): Promise<boolean> {
   if (__DEV__ || !Updates.isEnabled) return false;
   const started = Date.now();
-  const waited = (outcome: 'updated' | 'none' | 'timeout' | 'error') =>
-    track('update_wait', { outcome, wait_ms: Date.now() - started });
+  const waited = (outcome: 'held' | 'none' | 'timeout' | 'error', wait_ms = Date.now() - started) =>
+    track('update_wait', { outcome, wait_ms });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    await reportReload();
     const id = await Promise.race([
       fetchNewUpdate(),
       new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), capMs); }),
     ]);
-    waited(id === 'timeout' ? 'timeout' : id ? 'updated' : 'none');
-    if (!id || id === 'timeout' || !canReload()) return false;
+    if (!id || id === 'timeout') {
+      waited(id === 'timeout' ? 'timeout' : 'none');
+      return false;
+    }
+    const wait_ms = Date.now() - started;
     // Reload into the same update only once, so one that fails to take can't loop.
-    if ((await AsyncStorage.getItem(STORAGE_KEYS.OTA_RELOADED)) === id) return false;
+    if (!canReload() || (await AsyncStorage.getItem(STORAGE_KEYS.OTA_RELOADED)) === id) {
+      waited('held', wait_ms);
+      return false;
+    }
     await AsyncStorage.setItem(STORAGE_KEYS.OTA_RELOADED, id);
+    // An event tracked now would be lost with the reload: the next run sends it.
+    await AsyncStorage.setItem(STORAGE_KEYS.OTA_WAIT_MS, String(wait_ms));
     await Updates.reloadAsync();
     return true;
   } catch {
+    await AsyncStorage.removeItem(STORAGE_KEYS.OTA_WAIT_MS).catch(() => {});
     waited('error');
     return false; // offline or the update server failed: boot normally
   } finally {

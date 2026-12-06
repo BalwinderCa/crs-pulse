@@ -90,6 +90,8 @@ export const STORAGE_KEYS = {
   ONBOARDING_SEEN: 'crs_pulse.onboarding_seen',
   /** Id of the over-the-air update the app last reloaded into at launch. */
   OTA_RELOADED: 'crs_pulse.ota_reloaded',
+  /** How long the launch that reloaded had waited, until the next run reports it. */
+  OTA_WAIT_MS: 'crs_pulse.ota_wait_ms',
   TRACKED_APPLICATION: 'crs_pulse.tracked_application',
   APPLICATION_HISTORY: 'crs_pulse.application_history',
   CALCULATOR_INPUTS: 'crs_pulse.calculator_inputs',
