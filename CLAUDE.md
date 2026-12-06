@@ -165,7 +165,7 @@ applied on the next start instead. Not tested on a physical iPhone, with a slow 
 Test traffic: events from this simulator (device model of the Mac simulator, 2026-12-05 ~02:40-03:06 UTC) are not
 real users.
 
-**Second 1.0.20 update (2026-12-05):** group `aafaae32` (from `9dfd96d`, runtime 1.0.20): Settings "Check for updates" card (Check / Restart to apply, store link), `update_check` event, FAQ and privacy-policy line. The launch-time restart is off. Not tried on a physical iPhone; the first sign it arrived is `update_check` events from 1.0.20 installs.
+**Second 1.0.20 update (2026-12-05):** group `aafaae32` (from `9dfd96d`, runtime 1.0.20): Settings "Check for updates" card (Check / Restart to apply, store link), `update_check` event, FAQ and privacy-policy line. The launch-time restart is off. Third update `b062b348` (2026-12-05, reworded the up-to-date line as a test): on the developer's iPhone the card appeared, Check found it, Restart to apply worked and the new wording showed. Not tried: slow cellular, French, Android, or the launch-time restart.
 
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was
