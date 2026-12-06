@@ -42,7 +42,7 @@ export function Header({ title, subtitle, showBack = false, right }: Props) {
     <View style={styles.container}>
       <View style={styles.left}>
         {showBack && (
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('common.goBack')}>
+          <TouchableOpacity ph-label="header-back" onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t('common.goBack')}>
             <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
           </TouchableOpacity>
         )}

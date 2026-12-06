@@ -10,6 +10,8 @@ type ToggleProps = {
   /** Track color when off. */
   inactiveColor?: string;
   accessibilityLabel?: string;
+  /** Analytics label for the tap. */
+  'ph-label'?: string;
 };
 
 const TRACK_W = 40;
@@ -29,6 +31,7 @@ export function Toggle({
   activeColor,
   inactiveColor = palette.gray400,
   accessibilityLabel,
+  'ph-label': phLabel,
 }: ToggleProps) {
   const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
 
@@ -51,6 +54,7 @@ export function Toggle({
 
   return (
     <Pressable
+      {...{ 'ph-label': phLabel }}
       onPress={onValueChange}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}

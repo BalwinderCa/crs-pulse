@@ -93,7 +93,7 @@ export default function ApplicationSetupScreen() {
     items.map((item) => {
       const active = selected === item.id;
       return (
-        <TouchableOpacity
+        <TouchableOpacity ph-label="setup-choice"
           key={item.id}
           style={[
             s.choice,
@@ -189,7 +189,7 @@ export default function ApplicationSetupScreen() {
             ) : (
               /* Android: tap row → native calendar dialog */
               <>
-                <TouchableOpacity
+                <TouchableOpacity ph-label="setup-date"
                   style={[s.dateBtn, { borderColor: c.border, backgroundColor: c.surfaceCard }]}
                   onPress={() => setShowPicker(true)}
                   activeOpacity={0.65}

@@ -45,7 +45,7 @@ export function EmptyState({ icon = 'document-outline', title, description, acti
       <Text style={styles.title}>{title}</Text>
       {description && <Text style={styles.desc}>{description}</Text>}
       {actionLabel && onAction && (
-        <TouchableOpacity accessibilityRole="button" style={styles.action} onPress={onAction}>
+        <TouchableOpacity ph-label="empty-action" accessibilityRole="button" style={styles.action} onPress={onAction}>
           <Text style={styles.actionText}>{actionLabel}</Text>
         </TouchableOpacity>
       )}

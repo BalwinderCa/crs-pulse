@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, Platform, ScrollView, StyleSheet, Touchable
 import { Text } from '@/components/common/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import type { PurchasesPackage } from 'react-native-purchases';
@@ -14,7 +14,8 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants';
 import { MANAGE_SUBSCRIPTIONS_URL, isProOn, purchasesAvailable, purchasesModule, restorePro, useProStore } from '@/store/proStore';
 import { track } from '@/services/analyticsService';
-import { toPlans, type PlanPackage } from '../plans';
+import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
+import type { RootStackParamList } from '@/types';
 
 const BENEFITS = [
   { icon: 'time', title: 'pro.benefitTimes', desc: 'pro.benefitTimesDesc' },
@@ -50,7 +51,9 @@ export default function ProScreen() {
   const [busy, setBusy] = useState(false);
   const canBuy = purchasesAvailable();
 
-  useEffect(() => { track('paywall_viewed'); }, []);
+  const source = useRoute<RouteProp<RootStackParamList, 'Pro'>>().params?.source ?? 'other';
+  // Once per visit.
+  useEffect(() => { track('paywall_viewed', { source }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (active) return;
@@ -60,6 +63,7 @@ export default function ProScreen() {
       .then(async (o) => {
         const list = (o.current?.availablePackages ?? []) as unknown as PlanPackage[];
         setPackages(list.length || !__DEV__ ? list : SAMPLE);
+        if (!list.length) track('plans_unavailable', { reason: 'empty' });
         // iOS only knows trial eligibility on request; someone who already had a free week sees the plain price.
         if (Platform.OS === 'ios' && list.length) {
           const res = await P.checkTrialOrIntroductoryPriceEligibility(list.map((p) => p.product.identifier)).catch(() => ({}));
@@ -67,7 +71,10 @@ export default function ProScreen() {
         }
       })
       // A dev build without the native module (or store products) still shows the design.
-      .catch(() => setPackages(__DEV__ ? SAMPLE : []));
+      .catch(() => {
+        setPackages(__DEV__ ? SAMPLE : []);
+        track('plans_unavailable', { reason: 'error' });
+      });
   }, [active]);
 
   const plans = useMemo(() => toPlans(packages ?? []).map((p) => (ineligible.has(p.productId) ? { ...p, trialDays: null } : p)),
@@ -81,12 +88,17 @@ export default function ProScreen() {
     const pkg = (packages as unknown as PurchasesPackage[] | null)?.find((p) => p.identifier === chosen);
     if (!P || !pkg) return;
     setBusy(true);
+    const kind = plan?.yearly ? 'yearly' : 'monthly';
+    track('purchase_started', { plan: kind });
     try {
       await P.purchasePackage(pkg);
+      track('purchase_result', { plan: kind, outcome: 'success' });
       Toast.show({ type: 'success', text1: t('pro.welcome') });
       navigation.goBack();
     } catch (e) {
-      if (!(e as { userCancelled?: boolean }).userCancelled) Toast.show({ type: 'error', text1: t('pro.buyFailed') });
+      const failure = purchaseFailure(e);
+      track('purchase_result', { plan: kind, ...failure });
+      if (failure.outcome === 'failed') Toast.show({ type: 'error', text1: t('pro.buyFailed') });
     } finally {
       setBusy(false);
     }
@@ -107,13 +119,9 @@ export default function ProScreen() {
     <View style={[s.wrap, { backgroundColor: c.surfacePrimary }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }} showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={[s.hero, { paddingTop: insets.top + 56, backgroundColor: accent + (dark ? '1F' : '12') }]}>
-          <View style={[s.glow, { top: insets.top + 12, backgroundColor: accent + (dark ? '22' : '14') }]} />
+        <View style={[s.hero, { paddingTop: insets.top + 12, backgroundColor: accent + (dark ? '1F' : '12') }]}>
           <View style={[s.badgeIcon, { backgroundColor: accent }]}>
-            <MaterialCommunityIcons name="crown" size={34} color={palette.white} />
-          </View>
-          <View style={[s.proTag, { borderColor: accent + '66', backgroundColor: c.surfaceCard }]}>
-            <Text style={[s.proTagTxt, { color: accent }]}>{t('pro.tag')}</Text>
+            <MaterialCommunityIcons name="crown" size={28} color={palette.white} />
           </View>
           <Text style={[s.headline, { color: c.textPrimary }]}>{active ? t('pro.activeHeadline') : t('pro.headline')}</Text>
           <Text style={[s.subhead, { color: c.textSecondary }]}>{active ? t('pro.statusActive') : t('pro.subhead')}</Text>
@@ -126,21 +134,6 @@ export default function ProScreen() {
         </View>
 
         <View style={s.body}>
-          {/* What you get */}
-          <View style={[s.card, { backgroundColor: c.surfaceCard, borderColor: c.border }]}>
-            {BENEFITS.map((b, i) => (
-              <View key={b.title} style={[s.benefit, i > 0 && { borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-                <View style={[s.benefitIcon, { backgroundColor: accent + '18' }]}>
-                  <Ionicons name={b.icon} size={18} color={accent} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={[s.benefitTitle, { color: c.textPrimary }]}>{t(b.title)}</Text>
-                  <Text style={[s.benefitDesc, { color: c.textMuted }]}>{t(b.desc)}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-
           {/* Plans */}
           {showPlans && (
             <View style={s.plans}>
@@ -173,6 +166,21 @@ export default function ProScreen() {
               })}
             </View>
           )}
+
+          {/* What you get */}
+          <View style={[s.card, { backgroundColor: c.surfaceCard, borderColor: c.border }]}>
+            {BENEFITS.map((b, i) => (
+              <View key={b.title} style={[s.benefit, i > 0 && { borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
+                <View style={[s.benefitIcon, { backgroundColor: accent + '18' }]}>
+                  <Ionicons name={b.icon} size={18} color={accent} />
+                </View>
+                <View style={s.flex}>
+                  <Text style={[s.benefitTitle, { color: c.textPrimary }]}>{t(b.title)}</Text>
+                  <Text style={[s.benefitDesc, { color: c.textMuted }]}>{t(b.desc)}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
 
           {/* How the free week works */}
           {showPlans && trial !== null && plan && (
@@ -249,19 +257,16 @@ export default function ProScreen() {
 const s = StyleSheet.create({
   wrap: { flex: 1 },
   flex: { flex: 1, minWidth: 0 },
-  hero: { alignItems: 'center', paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, overflow: 'hidden',
-          borderBottomLeftRadius: 32, borderBottomRightRadius: 32, marginBottom: spacing.lg },
-  glow: { position: 'absolute', width: 180, height: 180, borderRadius: 90 },
-  badgeIcon: { width: 68, height: 68, borderRadius: 22, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }],
-               shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  proTag: { marginTop: spacing.base, borderWidth: 1, borderRadius: borderRadius.full, paddingHorizontal: 10, paddingVertical: 3 },
-  proTagTxt: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
-  headline: { marginTop: spacing.md, fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center', letterSpacing: -0.4 },
-  subhead: { marginTop: spacing.sm, fontSize: typography.base, lineHeight: 22, textAlign: 'center' },
+  hero: { alignItems: 'center', paddingHorizontal: spacing.xl, paddingBottom: spacing.base, overflow: 'hidden',
+          borderBottomLeftRadius: 28, borderBottomRightRadius: 28, marginBottom: spacing.lg },
+  badgeIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }],
+               shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  headline: { marginTop: spacing.md, fontSize: 23, lineHeight: 29, fontWeight: '800', textAlign: 'center', letterSpacing: -0.4 },
+  subhead: { marginTop: spacing.xs, fontSize: typography.sm, lineHeight: 19, textAlign: 'center' },
   trialPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md, borderWidth: StyleSheet.hairlineWidth,
                borderRadius: borderRadius.full, paddingHorizontal: spacing.md, paddingVertical: 5 },
   trialPillTxt: { fontSize: typography.xs, fontWeight: typography.semibold },
-  body: { paddingHorizontal: spacing.base, gap: spacing.lg },
+  body: { paddingHorizontal: spacing.base, gap: spacing.base },
   card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.base, paddingVertical: spacing.xs },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   benefitIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

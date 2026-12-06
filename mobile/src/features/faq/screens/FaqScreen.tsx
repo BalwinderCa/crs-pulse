@@ -41,7 +41,7 @@ export default function FaqScreen() {
               key={i}
               style={[s.card, { borderColor: c.border, backgroundColor: c.surfaceCard }]}
             >
-              <TouchableOpacity
+              <TouchableOpacity ph-label="faq-question"
                 style={s.qRow}
                 onPress={() => setOpen(expanded ? null : i)}
                 activeOpacity={0.55}

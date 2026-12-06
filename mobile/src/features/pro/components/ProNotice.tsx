@@ -1,54 +1,127 @@
 import React, { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { enUS, fr } from 'date-fns/locale';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { Text } from '@/components/common/AppText';
 import { STORAGE_KEYS } from '@/constants';
-import { purchasesAvailable, useProStore } from '@/store/proStore';
+import { PRO_TRIAL_MS, purchasesAvailable, useProStore } from '@/store/proStore';
+import { borderRadius, spacing, typography } from '@/theme';
+import { useColors } from '@/hooks/useColors';
+import { useAccentColor } from '@/hooks/useAccentColor';
 import type { RootStackParamList } from '@/types';
+import { ProSheet } from './ProSheet';
+
+const DAY_MS = 86_400_000;
+
+/** True until the flag under `key` is saved; false while it's being read. */
+function useUnseen(key: string, due: boolean): [boolean, () => void] {
+  const [unseen, setUnseen] = useState(false);
+  useEffect(() => {
+    if (!due) return;
+    AsyncStorage.getItem(key)
+      .then((v) => setUnseen(v !== 'true'))
+      .catch(() => {});
+  }, [key, due]);
+  const dismiss = () => {
+    setUnseen(false);
+    void AsyncStorage.setItem(key, 'true').catch(() => {});
+  };
+  return [due && unseen, dismiss];
+}
 
 /**
- * Shown once, during the free week: when it ends and what will need Pro.
- * Never shown to subscribers or where Pro can't be bought.
+ * Shown once, during the free week: what's unlocked, until when, and what
+ * changes afterwards. Never shown to subscribers or where Pro can't be bought.
  */
 export function ProNotice() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const c = useColors();
+  const accent = useAccentColor();
   const active = useProStore((st) => st.active);
   const trialEnds = useProStore((st) => st.trialEnds);
-  const [unseen, setUnseen] = useState(false);
   const due = purchasesAvailable() && !active && trialEnds !== null && Date.now() < trialEnds;
+  const [visible, close] = useUnseen(STORAGE_KEYS.PRO_NOTICE_SEEN, due);
 
-  useEffect(() => {
-    if (!due) return;
-    AsyncStorage.getItem(STORAGE_KEYS.PRO_NOTICE_SEEN)
-      .then((v) => setUnseen(v !== 'true'))
-      .catch(() => {});
-  }, [due]);
+  if (!visible || trialEnds === null) return null;
 
-  if (!due || !unseen || trialEnds === null) return null;
-
-  const close = () => {
-    setUnseen(false);
-    void AsyncStorage.setItem(STORAGE_KEYS.PRO_NOTICE_SEEN, 'true').catch(() => {});
-  };
   const french = i18n.language === 'fr';
   const date = format(trialEnds, french ? 'd MMMM' : 'MMMM d', { locale: french ? fr : enUS });
+  const left = trialEnds - Date.now();
+  const used = Math.min(1, Math.max(0.04, 1 - left / PRO_TRIAL_MS));
 
   return (
-    <ConfirmDialog
-      visible
-      icon="time-outline"
-      phLabel="pro-notice"
-      title={t('pro.noticeTitle', { date })}
-      message={t('pro.noticeMessage')}
-      confirmLabel={t('pro.noticeSee')}
-      cancelLabel={t('pro.noticeOk')}
-      onConfirm={() => { close(); navigation.navigate('Pro'); }}
-      onCancel={close}
+    <ProSheet
+      title={t('pro.noticeGift')}
+      subtitle={t('pro.noticeUnlocked', { date })}
+      primary={{ label: t('pro.noticeStart'), phLabel: 'pro-notice-cancel', onPress: close }}
+      secondary={{ label: t('pro.noticeSee'), phLabel: 'pro-notice-confirm',
+        onPress: () => { close(); navigation.navigate('Pro', { source: 'notice' }); } }}
+      footnote={t('pro.noticeAfter', { date })}
+      onClose={close}
+    >
+      <View style={[s.week, { borderColor: c.border }]}>
+        <View style={s.weekRow}>
+          <Text style={[s.weekEdge, { color: c.textMuted }]}>{t('pro.today')}</Text>
+          <Text style={[s.weekLeft, { color: accent }]}>{t('pro.noticeDays', { count: Math.ceil(left / DAY_MS) })}</Text>
+          <Text style={[s.weekEdge, { color: c.textMuted }]}>{date}</Text>
+        </View>
+        <View style={[s.track, { backgroundColor: accent + '22' }]}>
+          <View style={[s.fill, { backgroundColor: accent, width: `${used * 100}%` }]} />
+        </View>
+        <View style={s.free}>
+          <Ionicons name="shield-checkmark" size={15} color={accent} />
+          <Text style={[s.freeTxt, { color: c.textPrimary }]}>{t('pro.noticeNoPay')}</Text>
+        </View>
+      </View>
+    </ProSheet>
+  );
+}
+
+/**
+ * Shown once after the free week, so locked alerts and returning ads don't come
+ * as a surprise. Someone who has subscribed never sees it, even if they later stop.
+ */
+export function ProEnded() {
+  const { t } = useTranslation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const active = useProStore((st) => st.active);
+  const trialEnds = useProStore((st) => st.trialEnds);
+  const due = purchasesAvailable() && !active && trialEnds !== null && Date.now() >= trialEnds;
+  const [visible, close] = useUnseen(STORAGE_KEYS.PRO_ENDED_SEEN, due);
+
+  useEffect(() => {
+    if (active) void AsyncStorage.setItem(STORAGE_KEYS.PRO_ENDED_SEEN, 'true').catch(() => {});
+  }, [active]);
+
+  if (!visible) return null;
+
+  return (
+    <ProSheet
+      locked
+      title={t('pro.endedTitle')}
+      subtitle={t('pro.endedSub')}
+      primary={{ label: t('pro.noticeSee'), phLabel: 'pro-ended-confirm',
+        onPress: () => { close(); navigation.navigate('Pro', { source: 'ended' }); } }}
+      secondary={{ label: t('pro.endedLater'), phLabel: 'pro-ended-cancel', onPress: close }}
+      footnote={t('pro.endedNote')}
+      onClose={close}
     />
   );
 }
+
+const s = StyleSheet.create({
+  week: { borderWidth: 1, borderRadius: borderRadius.lg, padding: spacing.md, gap: spacing.sm },
+  weekRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  weekEdge: { fontSize: typography.xs, fontWeight: typography.semibold },
+  weekLeft: { flexShrink: 1, fontSize: typography.xs, fontWeight: typography.bold, textAlign: 'center' },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4 },
+  free: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  freeTxt: { flexShrink: 1, fontSize: typography.sm, fontWeight: typography.semibold },
+});

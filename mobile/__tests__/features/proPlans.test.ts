@@ -26,3 +26,17 @@ describe('Pro plans', () => {
     expect(toPlans([yearly])[0]!.savePct).toBeNull();
   });
 });
+
+describe('purchaseFailure', () => {
+  const { purchaseFailure } = jest.requireActual('@/features/pro/plans') as typeof import('@/features/pro/plans');
+
+  it('reports a backed-out purchase as cancelled', () => {
+    expect(purchaseFailure({ userCancelled: true, code: '1' })).toEqual({ outcome: 'cancelled' });
+  });
+
+  it('reports only the error name of a failure', () => {
+    expect(purchaseFailure({ code: '3', userInfo: { readableErrorCode: 'PURCHASE_NOT_ALLOWED_ERROR' }, message: 'private' }))
+      .toEqual({ outcome: 'failed', code: 'PURCHASE_NOT_ALLOWED_ERROR' });
+    expect(purchaseFailure(null)).toEqual({ outcome: 'failed', code: 'unknown' });
+  });
+});

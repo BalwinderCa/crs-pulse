@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from '@/constants';
 import { useTimelineStore } from '@/store/timelineStore';
 import { sharedAorMonth, toSharedSteps, type ProgramId } from './model';
 import { CommunityError, blockTimeline, getBlocked, publishTimeline, unpublishTimeline } from './communityApi';
+import { track } from '@/services/analyticsService';
 
 /**
  * The user's Community sharing settings. The shared steps themselves are not
@@ -80,6 +81,7 @@ export const useShareStore = create<ShareStore>((set, get) => ({
     }
   },
   share: async (s) => {
+    const action = get().settings ? 'edit' : 'share';
     const settings: ShareSettings = { ...s, sharedAt: get().settings?.sharedAt ?? new Date().toISOString() };
     const keep = async () => {
       set({ settings });
@@ -90,20 +92,26 @@ export const useShareStore = create<ShareStore>((set, get) => ({
     try {
       await sync(settings);
       await keep();
+      track('community_share_result', { action, outcome: 'ok' });
       return 'ok';
     } catch (e) {
       // Any other 4xx (e.g. a year typo making the timeline span 10+ years) will be refused again, so it isn't "offline".
       const refused = e instanceof CommunityError && e.status >= 400 && e.status < 500 && e.status !== 429;
+      track('community_share_result', { action, outcome: refused ? 'refused' : 'offline' });
       if (!refused) { await keep(); return 'offline'; } // saved; load() retries on the next launch
       return e.message === 'alias not allowed' ? 'badName' : 'invalid';
     }
   },
   stop: async () => {
+    // Reset All Data calls this even when nothing was shared; that isn't a stop.
+    const shared = !!get().settings;
     try {
       await serial(unpublishTimeline);
     } catch {
+      if (shared) track('community_share_result', { action: 'stop', outcome: 'failed' });
       return false;
     }
+    if (shared) track('community_share_result', { action: 'stop', outcome: 'ok' });
     set({ settings: null });
     await AsyncStorage.removeItem(STORAGE_KEYS.COMMUNITY_SHARE).catch(() => {});
     return true;

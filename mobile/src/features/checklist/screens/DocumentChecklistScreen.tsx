@@ -106,7 +106,7 @@ export default function DocumentChecklistScreen() {
               {section.items.map((item, i) => {
                 const isChecked = !!checked[item.id];
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity ph-label="checklist-item"
                     key={item.id}
                     style={[
                       s.itemRow,

@@ -90,12 +90,14 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
       .map(x => x.id === id ? { ...m, id } : x)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     set({ milestones: updated });
+    track('milestone_updated');
     try { await AsyncStorage.setItem(KEY, JSON.stringify(updated)); } catch {}
   },
 
   remove: async (id) => {
     const updated = get().milestones.filter((m) => m.id !== id);
     set({ milestones: updated });
+    track('milestone_removed');
     try { await AsyncStorage.setItem(KEY, JSON.stringify(updated)); } catch {}
   },
 

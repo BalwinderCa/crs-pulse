@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
+import { track } from '@/services/analyticsService';
 
 /** RevenueCat entitlement that unlocks Pro (set up in the RevenueCat dashboard). */
 export const PRO_ENTITLEMENT = 'pro';
@@ -48,8 +49,11 @@ export async function restorePro(): Promise<'restored' | 'none' | 'failed' | 'un
   if (!P) return 'unavailable';
   try {
     const info = await P.restorePurchases();
-    return info.entitlements.active[PRO_ENTITLEMENT] ? 'restored' : 'none';
+    const outcome = info.entitlements.active[PRO_ENTITLEMENT] ? 'restored' : 'none';
+    track('restore_result', { outcome });
+    return outcome;
   } catch {
+    track('restore_result', { outcome: 'failed' });
     return 'failed';
   }
 }

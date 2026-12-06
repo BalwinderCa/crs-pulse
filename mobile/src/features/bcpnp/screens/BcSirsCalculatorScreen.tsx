@@ -20,6 +20,7 @@ import {
   type SirsRegion,
   type SirsWorkYears,
 } from '../utils/sirsCalculator';
+import { useCalculatorUsed } from '@/hooks/useCalculatorUsed';
 
 // ─── Options ──────────────────────────────────────────────────────────────────
 
@@ -93,6 +94,7 @@ export default function BcSirsCalculatorScreen() {
   const [wageText, setWageText] = useState(() => String(input.hourlyWage));
 
   const result = useMemo(() => calculateSirs(input), [input]);
+  useCalculatorUsed('bcpnp', input);
   const set = <K extends keyof SirsInput>(key: K, value: SirsInput[K]) =>
     setInput((prev) => ({ ...prev, [key]: value }));
 

@@ -74,7 +74,7 @@ export function ShareTimelineModal({ visible, onClose }: { visible: boolean; onC
       <SafeAreaView style={[s.flex, { backgroundColor: c.surfacePrimary }]} edges={['top', 'left', 'right']}>
         <View style={s.flex}>
           <View style={[s.bar, { borderBottomColor: c.border }]}>
-            <TouchableOpacity onPress={onClose} hitSlop={8} style={s.barSide}>
+            <TouchableOpacity ph-label="community-share-cancel" onPress={onClose} hitSlop={8} style={s.barSide}>
               <Text style={[s.barBtnTxt, { color: c.textSecondary }]}>{t('community.cancel')}</Text>
             </TouchableOpacity>
             <Text style={[s.barTitle, { color: c.textPrimary }]} numberOfLines={1}>{t('community.shareTitle')}</Text>

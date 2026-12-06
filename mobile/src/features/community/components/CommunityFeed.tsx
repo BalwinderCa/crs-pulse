@@ -157,20 +157,20 @@ export function CommunityFeed({ contentContainerStyle, fromAlert }: {
   ) : feed.error ? (
     <View style={s.pad}>
       <Text style={[s.empty, { color: c.textMuted }]}>{t('community.loadError')}</Text>
-      <TouchableOpacity onPress={feed.retry} style={s.link}><Text style={[s.linkTxt, { color: accent }]}>{t('community.retry')}</Text></TouchableOpacity>
+      <TouchableOpacity ph-label="community-retry" onPress={feed.retry} style={s.link}><Text style={[s.linkTxt, { color: accent }]}>{t('community.retry')}</Text></TouchableOpacity>
     </View>
   ) : (
     <View style={s.pad}>
       <Text style={[s.empty, { color: c.textMuted }]}>{filtered ? t('community.emptyFiltered') : t('community.empty')}</Text>
       {filtered && (
-        <TouchableOpacity onPress={clear} style={s.link}><Text style={[s.linkTxt, { color: accent }]}>{t('community.clearFilters')}</Text></TouchableOpacity>
+        <TouchableOpacity ph-label="community-clear-filters" onPress={clear} style={s.link}><Text style={[s.linkTxt, { color: accent }]}>{t('community.clearFilters')}</Text></TouchableOpacity>
       )}
     </View>
   );
 
   const footer = feed.loadingMore ? <ActivityIndicator style={s.more} color={accent} />
     : feed.error && feed.items.length ? (
-      <TouchableOpacity onPress={feed.retry} style={s.more}><Text style={[s.linkTxt, { color: accent }]}>{t('community.retry')}</Text></TouchableOpacity>
+      <TouchableOpacity ph-label="community-retry" onPress={feed.retry} style={s.more}><Text style={[s.linkTxt, { color: accent }]}>{t('community.retry')}</Text></TouchableOpacity>
     ) : null;
 
   const open = sheet ? sheets[sheet] : null;

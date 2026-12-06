@@ -31,7 +31,7 @@ export function FilterSheet<T>({ visible, title, options, selected, onSelect, on
           {options.map((o) => {
             const on = o.value === selected;
             return (
-              <TouchableOpacity key={String(o.value)} style={[s.row, { borderBottomColor: c.border }]}
+              <TouchableOpacity ph-label="sheet-option" key={String(o.value)} style={[s.row, { borderBottomColor: c.border }]}
                 onPress={() => { onSelect(o.value); onClose(); }}
                 accessibilityRole="button" accessibilityState={{ selected: on }}>
                 <Text style={[s.rowTxt, { color: on ? accent : c.textPrimary, fontWeight: on ? typography.bold : typography.medium }]}>

@@ -61,7 +61,7 @@ function MilestoneCard({ item, onEdit }: { item: Milestone; onEdit: () => void; 
   const dl = getDaysLabel(item.date);
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity ph-label="milestone-edit"
       style={[s.card, { backgroundColor: c.surfaceCard, borderColor: c.border }]}
       onPress={onEdit}
       activeOpacity={0.8}
@@ -190,7 +190,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
         >
         {/* Top bar */}
         <View style={[s.modalBar, { borderBottomColor: c.border }]}>
-          <TouchableOpacity onPress={() => { reset(); onClose(); }} style={[s.modalBtn, { borderColor: c.border }]}>
+          <TouchableOpacity ph-label="milestone-cancel" onPress={() => { reset(); onClose(); }} style={[s.modalBtn, { borderColor: c.border }]}>
             <Text style={[s.modalBtnTxt, { color: c.textMuted }]}>{t('timeline.cancel')}</Text>
           </TouchableOpacity>
           <Text style={[s.modalTitle, { color: c.textPrimary }]}>{editing ? t('timeline.editMilestone') : t('timeline.addMilestone')}</Text>
@@ -218,7 +218,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
 
           {/* Type */}
           <Text style={[s.fieldLabel, { color: c.textMuted }]}>{t('timeline.fieldType')}</Text>
-          <TouchableOpacity
+          <TouchableOpacity ph-label="milestone-type-field"
             style={[s.fieldRow, { backgroundColor: c.surfaceCard, borderColor: c.border }]}
             onPress={() => setPickingType(true)}
           >
@@ -294,7 +294,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
           ) : (
             /* Android: tap row → native calendar dialog */
             <>
-              <TouchableOpacity
+              <TouchableOpacity ph-label="milestone-date-field"
                 style={[s.fieldRow, { backgroundColor: c.surfaceCard, borderColor: c.border }]}
                 onPress={() => setShowPicker(true)}
               >
@@ -344,7 +344,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
                   const m = MILESTONE_META[mt];
                   const selected = mt === type;
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity ph-label="milestone-type-option"
                       key={mt}
                       style={[s.typeRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}
                       onPress={() => { setType(mt); setPickingType(false); }}
@@ -364,7 +364,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
                 const m = MILESTONE_META['Custom'];
                 const selected = type === 'Custom';
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity ph-label="milestone-type-option"
                     style={[s.typeRow, s.typeCustomRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}
                     onPress={() => { setType('Custom'); setPickingType(false); }}
                   >

@@ -58,6 +58,8 @@ export const ANALYTICS_AUTOCAPTURE: PostHogAutocaptureOptions = {
  * checklist contents) from slipping in as an ad-hoc property.
  */
 export type ReviewTrigger = 'checklist' | 'moments';
+export type ProSource = 'header' | 'settings' | 'notice' | 'ended' | 'lock';
+export type PlanKind = 'monthly' | 'yearly';
 
 type EventProperties = {
   crs_calculated: undefined;
@@ -82,7 +84,25 @@ type EventProperties = {
   review_requested: { trigger: ReviewTrigger };
   /** "I'm interested" on the Timeline Community tab (waitlist for shared timelines). Once per install. */
   community_interest: undefined;
-  paywall_viewed: undefined;
+  paywall_viewed: { source: ProSource | 'other' };
+  /** Subscribe was tapped and the store sheet requested. */
+  purchase_started: { plan: PlanKind };
+  /** How that purchase ended. `code` is RevenueCat's error name only: no price, receipt or ID. */
+  purchase_result: { plan: PlanKind; outcome: 'success' | 'cancelled' | 'failed'; code?: string };
+  restore_result: { outcome: 'restored' | 'none' | 'failed' };
+  /** The paywall had no plans to sell. */
+  plans_unavailable: { reason: 'empty' | 'error' };
+  /** A locked control was tapped by someone without Pro. */
+  pro_locked: { feature: 'times' | 'aor' | 'look' };
+  onboarding_completed: { skipped: boolean };
+  /** First input change on a visit. Which calculator only: never inputs or scores. */
+  calculator_used: { calculator: 'fsw' | 'sinp' | 'bcpnp' };
+  milestone_updated: undefined;
+  milestone_removed: undefined;
+  /** An application was saved in the tracker. No program or date. */
+  application_saved: undefined;
+  community_share_result: { action: 'share' | 'edit' | 'stop'; outcome: 'ok' | 'offline' | 'refused' | 'failed' };
+  community_report_result: { outcome: 'sent' | 'failed' };
   /** A Draws row was tapped and the IRCC rounds page opened (fires only once the browser opens). Public draw data only. */
   draw_opened: { draw_number: number; category: string };
 };

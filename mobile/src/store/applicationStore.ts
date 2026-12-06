@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
+import { track } from '@/services/analyticsService';
 
 export type TrackedApplication = {
   categoryId: string;
@@ -64,6 +65,7 @@ export const useApplicationStore = create<ApplicationStore>((set, get) => ({
   },
 
   save: async (app) => {
+    track('application_saved');
     set({ application: app });
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.TRACKED_APPLICATION, JSON.stringify(app));
@@ -71,6 +73,7 @@ export const useApplicationStore = create<ApplicationStore>((set, get) => ({
   },
 
   startNext: async (next, outcome) => {
+    track('application_saved');
     const current = get().application;
     const history = current ? [{ ...current, ...outcome }, ...get().history] : get().history;
     set({ application: next, history });

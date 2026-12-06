@@ -19,6 +19,7 @@ import {
   type FswInput,
   type FswWorkYears,
 } from '../utils/fswCalculator';
+import { useCalculatorUsed } from '@/hooks/useCalculatorUsed';
 
 // ─── Options ──────────────────────────────────────────────────────────────────
 
@@ -90,6 +91,7 @@ export default function FswCalculatorScreen() {
     setFsw(typeof u === 'function' ? u(input) : u);
 
   const result = useMemo(() => calculateFsw(input), [input]);
+  useCalculatorUsed('fsw', input);
   const set = <K extends keyof FswInput>(key: K, value: FswInput[K]) =>
     setInput((prev) => ({ ...prev, [key]: value }));
   const setAbility = (ability: (typeof ABILITIES)[number], value: FswClb) =>

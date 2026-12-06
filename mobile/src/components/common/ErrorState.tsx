@@ -34,7 +34,7 @@ export function ErrorState({ message, onRetry }: Props) {
       <Ionicons name="alert-circle-outline" size={48} color={palette.danger} />
       <Text style={styles.title}>{t('common.error')}</Text>
       <Text style={styles.message}>{message ?? t('common.somethingWrong')}</Text>
-      {onRetry && <Button title={t('common.tryAgain')} onPress={onRetry} variant="outline" size="sm" style={styles.btn} />}
+      {onRetry && <Button ph-label="error-retry" title={t('common.tryAgain')} onPress={onRetry} variant="outline" size="sm" style={styles.btn} />}
     </View>
   );
 }

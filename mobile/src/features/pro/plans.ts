@@ -58,3 +58,10 @@ export function toPlans(packages: PlanPackage[]): Plan[] {
       };
     });
 }
+
+/** How a failed `purchasePackage` call should be reported: the user backing out, or an error name. */
+export function purchaseFailure(e: unknown): { outcome: 'cancelled' } | { outcome: 'failed'; code: string } {
+  const err = (e ?? {}) as { userCancelled?: boolean | null; code?: string; userInfo?: { readableErrorCode?: string } };
+  if (err.userCancelled) return { outcome: 'cancelled' };
+  return { outcome: 'failed', code: String(err.userInfo?.readableErrorCode ?? err.code ?? 'unknown') };
+}

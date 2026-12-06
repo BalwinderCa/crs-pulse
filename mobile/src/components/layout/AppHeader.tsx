@@ -127,7 +127,7 @@ export function AppHeader({ title, variant = 'tab', onBackPress, right }: Props)
               {hasUnseen && <View style={[s.badge, { backgroundColor: palette.danger }]} />}
             </TouchableOpacity>
             {!proPaid && purchasesAvailable() && (
-              <TouchableOpacity ph-label="header-go-pro" onPress={() => navigation.navigate('Pro')} hitSlop={8}
+              <TouchableOpacity ph-label="header-go-pro" onPress={() => navigation.navigate('Pro', { source: 'header' })} hitSlop={8}
                 style={[s.iconBtn, s.crownBtn]} accessibilityRole="button" accessibilityLabel={t('pro.goPro')}>
                 <MaterialCommunityIcons name="crown" size={30} color={accent} />
                 <View style={[s.proTag, { backgroundColor: accent, borderColor: c.surfacePrimary }]}>

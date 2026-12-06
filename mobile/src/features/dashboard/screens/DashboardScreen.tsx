@@ -84,7 +84,7 @@ function SectionHeader({ title, icon, expanded, onToggle, summaryText, score }: 
   const c = useColors();
   const accent = useAccentColor();
   return (
-    <TouchableOpacity
+    <TouchableOpacity ph-label="crs-section"
       style={[st.secHeader, { borderColor: c.border, backgroundColor: c.surfaceCard }]}
       onPress={onToggle} activeOpacity={0.7}
       accessible={true}

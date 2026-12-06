@@ -115,6 +115,7 @@ export const STORAGE_KEYS = {
   PRO_STATE: 'crs_pulse.pro_state',
   /** When this install first ran a version with Pro: the 7-day free trial counts from here. */
   PRO_TRIAL_START: 'crs_pulse.pro_trial_start',
+  PRO_ENDED_SEEN:     'crs_pulse.pro_ended_seen',
   PRO_NOTICE_SEEN: 'crs_pulse.pro_notice_seen',
 } as const;
 

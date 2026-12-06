@@ -26,6 +26,7 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 import { usePushPrefs } from '@/hooks/useDrawNotifications';
 import { Toggle } from '@/components/common/Toggle';
 import type { RootStackParamList } from '@/types';
+import { track } from '@/services/analyticsService';
 
 type Slide = {
   icon: React.ComponentProps<typeof Ionicons>['name'];
@@ -74,14 +75,15 @@ export default function OnboardingScreen() {
 
   const isLast = index === slides.length - 1;
 
-  const finish = () => {
+  const finish = (skipped: boolean) => {
+    track('onboarding_completed', { skipped });
     markOnboardingSeen();
     navigation.replace('Main');
   };
 
   const next = () => {
     if (isLast) {
-      finish();
+      finish(false);
     } else {
       listRef.current?.scrollToIndex({ index: index + 1, animated: true });
     }
@@ -107,7 +109,7 @@ export default function OnboardingScreen() {
         </TouchableOpacity>
 
         {!isLast ? (
-          <TouchableOpacity ph-label="onboarding-skip" onPress={finish} hitSlop={12}>
+          <TouchableOpacity ph-label="onboarding-skip" onPress={() => finish(true)} hitSlop={12}>
             <Text style={[s.skip, { color: c.textMuted }]}>{t('onboarding.skip')}</Text>
           </TouchableOpacity>
         ) : (

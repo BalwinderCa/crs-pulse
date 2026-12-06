@@ -49,7 +49,7 @@ function DetailView({ title, body, onClose }: {
   return (
     <View style={[dv.wrap, { backgroundColor: c.surfacePrimary }]}>
       <View style={[dv.topBar, { paddingTop: insets.top + spacing.sm, borderBottomColor: c.border }]}>
-        <TouchableOpacity
+        <TouchableOpacity ph-label="menu-back"
           onPress={onClose}
           hitSlop={16}
           style={dv.backBtn}
@@ -89,7 +89,7 @@ function ContactView({ onClose }: { onClose: () => void }) {
   return (
     <View style={[dv.wrap, { backgroundColor: c.surfacePrimary }]}>
       <View style={[dv.topBar, { paddingTop: insets.top + spacing.sm, borderBottomColor: c.border }]}>
-        <TouchableOpacity
+        <TouchableOpacity ph-label="menu-back"
           onPress={onClose}
           hitSlop={16}
           style={dv.backBtn}
@@ -309,7 +309,7 @@ export function SideMenu({ visible, onClose, onOpen }: Props) {
                   <Text style={[s.appSub,  { color: c.textMuted }]}>{t('menu.subtitle')}</Text>
                 </View>
               </View>
-              <TouchableOpacity
+              <TouchableOpacity ph-label="menu-close"
                 onPress={onClose}
                 hitSlop={16}
                 style={s.closeBtn}

@@ -189,7 +189,7 @@ const fr: TranslationKeys = {
 
   pro: {
     title: 'Pro',
-    statusActive: 'Vous êtes Pro. Merci !',
+    statusActive: 'Merci !',
     statusTrial_one: 'Essai gratuit : {{count}} jour restant',
     statusTrial_other: 'Essai gratuit : {{count}} jours restants',
     benefitAds: 'Aucune publicité',
@@ -245,10 +245,18 @@ const fr: TranslationKeys = {
     pointAor: 'Alertes mois d’AR',
     pointLook: 'Thèmes et polices',
     ctaShort: 'Voir les offres Pro',
-    noticeTitle: 'Pro est gratuit jusqu’au {{date}}',
-    noticeMessage: 'Ensuite, les alertes de délais, les alertes du mois d’AR et la modification de l’apparence exigent Pro, et la pub s’affiche sans lui. L’apparence déjà choisie reste.',
-    noticeSee: 'Voir les offres',
-    noticeOk: 'Compris',
+    noticeGift: 'Votre semaine Pro offerte', // [REVIEW]
+    noticeUnlocked: 'Tout est débloqué jusqu’au {{date}}', // [REVIEW]
+    noticeNoPay: 'Aucun paiement, aucun débit automatique', // [REVIEW]
+    noticeDays_one: '{{count}} jour restant', // [REVIEW]
+    noticeDays_other: '{{count}} jours restants', // [REVIEW]
+    noticeAfter: 'Après le {{date}}, ces fonctions exigent Pro et la pub revient. L’apparence choisie reste.', // [REVIEW]
+    noticeStart: 'Découvrir', // [REVIEW]
+    endedTitle: 'Votre semaine gratuite est terminée', // [REVIEW]
+    endedSub: 'Les tirages, les calculateurs, votre chronologie et les alertes de tirage restent gratuits.', // [REVIEW]
+    endedLater: 'Pas maintenant', // [REVIEW]
+    endedNote: 'Ces fonctions exigent maintenant Pro, et la pub est de retour. L’apparence choisie reste.', // [REVIEW]
+    noticeSee: 'Voir les offres', // [REVIEW]
     active: 'ACTIF',
     monthlyPlan: 'Forfait mensuel',
     yearlyPlan: 'Forfait annuel',

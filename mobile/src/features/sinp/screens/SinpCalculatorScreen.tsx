@@ -19,6 +19,7 @@ import {
   type SinpEducation,
   type SinpInput,
 } from '../utils/sinpCalculator';
+import { useCalculatorUsed } from '@/hooks/useCalculatorUsed';
 
 // ─── Options ──────────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ export default function SinpCalculatorScreen() {
     setSinp(typeof u === 'function' ? u(input) : u);
 
   const result = useMemo(() => calculateSinp(input), [input]);
+  useCalculatorUsed('sinp', input);
   const set = <K extends keyof SinpInput>(key: K, value: SinpInput[K]) =>
     setInput((prev) => ({ ...prev, [key]: value }));
 

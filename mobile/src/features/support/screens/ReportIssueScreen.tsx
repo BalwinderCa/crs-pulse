@@ -50,7 +50,7 @@ export default function ReportIssueScreen() {
         </Text>
 
         {actions.map((a) => (
-          <TouchableOpacity
+          <TouchableOpacity ph-label="support-email"
             key={a.title}
             style={[s.card, { borderColor: c.border, backgroundColor: c.surfaceCard }]}
             onPress={a.onPress}

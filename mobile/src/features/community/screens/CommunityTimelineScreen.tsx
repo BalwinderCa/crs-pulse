@@ -22,6 +22,7 @@ import { FilterSheet } from '../components/FilterSheet';
 import { reportTimeline, type ReportReason } from '../communityApi';
 import { useBlockedStore } from '../shareStore';
 import { countCommunityView } from '@/services/adsService';
+import { track } from '@/services/analyticsService';
 
 const REASONS: ReportReason[] = ['spam', 'offensive', 'misleading', 'other'];
 
@@ -51,6 +52,7 @@ export default function CommunityTimelineScreen() {
   const report = async (reason: ReportReason) => {
     if (!timeline) return;
     const ok = await reportTimeline(timeline.id, reason).then(() => true, () => false);
+    track('community_report_result', { outcome: ok ? 'sent' : 'failed' });
     Toast.show(ok ? { type: 'success', text1: t('community.reported') } : { type: 'error', text1: t('community.reportFailed') });
   };
   const block = async () => {

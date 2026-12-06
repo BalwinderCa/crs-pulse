@@ -95,7 +95,7 @@ export type RootStackParamList = {
   Faq:  undefined;
   ReportIssue: undefined;
   MyProfile: undefined;
-  Pro: undefined;
+  Pro: { source: import('@/services/analyticsService').ProSource } | undefined;
   SinpCalculator: undefined;
   CrsCalculator: undefined;
   Calculators: undefined;

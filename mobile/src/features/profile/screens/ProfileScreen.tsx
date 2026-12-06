@@ -29,6 +29,8 @@ import { FONT_OPTIONS, loadAppFont, type AppFont } from '@/theme/fonts';
 import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore } from '@/store/proStore';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { summarizeProfile } from '../utils/profileSummary';
+import { track } from '@/services/analyticsService';
+import { GoProCard } from '@/features/pro/components/GoProCard';
 
 // Accent choices. Each keeps roughly the default red's contrast on both the
 // light and dark card surfaces, since the accent is used for text as well as fills.
@@ -50,7 +52,6 @@ const ALERTS: { key: keyof PushPrefs; label: string; hint: string; icon: keyof t
   { key: 'aor',   label: 'profile.alertAor',   hint: 'profile.alertAorHint', icon: 'people-outline', pro: true },
 ];
 
-const PRO_POINTS = ['pro.pointAds', 'pro.pointTimes', 'pro.pointAor', 'pro.pointLook'] as const;
 
 /** Small "PRO" tag next to a locked feature. */
 function ProBadge({ accent, label }: { accent: string; label: string }) {
@@ -116,16 +117,11 @@ function makeStyles(c: Colors, accent: string) {
     proCard:    { padding: spacing.base, borderRadius: borderRadius.lg, borderWidth: 1, marginBottom: spacing.sm, gap: spacing.md },
     proHead:    { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     proTitle:   { color: c.textPrimary, fontSize: typography.lg, fontWeight: typography.bold },
-    proList:    { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: spacing.md },
-    proPoint:   { flexDirection: 'row', alignItems: 'center', gap: 6, width: '46%' },
-    proPointTxt: { color: c.textPrimary, fontSize: typography.sm, fontWeight: typography.medium, flexShrink: 1 },
     activePill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
     activePillTxt: { color: palette.success, fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
     proActions: { flexDirection: 'row', gap: spacing.sm },
     proAction:  { flex: 1, alignItems: 'center', borderRadius: borderRadius.md, borderWidth: 1, paddingVertical: 10 },
     proActionTxt: { fontSize: typography.sm, fontWeight: typography.bold },
-    proCta:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: borderRadius.md, paddingVertical: 11 },
-    proCtaTxt:  { color: '#fff', fontSize: typography.base, fontWeight: typography.bold },
     groupLabel: { color: c.textMuted, fontSize: typography.xs, fontWeight: typography.bold, letterSpacing: 0.8, textTransform: 'uppercase', marginTop: spacing.sm, marginBottom: spacing.xs, paddingHorizontal: spacing.xs },
     swatchRow:  { flexDirection: 'row' },
     swatchCell: { flex: 1, alignItems: 'center' },
@@ -176,7 +172,11 @@ export default function ProfileScreen() {
     proDate ? t(proRenews ? 'pro.renewsOn' : 'pro.endsOn', { date: proDate }) : null,
   ].filter(Boolean).join(' · ');
   const proTrialDays = !proPaid && proTrialEnds ? Math.max(0, Math.ceil((proTrialEnds - Date.now()) / 86_400_000)) : 0;
-  const goPro = () => navigation.navigate('Pro');
+  const goPro = () => navigation.navigate('Pro', { source: 'settings' });
+  const openLocked = (feature: 'times' | 'aor' | 'look') => {
+    track('pro_locked', { feature });
+    navigation.navigate('Pro', { source: 'lock' });
+  };
   const pushPrefs = usePushPrefs((st) => st.prefs);
   const setPush = usePushPrefs((st) => st.set);
   const aorMonth = sharedAorMonth(useTimelineStore((st) => st.milestones));
@@ -213,35 +213,7 @@ export default function ProfileScreen() {
   return (
     <ScreenWrapper scrollable keyboardAvoiding header={<AppHeader title={t('profile.title')} />}>
       {/* ── Pro ── */}
-      {!proPaid && purchasesAvailable() && (
-        <TouchableOpacity ph-label="profile-go-pro" onPress={goPro} activeOpacity={0.85} accessibilityRole="button"
-          accessibilityLabel={`${t('pro.goPro')}. ${t('pro.goProSub')}`}
-          style={[styles.proCard, { backgroundColor: accent + '10', borderColor: accent + '55' }]}>
-          <View style={styles.proHead}>
-            <View style={[styles.alertIcon, { backgroundColor: accent }]}>
-              <MaterialCommunityIcons name="crown" size={20} color="#fff" />
-            </View>
-            <View style={styles.notifText}>
-              <Text style={styles.proTitle}>{t('pro.goPro')}</Text>
-              <Text style={styles.hint}>
-                {proTrialDays > 0 ? t('pro.statusTrial', { count: proTrialDays }) : t('pro.goProSub')}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.proList}>
-            {PRO_POINTS.map((k) => (
-              <View key={k} style={styles.proPoint}>
-                <Ionicons name="checkmark-circle" size={16} color={accent} />
-                <Text style={styles.proPointTxt}>{t(k)}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={[styles.proCta, { backgroundColor: accent }]}>
-            <Text style={styles.proCtaTxt}>{t('pro.ctaShort')}</Text>
-            <Ionicons name="arrow-forward" size={16} color="#fff" />
-          </View>
-        </TouchableOpacity>
-      )}
+      {!proPaid && purchasesAvailable() && <GoProCard accent={accent} trialDays={proTrialDays} onPress={goPro} />}
 
       {proPaid && (
         <View style={[styles.proCard, { backgroundColor: accent + '10', borderColor: accent + '55' }]}>
@@ -330,7 +302,8 @@ export default function ProfileScreen() {
             <View style={dim}>
             <Toggle
               value={a.pro && !isPro ? false : pushPrefs[a.key]}
-              onValueChange={a.pro && !isPro ? goPro : () => { void setPush({ [a.key]: !pushPrefs[a.key] }); }}
+              ph-label={`profile-alert-${a.key}`}
+              onValueChange={a.pro && !isPro ? () => openLocked(a.key === 'aor' ? 'aor' : 'times') : () => { void setPush({ [a.key]: !pushPrefs[a.key] }); }}
               activeColor={accent}
               accessibilityLabel={t(a.label)}
             />
@@ -353,7 +326,8 @@ export default function ProfileScreen() {
             return (
               <TouchableOpacity
                 key={opt.value}
-                onPress={isPro ? () => save({ theme: opt.value }) : goPro}
+                ph-label={`profile-theme-${opt.value}`}
+                onPress={isPro ? () => save({ theme: opt.value }) : () => openLocked('look')}
                 style={[styles.themeBtn, selected && styles.themeBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -380,7 +354,7 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 key={opt.value}
                 ph-label={`profile-font-${opt.value}`}
-                onPress={isPro ? () => { void handleFontChange(opt.value); } : goPro}
+                onPress={isPro ? () => { void handleFontChange(opt.value); } : () => openLocked('look')}
                 style={[styles.themeBtn, styles.fontBtn, selected && styles.themeBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -402,7 +376,7 @@ export default function ProfileScreen() {
               <View key={opt.value} style={styles.swatchCell}>
                 <TouchableOpacity
                   ph-label={`profile-accent-${opt.labelKey.replace('profile.color', '').toLowerCase()}`}
-                  onPress={isPro ? () => save({ accent_color: opt.value }) : goPro}
+                  onPress={isPro ? () => save({ accent_color: opt.value }) : () => openLocked('look')}
                   style={[styles.swatchRing, selected && { borderColor: opt.value }]}
                   hitSlop={6}
                   accessibilityRole="button"
