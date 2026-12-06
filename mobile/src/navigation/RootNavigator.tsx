@@ -12,7 +12,8 @@ import { loadAppFont } from '@/theme/fonts';
 import { usePushPrefs } from '@/hooks/useDrawNotifications';
 import { useDrawsStore } from '@/store/drawsStore';
 import MainNavigator from './MainNavigator';
-import { navigationRef, flushPendingPush } from './pushNavigation';
+import { navigationRef, flushPendingPush, openedFromPush } from './pushNavigation';
+import { applyUpdateAtLaunch } from '@/services/otaService';
 import FaqScreen from '@/features/faq/screens/FaqScreen';
 import ReportIssueScreen from '@/features/support/screens/ReportIssueScreen';
 import MyProfileScreen from '@/features/profile/screens/MyProfileScreen';
@@ -50,6 +51,11 @@ const BOOT_TIMEOUT_MS = 5_000;
 // launch into a stall.
 // 4s, up from 3s: the median ad that missed the 3s cap took 3.6s to load.
 const SPLASH_AD_TIMEOUT_MS = 4_000;
+// The same for finding and downloading an over-the-air update.
+const SPLASH_UPDATE_TIMEOUT_MS = 4_000;
+// Off until tried on a physical iPhone: it adds up to 4 s to every cold start, and about 3 in 8
+// fresh downloads missed the cap in testing. The Settings "Check for updates" button is separate.
+const APPLY_UPDATE_AT_LAUNCH = false;
 
 export default function RootNavigator() {
   const { profile, load: loadProfile } = useProfileStore();
@@ -134,6 +140,8 @@ export default function RootNavigator() {
   useEffect(() => {
     if (!ready) return;
     void (async () => {
+      // First, so a reload doesn't use up an app-open ad turn.
+      if (APPLY_UPDATE_AT_LAUNCH && (await applyUpdateAtLaunch(SPLASH_UPDATE_TIMEOUT_MS, () => !openedFromPush()))) return;
       // Pro (or an earned ad-free period) skips the launch ad without using up a turn.
       const [rewarded] = await Promise.all([useAdFreeStore.getState().load(), useProStore.getState().load()]);
       const adFree = rewarded || isProAdFree(useProStore.getState());

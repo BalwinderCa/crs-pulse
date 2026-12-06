@@ -288,8 +288,9 @@ module.exports = () => ({
   runtimeVersion: { policy: 'appVersion' },
   updates: {
     url: `https://u.expo.dev/${projectId}`,
-    // Never hold the splash for the network: launch the bundle already on the
-    // device and apply a downloaded update on the next cold start.
+    // Native startup never waits for the network: it launches the bundle already
+    // on the device. src/services/otaService.ts then waits briefly under the
+    // splash and reloads into a new update during that same launch.
     fallbackToCacheTimeout: 0,
   },
   extra: {

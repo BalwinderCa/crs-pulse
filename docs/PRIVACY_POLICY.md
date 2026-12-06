@@ -65,7 +65,7 @@ Community lets you share an outline of your immigration timeline with other app 
 
 ### App updates (Expo)
 
-From version 1.0.14, the app checks Expo's update service (`u.expo.dev`) when it starts, so we can deliver fixes without waiting for a store release. The request includes the app version, platform and a random ID for the installation that Expo uses to count devices. It never includes your calculator inputs, CRS score, timeline or any other profile data. Like any internet request, it reveals your device's IP address to Expo.
+From version 1.0.14, the app checks Expo's update service (`u.expo.dev`) when it starts (and when you tap Check for updates in Settings), so we can deliver fixes without waiting for a store release. The request includes the app version, platform and a random ID for the installation that Expo uses to count devices. It never includes your calculator inputs, CRS score, timeline or any other profile data. Like any internet request, it reveals your device's IP address to Expo.
 
 ### PostHog (usage analytics, optional)
 

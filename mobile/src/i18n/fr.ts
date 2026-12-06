@@ -94,6 +94,22 @@ const fr: TranslationKeys = {
     filterAll: 'Tout le temps',
   },
 
+  // [REVIEW]
+  updates: {
+    title: 'Mises à jour',
+    check: 'Rechercher des mises à jour',
+    checking: 'Recherche…',
+    downloading: 'Téléchargement…',
+    current: 'Votre application est à jour.',
+    ready: 'Une mise à jour est prête. Redémarrez l’application pour l’appliquer.',
+    restart: 'Redémarrer pour appliquer',
+    failed: 'Impossible de rechercher les mises à jour. Vérifiez votre connexion et réessayez.',
+    unavailable: 'La recherche de mises à jour n’est pas disponible dans cette version.',
+    updatedOn: 'Dernière mise à jour : {{date}}',
+    appStore: 'Les nouvelles versions sont sur l’App Store',
+    googlePlay: 'Les nouvelles versions sont sur Google Play',
+  },
+
   profile: {
     title: 'Profil',
     crsScore: 'Score CRS',

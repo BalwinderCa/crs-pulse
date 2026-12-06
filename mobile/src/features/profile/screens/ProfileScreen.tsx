@@ -30,6 +30,7 @@ import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, use
 import { AppHeader } from '@/components/layout/AppHeader';
 import { summarizeProfile } from '../utils/profileSummary';
 import { track } from '@/services/analyticsService';
+import UpdatesCard from '@/features/profile/components/UpdatesCard';
 import { GoProCard } from '@/features/pro/components/GoProCard';
 
 // Accent choices. Each keeps roughly the default red's contrast on both the
@@ -421,6 +422,10 @@ export default function ProfileScreen() {
           })}
         </View>
       </Card>
+
+      {/* ── Updates ── */}
+      <Text style={styles.groupLabel}>{t('updates.title')}</Text>
+      <UpdatesCard />
 
       {/* ── Danger Zone ── */}
       <Card style={styles.section}>

@@ -88,6 +88,21 @@ const en = {
     filterAll: 'All Time',
   },
 
+  updates: {
+    title: 'App updates',
+    check: 'Check for updates',
+    checking: 'Checking…',
+    downloading: 'Downloading…',
+    current: 'You’re up to date.',
+    ready: 'An update is ready. Restart the app to apply it.',
+    restart: 'Restart to apply',
+    failed: 'Couldn’t check for updates. Check your connection and try again.',
+    unavailable: 'Update checks aren’t available in this build.',
+    updatedOn: 'Last update: {{date}}',
+    appStore: 'New versions are on the App Store',
+    googlePlay: 'New versions are on Google Play',
+  },
+
   profile: {
     title: 'Profile',
     crsScore: 'CRS Score',

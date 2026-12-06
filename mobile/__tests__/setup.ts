@@ -56,6 +56,14 @@ jest.mock('@react-native-firebase/messaging', () => () => ({
   AuthorizationStatus: { AUTHORIZED: 1, PROVISIONAL: 2 },
 }), { virtual: true });
 
+jest.mock('expo-updates', () => ({
+  isEnabled: false,
+  useUpdates: () => ({ currentlyRunning: { isEmbeddedLaunch: true }, isChecking: false, isDownloading: false, isUpdatePending: false }),
+  checkForUpdateAsync: jest.fn(),
+  fetchUpdateAsync: jest.fn(),
+  reloadAsync: jest.fn(),
+}));
+
 jest.mock('expo-device', () => ({
   isDevice: true,
   brand:    'Test',
