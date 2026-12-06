@@ -103,6 +103,10 @@ type EventProperties = {
   application_saved: undefined;
   community_share_result: { action: 'share' | 'edit' | 'stop'; outcome: 'ok' | 'offline' | 'refused' | 'failed' };
   community_report_result: { outcome: 'sent' | 'failed' };
+  /** How long a cold start waited under the splash for an over-the-air update. */
+  update_wait: { outcome: 'updated' | 'none' | 'timeout' | 'error'; wait_ms: number };
+  /** The Settings "Check for updates" button. */
+  update_check: { outcome: 'ready' | 'current' | 'failed' };
   /** A Draws row was tapped and the IRCC rounds page opened (fires only once the browser opens). Public draw data only. */
   draw_opened: { draw_number: number; category: string };
 };

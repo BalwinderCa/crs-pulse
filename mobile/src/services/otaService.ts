@@ -1,6 +1,7 @@
 import * as Updates from 'expo-updates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
+import { track } from '@/services/analyticsService';
 
 /**
  * Applies an over-the-air update during the launch that finds it, while the
@@ -24,21 +25,36 @@ async function fetchNewUpdate(): Promise<string | null> {
  */
 export async function applyUpdateAtLaunch(capMs: number, canReload: () => boolean): Promise<boolean> {
   if (__DEV__ || !Updates.isEnabled) return false;
+  const started = Date.now();
+  const waited = (outcome: 'updated' | 'none' | 'timeout' | 'error') =>
+    track('update_wait', { outcome, wait_ms: Date.now() - started });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const id = await Promise.race([
       fetchNewUpdate(),
-      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), capMs); }),
+      new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), capMs); }),
     ]);
-    if (!id || !canReload()) return false;
+    waited(id === 'timeout' ? 'timeout' : id ? 'updated' : 'none');
+    if (!id || id === 'timeout' || !canReload()) return false;
     // Reload into the same update only once, so one that fails to take can't loop.
     if ((await AsyncStorage.getItem(STORAGE_KEYS.OTA_RELOADED)) === id) return false;
     await AsyncStorage.setItem(STORAGE_KEYS.OTA_RELOADED, id);
     await Updates.reloadAsync();
     return true;
   } catch {
+    waited('error');
     return false; // offline or the update server failed: boot normally
   } finally {
     clearTimeout(timer);
   }
+}
+
+export type ManualCheck = 'ready' | 'current';
+
+/** The Settings button: look for an update and download it. Throws if either step fails. */
+export async function downloadUpdate(): Promise<ManualCheck> {
+  const check = await Updates.checkForUpdateAsync();
+  if (!check.isAvailable && !check.isRollBackToEmbedded) return 'current';
+  const fetched = await Updates.fetchUpdateAsync();
+  return fetched.isNew || fetched.isRollBackToEmbedded ? 'ready' : 'current';
 }

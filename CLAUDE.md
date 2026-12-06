@@ -153,10 +153,13 @@ bottom), more padding in the Share my timeline header, and a 4 s (was 3 s) app o
 iOS simulator dev build (not the score state, dark mode, French or Android) and published without a device
 test. To judge the wait, compare `ad_late` and `ad_shown` `placement: launch` per open on 1.0.19.
 
-**Apply-update-on-first-launch is parked** on local branch `feature/ota-first-launch` (`0a0ba60`, not
-pushed): `otaService.applyUpdateAtLaunch` holds the splash up to 4 s and reloads into a new update. Unit
-tested only, never run on a release build. A slow update can miss the cap, partly because JS update calls
-queue behind the native startup download (from reading expo-updates, not measured).
+**Apply-update-on-first-launch + Settings "Check for updates" (built 2026-12-05, not released)** are on local
+branch `feature/ota-first-launch` (not pushed; rebased onto main). `otaService.applyUpdateAtLaunch` holds the
+splash up to 4 s on every cold start for an update check, reloads once into a new update, and records
+`update_wait` (`outcome`, `wait_ms`). Settings has `UpdatesCard` (`update_check` event). The in-app FAQ no
+longer says there is no subscription. Unit tested; the card's states were seen in a simulator dev build with
+forced values. Never run on a release build: test with a real update on a separate channel, not
+`production`, before publishing. A slow update can miss the cap.
 
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was
