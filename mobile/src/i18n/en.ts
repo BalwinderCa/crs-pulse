@@ -93,7 +93,7 @@ const en = {
     check: 'Check for updates',
     checking: 'Checking…',
     downloading: 'Downloading…',
-    current: 'You’re up to date.',
+    current: 'You’re on the latest version.',
     ready: 'An update is ready. Restart the app to apply it.',
     restart: 'Restart to apply',
     failed: 'Couldn’t check for updates. Check your connection and try again.',
