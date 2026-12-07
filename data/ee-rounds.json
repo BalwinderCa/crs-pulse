@@ -1,8 +1,17 @@
 {
-  "updated": "2026-11-26",
-  "updatedFull": "November 26, 2026",
-  "distributionAsOf": "November 22, 2026",
+  "updated": "2026-12-07",
+  "updatedFull": "December 7, 2026",
+  "distributionAsOf": "December 6, 2026",
   "rounds": [
+    {
+      "number": "457",
+      "date": "2026-12-07",
+      "dateFull": "December 7, 2026",
+      "name": "Provincial Nominee Program",
+      "label": "Provincial Nominee Program",
+      "size": 717,
+      "crs": 688
+    },
     {
       "number": "456",
       "date": "2026-11-26",
@@ -173,52 +182,43 @@
       "label": "Provincial Nominee Program",
       "size": 562,
       "crs": 697
-    },
-    {
-      "number": "437",
-      "date": "2026-08-19",
-      "dateFull": "August 19, 2026",
-      "name": "French-Language proficiency 2026-Version 2",
-      "label": "French-Language proficiency",
-      "size": 5000,
-      "crs": 382
     }
   ],
   "pool": [
     {
       "label": "601–1200",
-      "count": 2068
+      "count": 779
     },
     {
       "label": "501–600",
-      "count": 43754
+      "count": 46437
     },
     {
       "label": "451–500",
-      "count": 66810
+      "count": 66437
     },
     {
       "label": "401–450",
-      "count": 56261
+      "count": 53176
     },
     {
       "label": "351–400",
-      "count": 45934
+      "count": 45586
     },
     {
       "label": "301–350",
-      "count": 16627
+      "count": 16290
     },
     {
       "label": "0–300",
-      "count": 7238
+      "count": 7097
     }
   ],
-  "poolTotal": 238692,
+  "poolTotal": 235802,
   "ytd": {
     "year": 2026,
-    "rounds": 68,
-    "invitations": 158008,
+    "rounds": 69,
+    "invitations": 158725,
     "categories": 10
   }
 }
