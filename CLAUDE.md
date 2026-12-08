@@ -599,6 +599,17 @@ Two entry points:
 
 Revoking deletes the `token:` key and leaves a `revoked:<token>` marker in KV that expires after 1 hour, so a legacy migration can't bring the token back. That marker is also the easiest way to find your own device's token for a single-device test push: turn notifications off in the app, read the one `revoked:` key, then turn them back on. The app never displays its token. Runs on wrangler 4. Secrets required: `PUSH_API_SECRET` (bearer for register/revoke; ships in the app binary), `SYNC_SECRET` (bearer for `/sync` and `/stats`; ops-only). Optional: `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions read+write on this repo; drives and monitors the mirror), `RESEND_API_KEY`/`EMAIL_FROM` (email alerts) and `ALERT_EMAIL` (ops alert recipient). KV binding: `TOKENS_KV`.
 
+**KV write budget (free plan: 1,000 writes and 1,000 deletes a day, account-wide).** On 2026-12-07 draw
+#457's push took the account to 1,025 writes and Cloudflare blocked KV writes until 00:00 UTC (`/register`
+returned 503 for the last ~30 min; the draw push had already gone). The cause was KV rate-limit counters (2
+writes per app launch), an unconditional token rewrite on every launch, and one receipt key per device per
+push. Worker version `5e169705` (deployed 2026-12-08 from `83d93eb`, previous `4a2f381e`) fixed all three:
+rate limits use Cloudflare's rate-limiting bindings `RL_IP` / `RL_TOKEN` (`[[ratelimits]]` in `wrangler.toml`,
+accepted on the free plan, per-location counts, fail open), `/register` writes only when the platform or prefs
+changed (or the token was revoked within the hour), and each send parks one `receipts:` key. Estimated
+~15-20 writes on a draw day. Keep new per-launch or per-device KV writes out of the worker; check daily usage
+with the GraphQL `kvOperationsAdaptiveGroups` dataset.
+
 **Two mirror heartbeats email `ALERT_EMAIL`, once per outage, and re-arm when the mirror recovers:**
 - `checkMirrorRuns` sends an alert when the mirror workflow hasn't *succeeded* for 6 hours. It reads GitHub's run list, which GitHub marks `public, max-age=60` and which a cache between the worker and GitHub once replayed as days-old data. That caused daily false alarms while every run was green. The request therefore adds a unique `_cb` param (`cache: 'no-store'` alone wasn't enough), and a stale reading only sends email if it's still stale on a later tick (`mirror_runs_stale_pending`). If an alert does fire, check the real run history before assuming the mirror is down.
 - `checkMirrorFreshness` sends an alert when the newest mirrored draw is more than 30 days old. This catches a mirror that runs green but has stopped fetching new data.
