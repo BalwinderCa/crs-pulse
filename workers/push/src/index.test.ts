@@ -409,3 +409,83 @@ test('register starts the Pro trial only for builds that can sell Pro', async ()
     globalThis.fetch = original;
   }
 });
+
+// Free KV plan: 1,000 writes a day, and the app registers on every launch.
+test('register writes to KV only when the platform or prefs changed', async () => {
+  const vals = new Map<string, string>();
+  const meta = new Map<string, unknown>();
+  let puts = 0;
+  const kv = {
+    get: async (k: string) => vals.get(k) ?? null,
+    getWithMetadata: async (k: string) => ({ value: vals.get(k) ?? null, metadata: meta.get(k) ?? null }),
+    put: async (k: string, v: string, o?: { metadata?: unknown }) => {
+      puts++; vals.set(k, v); if (o?.metadata) meta.set(k, o.metadata); else meta.delete(k);
+    },
+    delete: async (k: string) => { vals.delete(k); meta.delete(k); },
+  };
+  const env = { PUSH_API_SECRET: 's', TOKENS_KV: kv } as unknown as Parameters<typeof worker.fetch>[1];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('{"data":{"status":"ok"}}')) as typeof fetch;
+  try {
+    const register = (body: object) =>
+      worker.fetch(new Request('https://worker/register', {
+        method: 'POST', headers: { Authorization: 'Bearer s' },
+        body: JSON.stringify({ token: 'ExpoPushToken[me]', platform: 'ios', ...body }),
+      }), env);
+    const on = { draws: true, times: true };
+
+    assert.equal((await register({ prefs: on })).status, 200);
+    assert.equal(puts, 1); // first launch: stored
+    assert.equal((await register({ prefs: on })).status, 200);
+    assert.equal(puts, 1); // same again: no write
+    assert.equal((await register({ prefs: on, proGate: 1 })).status, 200);
+    assert.equal(puts, 2); // trial start added
+    assert.equal((await register({ prefs: on, proGate: 1 })).status, 200);
+    assert.equal(puts, 2); // trial start kept, nothing new
+    assert.equal((await register({ prefs: { ...on, times: false }, proGate: 1 })).status, 200);
+    assert.equal(puts, 3); // a setting changed
+    assert.equal((await register({ prefs: { ...on, times: false }, proGate: 1, platform: 'android' })).status, 200);
+    assert.equal(puts, 4); // platform changed
+    assert.equal((await register({ platform: 'android' })).status, 200);
+    assert.equal(puts, 5); // an old build without prefs drops the metadata
+    assert.equal((await register({ platform: 'android' })).status, 200);
+    assert.equal(puts, 5);
+    // Turned off and straight back on: a lagging read may still show the token,
+    // but the revoke marker forces the write.
+    vals.set('revoked:ExpoPushToken[me]', '1');
+    assert.equal((await register({ platform: 'android' })).status, 200);
+    assert.equal(puts, 6);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('rate limits come from the bindings, never KV, and fail open', async () => {
+  let kvPuts = 0;
+  const kv = {
+    get: async () => null,
+    getWithMetadata: async () => ({ value: null, metadata: null }),
+    put: async () => { kvPuts++; },
+    delete: async () => {},
+  };
+  const limiter = (allow: boolean) => ({ limit: async () => ({ success: allow }) });
+  const call = (extra: object) =>
+    worker.fetch(new Request('https://worker/register', {
+      method: 'POST', headers: { Authorization: 'Bearer s', 'CF-Connecting-IP': '1.2.3.4' },
+      body: JSON.stringify({ token: 'ExpoPushToken[me]', platform: 'ios' }),
+    }), { PUSH_API_SECRET: 's', TOKENS_KV: kv, ...extra } as unknown as Parameters<typeof worker.fetch>[1]);
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('{"data":{"status":"ok"}}')) as typeof fetch;
+  try {
+    assert.equal((await call({ RL_IP: limiter(false), RL_TOKEN: limiter(true) })).status, 429);
+    assert.equal((await call({ RL_IP: limiter(true), RL_TOKEN: limiter(false) })).status, 429);
+    assert.equal(kvPuts, 0);
+    assert.equal((await call({ RL_IP: limiter(true), RL_TOKEN: limiter(true) })).status, 200);
+    assert.equal(kvPuts, 1); // only the token itself
+    const broken = { limit: async () => { throw new Error('down'); } };
+    assert.equal((await call({ RL_IP: broken })).status, 200); // fails open
+    assert.equal((await call({})).status, 200); // unbound: not limited
+  } finally {
+    globalThis.fetch = original;
+  }
+});

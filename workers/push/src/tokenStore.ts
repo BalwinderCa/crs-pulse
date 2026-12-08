@@ -14,7 +14,6 @@
 export const TOKEN_PREFIX = 'token:';
 export const LEGACY_TOKENS_KEY = 'tokens';
 export const REVOKED_PREFIX = 'revoked:';
-export const RECEIPT_PREFIX = 'receipt:';
 export const EMAIL_PREFIX = 'email:';
 
 /**
@@ -79,9 +78,28 @@ export const wantsTimes = (p?: PushPrefs) => p?.t !== 0 && proOk(p);
 export const wantsAor = (month: string) => (p?: PushPrefs) => p?.a === month && proOk(p);
 
 /** The stored prefs for a token (null when it isn't registered). */
-export async function getTokenPrefs(kv: KVNamespace, token: string): Promise<{ exists: boolean; prefs?: PushPrefs }> {
+export async function getTokenPrefs(
+  kv: KVNamespace,
+  token: string,
+): Promise<{ exists: boolean; platform?: string; prefs?: PushPrefs }> {
   const r = await kv.getWithMetadata<PushPrefs>(TOKEN_PREFIX + token);
-  return { exists: r.value !== null, ...(r.metadata ? { prefs: r.metadata } : {}) };
+  return {
+    exists: r.value !== null,
+    ...(r.value !== null ? { platform: r.value } : {}),
+    ...(r.metadata ? { prefs: r.metadata } : {}),
+  };
+}
+
+/**
+ * True when two prefs would store the same thing. The app re-registers on every
+ * launch, so /register skips the KV write when nothing changed (free plan: 1,000
+ * writes a day).
+ */
+export function samePrefs(a: PushPrefs | undefined, b: PushPrefs | undefined): boolean {
+  const keys = ['d', 't', 'a', 'g', 'x'] as const;
+  return keys.every((k) => (a?.[k] ?? null) === (b?.[k] ?? null))
+    // metadata present vs absent is a real difference (it decides the alert filters)
+    && (a === undefined) === (b === undefined);
 }
 
 /** Idempotent and race-free: a single put to a token-scoped key. */
@@ -129,48 +147,52 @@ export async function revokeTokens(kv: KVNamespace, tokens: string[]): Promise<v
 // Final delivery status (notably `DeviceNotRegistered` for uninstalled apps)
 // arrives in a "receipt" minutes later. We park each ticket id -> token here so
 // a later poll can fetch the receipts and prune tokens that failed to deliver.
+//
+// One send parks ONE key (`receipts:<time>:<rand>`, a JSON list of [id, token])
+// rather than a key per device: the free KV plan allows 1,000 writes a day, and
+// a key per device spent ~260 of them on a single draw push (2026-12-07).
 
-/**
- * Parks ticket ids (mapped to their token) for a later receipt poll.
- *
- * The token is encoded into the KEY (`receipt:<id>:<token>`, value `1`) rather
- * than stored as the value, so `listReceipts` can recover it from `kv.list`
- * alone — no per-key `kv.get`. Expo ticket ids are colon-free UUIDs, so the
- * first `:` after the prefix unambiguously separates id from token.
- */
+export const RECEIPT_BATCH_PREFIX = 'receipts:';
+
+/** One send's pending receipts. `exp` is the key's absolute expiry (unix seconds). */
+export interface ReceiptBatch {
+  key: string;
+  exp: number;
+  items: { id: string; token: string }[];
+}
+
+interface StoredBatch {
+  exp: number;
+  r: [string, string][];
+}
+
+/** Parks a send's ticket ids (with their tokens) for a later receipt poll, in one KV write. */
 export async function storeReceipts(
   kv: KVNamespace,
   receipts: { id: string; token: string }[],
+  now = Date.now(),
 ): Promise<void> {
-  await Promise.all(
-    receipts.map((r) =>
-      kv.put(`${RECEIPT_PREFIX}${r.id}:${r.token}`, '1', { expirationTtl: RECEIPT_TTL_SECONDS }),
-    ),
-  );
+  if (receipts.length === 0) return;
+  const exp = Math.floor(now / 1000) + RECEIPT_TTL_SECONDS;
+  const key = `${RECEIPT_BATCH_PREFIX}${now}:${crypto.randomUUID()}`;
+  const value: StoredBatch = { exp, r: receipts.map((x) => [x.id, x.token]) };
+  await kv.put(key, JSON.stringify(value), { expiration: exp });
 }
 
-/**
- * Lists every pending receipt as `{ id, token }`, paginating through KV.
- *
- * Reads the id+token straight from each key name (no per-key `get`). Falls back
- * to a `get` only for legacy `receipt:<id>` keys (token-as-value) that may still
- * be parked in KV from before the key-encoded format — these TTL-expire within
- * a day, after which the fallback is never taken.
- */
-export async function listReceipts(kv: KVNamespace): Promise<{ id: string; token: string }[]> {
-  const out: { id: string; token: string }[] = [];
+/** Every parked batch. A key that vanished or won't parse is skipped. */
+export async function listReceiptBatches(kv: KVNamespace): Promise<ReceiptBatch[]> {
+  const out: ReceiptBatch[] = [];
   let cursor: string | undefined;
   do {
-    const res = await kv.list({ prefix: RECEIPT_PREFIX, cursor });
-    for (const key of res.keys) {
-      const rest = key.name.slice(RECEIPT_PREFIX.length);
-      const sep = rest.indexOf(':');
-      if (sep === -1) {
-        // Legacy format: token is the value. Back-compat read during transition.
-        const token = await kv.get(key.name);
-        if (token) out.push({ id: rest, token });
-      } else {
-        out.push({ id: rest.slice(0, sep), token: rest.slice(sep + 1) });
+    const res = await kv.list({ prefix: RECEIPT_BATCH_PREFIX, cursor });
+    for (const { name } of res.keys) {
+      const raw = await kv.get(name);
+      if (!raw) continue;
+      try {
+        const b = JSON.parse(raw) as StoredBatch;
+        out.push({ key: name, exp: b.exp, items: b.r.map(([id, token]) => ({ id, token })) });
+      } catch {
+        // unreadable: leave it to its TTL
       }
     }
     cursor = res.list_complete ? undefined : res.cursor;
@@ -178,17 +200,31 @@ export async function listReceipts(kv: KVNamespace): Promise<{ id: string; token
   return out;
 }
 
+/** Every pending receipt, flattened across batches (for /stats). */
+export async function listReceipts(kv: KVNamespace): Promise<{ id: string; token: string }[]> {
+  return (await listReceiptBatches(kv)).flatMap((b) => b.items);
+}
+
 /**
- * Drops a resolved (or abandoned) receipt. Deletes both the key-encoded form
- * (`receipt:<id>:<token>`) and the legacy `receipt:<id>` form so a receipt
- * parked under either layout is cleaned up. `token` is optional only so legacy
- * callers keep compiling; always pass it for the key-encoded format.
+ * Drops the receipts Expo has resolved from a batch: deletes the key once all
+ * are resolved, rewrites it (keeping its expiry) when some are still pending,
+ * and writes nothing when none were resolved.
  */
-export async function deleteReceipt(kv: KVNamespace, id: string, token?: string): Promise<void> {
-  await Promise.all([
-    token ? kv.delete(`${RECEIPT_PREFIX}${id}:${token}`) : Promise.resolve(),
-    kv.delete(RECEIPT_PREFIX + id),
-  ]);
+export async function settleReceiptBatch(
+  kv: KVNamespace,
+  batch: ReceiptBatch,
+  resolved: Set<string>,
+  now = Date.now(),
+): Promise<void> {
+  const left = batch.items.filter((i) => !resolved.has(i.id));
+  if (left.length === batch.items.length) return;
+  // KV refuses an expiry under 60 s away; a batch that close to its TTL is dropped.
+  if (left.length === 0 || batch.exp - Math.floor(now / 1000) < 60) {
+    await kv.delete(batch.key);
+    return;
+  }
+  const value: StoredBatch = { exp: batch.exp, r: left.map((x) => [x.id, x.token]) };
+  await kv.put(batch.key, JSON.stringify(value), { expiration: batch.exp });
 }
 
 // ─── Email registry ──────────────────────────────────────────────────────────

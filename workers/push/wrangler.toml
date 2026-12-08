@@ -12,6 +12,24 @@ binding = "TOKENS_KV"
 id = "588cfb0021b2409e9f5dc1083b0497e8"
 preview_id = "51b5f45ff4034592bda05af1ebc4dfab"
 
+# Rate limits for /register, /revoke, email sign-up and Community writes
+# (isRateLimited in src/index.ts). Cloudflare counts these outside KV, whose free
+# plan allows 1,000 writes a day; the old KV counters used two per app launch.
+# Counts are per Cloudflare location. namespace_id must be unique in the account.
+[[ratelimits]]
+name = "RL_IP"
+namespace_id = "4201"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+[[ratelimits]]
+name = "RL_TOKEN"
+namespace_id = "4202"
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 [triggers]
 crons = ["*/15 * * * *"]
 

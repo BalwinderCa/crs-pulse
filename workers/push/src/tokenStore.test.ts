@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TOKEN_PREFIX,
   LEGACY_TOKENS_KEY,
-  RECEIPT_PREFIX,
+  RECEIPT_BATCH_PREFIX,
   hasToken,
   registerToken,
   revokeToken,
@@ -12,7 +12,10 @@ import {
   migrateLegacyTokens,
   storeReceipts,
   listReceipts,
-  deleteReceipt,
+  listReceiptBatches,
+  settleReceiptBatch,
+  getTokenPrefs,
+  samePrefs,
   wantsDraws,
   wantsTimes,
   wantsAor,
@@ -76,43 +79,81 @@ test('hasToken reflects live registry membership', async () => {
   assert.equal(await hasToken(k, 'ExpoPushToken[x]'), false);
 });
 
-test('receipts: store, list, and delete round-trip', async () => {
+test('receipts: one send is one KV write, listed back with tokens', async () => {
   const store = new MockKV();
   const k = store as unknown as KVNamespace;
 
   await storeReceipts(k, [
     { id: 'r1', token: 'ExpoPushToken[a]' },
     { id: 'r2', token: 'ExpoPushToken[b]' },
+    { id: 'r3', token: 'ExpoPushToken[c]' },
   ]);
-  // Token is encoded into the key (value is a sentinel) so listReceipts needs no get.
-  assert.equal(store.store.get(`${RECEIPT_PREFIX}r1:ExpoPushToken[a]`), '1');
+  assert.equal(store.putCalls, 1);
+  assert.equal([...store.store.keys()].filter((x) => x.startsWith(RECEIPT_BATCH_PREFIX)).length, 1);
 
-  const listed = await listReceipts(k);
   assert.deepEqual(
-    [...listed].sort((x, y) => x.id.localeCompare(y.id)),
+    [...(await listReceipts(k))].sort((x, y) => x.id.localeCompare(y.id)),
     [
       { id: 'r1', token: 'ExpoPushToken[a]' },
       { id: 'r2', token: 'ExpoPushToken[b]' },
+      { id: 'r3', token: 'ExpoPushToken[c]' },
     ],
   );
 
-  await deleteReceipt(k, 'r1', 'ExpoPushToken[a]');
-  const after = await listReceipts(k);
-  assert.deepEqual(after, [{ id: 'r2', token: 'ExpoPushToken[b]' }]);
+  await storeReceipts(k, []); // nothing to park: no write
+  assert.equal(store.putCalls, 1);
 });
 
-test('receipts: legacy `receipt:<id>` (token-as-value) keys still list and delete', async () => {
+test('receipts: settling rewrites only what is still pending, then deletes the batch', async () => {
   const store = new MockKV();
   const k = store as unknown as KVNamespace;
+  await storeReceipts(k, [
+    { id: 'r1', token: 'ExpoPushToken[a]' },
+    { id: 'r2', token: 'ExpoPushToken[b]' },
+  ]);
 
-  // Simulate a receipt parked by the previous (token-as-value) format.
-  store.store.set(`${RECEIPT_PREFIX}legacy1`, 'ExpoPushToken[old]');
+  // Nothing resolved: no write.
+  let [batch] = await listReceiptBatches(k);
+  await settleReceiptBatch(k, batch!, new Set());
+  assert.equal(store.putCalls, 1);
 
-  const listed = await listReceipts(k);
-  assert.deepEqual(listed, [{ id: 'legacy1', token: 'ExpoPushToken[old]' }]);
+  // One resolved: one rewrite, keeping the other.
+  await settleReceiptBatch(k, batch!, new Set(['r1']));
+  assert.equal(store.putCalls, 2);
+  assert.deepEqual(await listReceipts(k), [{ id: 'r2', token: 'ExpoPushToken[b]' }]);
 
-  await deleteReceipt(k, 'legacy1', 'ExpoPushToken[old]');
+  // The rest resolved: the key is gone.
+  [batch] = await listReceiptBatches(k);
+  await settleReceiptBatch(k, batch!, new Set(['r2']));
+  assert.equal(store.putCalls, 2);
   assert.deepEqual(await listReceipts(k), []);
+});
+
+test('receipts: old per-device `receipt:` keys are ignored (they expire on their own)', async () => {
+  const store = new MockKV();
+  store.store.set('receipt:old1:ExpoPushToken[old]', '1');
+  assert.deepEqual(await listReceipts(store as unknown as KVNamespace), []);
+});
+
+test('samePrefs: equal prefs match, any field change or metadata on/off does not', () => {
+  const base = { d: 1, t: 1, a: '2026-03', g: 5 } as const;
+  assert.equal(samePrefs(undefined, undefined), true);
+  assert.equal(samePrefs({ ...base }, { ...base }), true);
+  assert.equal(samePrefs(base, { ...base, t: 0 }), false);
+  assert.equal(samePrefs(base, { ...base, a: '2026-04' }), false);
+  assert.equal(samePrefs({ d: 1, t: 1 }, { d: 1, t: 1, a: '2026-04' }), false);
+  assert.equal(samePrefs(base, { ...base, x: 99 }), false);
+  assert.equal(samePrefs(undefined, { d: 1, t: 1 }), false);
+  assert.equal(samePrefs({ d: 1, t: 1 }, undefined), false);
+});
+
+test('getTokenPrefs returns the stored platform and prefs', async () => {
+  const store = new MockKV() as MockKV & { getWithMetadata?: unknown };
+  store.getWithMetadata = async (key: string) => ({ value: await store.get(key), metadata: store.meta.get(key) ?? null });
+  const k = store as unknown as KVNamespace;
+  assert.deepEqual(await getTokenPrefs(k, 'ExpoPushToken[none]'), { exists: false });
+  await registerToken(k, 'ExpoPushToken[a]', 'android', { d: 1, t: 0 });
+  assert.deepEqual(await getTokenPrefs(k, 'ExpoPushToken[a]'), { exists: true, platform: 'android', prefs: { d: 1, t: 0 } });
 });
 
 test('concurrent registrations never lose writes (race regression)', async () => {

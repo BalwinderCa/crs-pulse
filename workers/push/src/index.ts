@@ -7,15 +7,18 @@ import {
   revokeTokens,
   storeReceipts,
   listReceipts,
-  deleteReceipt,
+  listReceiptBatches,
+  settleReceiptBatch,
   registerEmail,
   revokeEmail,
   listEmails,
   TOKEN_PREFIX,
+  REVOKED_PREFIX,
   wantsDraws,
   wantsTimes,
   wantsAor,
   getTokenPrefs,
+  samePrefs,
   type PushPrefs,
 } from './tokenStore.ts';
 import { validateTokenWithExpo } from './expoValidate.ts';
@@ -74,6 +77,13 @@ export interface Env {
    * Pro by the worker, so Pro alerts go only to trial and pre-Pro devices.
    */
   REVENUECAT_SECRET?: string;
+  /**
+   * Cloudflare rate-limiting bindings (wrangler.toml `[[ratelimits]]`): per IP
+   * and per push token / owner. They keep no state in KV, whose free plan
+   * allows only 1,000 writes a day. When unbound nothing is limited.
+   */
+  RL_IP?: RateLimit;
+  RL_TOKEN?: RateLimit;
 }
 
 const EXPO_TOKEN_RE = /^(ExponentPushToken|ExpoPushToken)\[[^\]]+\]$/;
@@ -121,38 +131,21 @@ function background(ctx: ExecutionContext | undefined, work: Promise<unknown>): 
 
 // ─── Rate limiting ────────────────────────────────────────────────────────────
 // The mobile client embeds the (necessarily public) bearer key in its bundle, so
-// the key alone cannot gate abuse. A per-IP fixed-window counter in KV throttles
-// register/revoke floods. Fails OPEN: a KV hiccup must never lock out a real
-// device. Keys TTL-expire so the window self-cleans.
-const RL_PREFIX = 'rl:';
-const RL_WINDOW_SECONDS = 60;
-const RL_MAX_REQUESTS = 60;
-
-async function isRateLimited(kv: KVNamespace, request: Request, route: string, token?: string): Promise<boolean> {
+// the key alone cannot gate abuse. Cloudflare's rate-limiting bindings throttle
+// register/revoke/community floods: 60 a minute per IP, 10 a minute per token
+// (see wrangler.toml). Counts are per Cloudflare location and approximate.
+// They used to be KV counters, which cost two KV writes per app launch.
+// Fails OPEN: an unbound or failing limiter must never lock out a real device.
+export async function isRateLimited(env: Env, request: Request, route: string, token?: string): Promise<boolean> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const ipKey = `${RL_PREFIX}${route}:ip:${ip}`;
-  const tokenKey = token ? `${RL_PREFIX}${route}:token:${token}` : null;
-  
   try {
-    const [ipCountStr, tokenCountStr] = await Promise.all([
-      kv.get(ipKey),
-      tokenKey ? kv.get(tokenKey) : Promise.resolve(null)
-    ]);
-    
-    const ipCount = parseInt(ipCountStr ?? '0', 10) + 1;
-    const tokenCount = parseInt(tokenCountStr ?? '0', 10) + 1;
-    
-    // Stricter limit per token (e.g. 10 operations per minute) to stop distributed attacks
-    if (ipCount > RL_MAX_REQUESTS || (tokenKey && tokenCount > 10)) return true;
-    
-    const puts = [kv.put(ipKey, String(ipCount), { expirationTtl: RL_WINDOW_SECONDS })];
-    if (tokenKey) {
-      puts.push(kv.put(tokenKey, String(tokenCount), { expirationTtl: RL_WINDOW_SECONDS }));
-    }
-    await Promise.all(puts);
-    return false;
+    const checks: Promise<RateLimitOutcome>[] = [];
+    if (env.RL_IP) checks.push(env.RL_IP.limit({ key: `${route}:ip:${ip}` }));
+    if (env.RL_TOKEN && token) checks.push(env.RL_TOKEN.limit({ key: `${route}:token:${token}` }));
+    const outcomes = await Promise.all(checks);
+    return outcomes.some((o) => !o.success);
   } catch {
-    return false; // fail open — never lock out a legitimate device on KV error
+    return false; // fail open
   }
 }
 
@@ -334,11 +327,12 @@ async function sendExpoPush(
  * authoritative dead-token cleanup — send-time tickets rarely carry the error.
  */
 async function processReceipts(kv: KVNamespace): Promise<void> {
-  const pending = await listReceipts(kv);
+  const batches = await listReceiptBatches(kv);
+  const pending = batches.flatMap((b) => b.items);
   if (pending.length === 0) return;
 
   const toRevoke: string[] = [];
-  const resolved: { id: string; token: string }[] = [];
+  const resolved = new Set<string>();
 
   // Expo accepts up to 1000 receipt ids per request.
   for (let i = 0; i < pending.length; i += 1000) {
@@ -347,7 +341,7 @@ async function processReceipts(kv: KVNamespace): Promise<void> {
     for (const { id, token } of batch) {
       const receipt = receipts[id];
       if (!receipt) continue; // not resolved yet — keep for next poll
-      resolved.push({ id, token });
+      resolved.add(id);
       if (receipt.status === 'error' && receipt.details?.error === 'DeviceNotRegistered') {
         toRevoke.push(token);
       }
@@ -355,7 +349,7 @@ async function processReceipts(kv: KVNamespace): Promise<void> {
   }
 
   if (toRevoke.length > 0) await revokeTokens(kv, toRevoke);
-  await Promise.all(resolved.map((r) => deleteReceipt(kv, r.id, r.token)));
+  await Promise.all(batches.map((b) => settleReceiptBatch(kv, b, resolved)));
 }
 
 const SITE_URL = 'https://crspulse.com';
@@ -1003,7 +997,7 @@ export default {
         return json({ message: 'Invalid JSON body' }, 400);
       }
 
-      if (await isRateLimited(env.TOKENS_KV, request, 'register', body.token)) {
+      if (await isRateLimited(env, request, 'register', body.token)) {
         return json({ message: 'Too many requests' }, 429);
       }
 
@@ -1022,10 +1016,12 @@ export default {
       // The client re-registers on every launch; skip the Expo probe (and its
       // silent validation push) when the token is already in the registry.
       let alreadyRegistered = false;
+      let storedPlatform: string | undefined;
       let stored: PushPrefs | undefined;
       try {
         const existing = await getTokenPrefs(env.TOKENS_KV, body.token);
         alreadyRegistered = existing.exists;
+        storedPlatform = existing.platform;
         stored = existing.prefs;
       } catch {
         // KV read failed — fall through and validate as if new.
@@ -1044,6 +1040,15 @@ export default {
       // outages so a real device is never blocked).
       if (!alreadyRegistered && !(await validateTokenWithExpo(body.token))) {
         return json({ message: 'Push token rejected by Expo' }, 422);
+      }
+
+      // Nothing changed since the last launch: skip the write (free KV plan:
+      // 1,000 writes a day, and every launch registers). A KV read can lag a
+      // delete by ~60 s, so after a recent revoke (notifications turned off and
+      // straight back on) always write.
+      if (alreadyRegistered && storedPlatform === body.platform && samePrefs(stored, prefs)) {
+        const recentlyRevoked = await env.TOKENS_KV.get(REVOKED_PREFIX + body.token).catch(() => '1');
+        if (recentlyRevoked === null) return json({ message: 'Push token registered.' });
       }
 
       try {
@@ -1069,7 +1074,7 @@ export default {
         return json({ message: 'Invalid JSON body' }, 400);
       }
 
-      if (await isRateLimited(env.TOKENS_KV, request, 'revoke', body.token)) {
+      if (await isRateLimited(env, request, 'revoke', body.token)) {
         return json({ message: 'Too many requests' }, 429);
       }
 
@@ -1085,7 +1090,7 @@ export default {
     if (url.pathname === '/register-email' && request.method === 'POST') {
       if (!env.PUSH_API_SECRET) return json({ message: 'Service unavailable' }, 503);
       if (!isAuthorized(request, env.PUSH_API_SECRET)) return json({ message: 'Unauthorized' }, 401);
-      if (await isRateLimited(env.TOKENS_KV, request, 'register-email')) {
+      if (await isRateLimited(env, request, 'register-email')) {
         return json({ message: 'Too many requests' }, 429);
       }
 
@@ -1105,7 +1110,7 @@ export default {
     if (url.pathname === '/revoke-email' && request.method === 'DELETE') {
       if (!env.PUSH_API_SECRET) return json({ message: 'Service unavailable' }, 503);
       if (!isAuthorized(request, env.PUSH_API_SECRET)) return json({ message: 'Unauthorized' }, 401);
-      if (await isRateLimited(env.TOKENS_KV, request, 'revoke-email')) {
+      if (await isRateLimited(env, request, 'revoke-email')) {
         return json({ message: 'Too many requests' }, 429);
       }
 
@@ -1150,7 +1155,7 @@ export default {
     const community = await handleCommunity(
       request, url, env.COMMUNITY_DB,
       !!env.PUSH_API_SECRET && isAuthorized(request, env.PUSH_API_SECRET),
-      (owner) => isRateLimited(env.TOKENS_KV, request, 'community', owner),
+      (owner) => isRateLimited(env, request, 'community', owner),
       // No email per report: the dashboard sidebar counts timelines with open reports.
       undefined,
       (t) => background(ctx, queueAorMonth(env.TOKENS_KV, t.aorMonth, t.id, t.owner, request.headers.get('X-Push-Token'))),
