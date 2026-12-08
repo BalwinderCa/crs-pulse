@@ -660,7 +660,7 @@ Optional: `EXPO_PUBLIC_POSTHOG_KEY`/`_HOST` (analytics; off when unset and in de
 with `mask_all_text`, so calculator results never land in click events. It also loads Vercel Web
 Analytics. Both are disclosed in the privacy policy's Website section.
 
-**Private ops dashboard: `admin.crspulse.com`** (2026-11-13 at `crspulse.com/pulse-hq`, which now redirects there; moved and redesigned 2026-11-14 after the Creliq "Revenue Analytics Dashboard" Dribbble shot. `admin` is a Vercel project domain with a CNAME and a `_vercel` TXT verification record in Cloudflare DNS). PostHog app stats (7-day
+**Private ops dashboard: `admin.crspulse.com`** (2026-11-13 at `crspulse.com/pulse-hq`, which now redirects there; moved and redesigned 2026-11-14 after the Creliq "Revenue Analytics Dashboard" Dribbble shot. `admin` is a Vercel project domain with a CNAME and a `_vercel` TXT verification record in Cloudflare DNS). The site is Vercel project `crs-pulse` in team "CRS Tracker" (Vercel login `developeryxe-5778`), not the Gala or "Balwinder Singh's projects" accounts. On 2026-12-08 `admin.crspulse.com` was found detached from the project (Vercel `DEPLOYMENT_NOT_FOUND`) and re-added with `vercel domains add admin.crspulse.com crs-pulse`; if it 404s again, check the project's Domains first. PostHog app stats (7-day
 KPIs vs the prior week, 30-day daily charts, screens, events, countries, versions, retention),
 served by zero-dependency Vercel functions in the root `api/` (`.vercelignore` allowlists it;
 `middleware.js` rewrites the admin host's `/` to `/api/ops` and sends its other pages back to crspulse.com; login cookies are host-only, so each host needs its own login). Login needs a passphrase **and** a Google
