@@ -31,8 +31,8 @@ if (!client?.client_id || !client?.client_secret) {
 }
 
 const who = spawnSync('vercel', ['whoami'], { encoding: 'utf8' }).stdout.trim();
-if (who !== 'admin-73711109') {
-  console.error(`Vercel CLI is logged in as "${who}". Log in as admin-73711109 first (vercel login).`);
+if (who !== 'developeryxe-5778') {
+  console.error(`Vercel CLI is logged in as "${who}". Log in as developeryxe-5778 (owner of team CRS Tracker, project crs-pulse) first (vercel login).`);
   process.exit(1);
 }
 
