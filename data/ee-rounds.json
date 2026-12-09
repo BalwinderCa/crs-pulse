@@ -1,8 +1,17 @@
 {
-  "updated": "2026-12-07",
-  "updatedFull": "December 7, 2026",
+  "updated": "2026-12-09",
+  "updatedFull": "December 9, 2026",
   "distributionAsOf": "December 6, 2026",
   "rounds": [
+    {
+      "number": "458",
+      "date": "2026-12-09",
+      "dateFull": "December 9, 2026",
+      "name": "Canadian Experience Class",
+      "label": "Canadian Experience Class",
+      "size": 6000,
+      "crs": 550
+    },
     {
       "number": "457",
       "date": "2026-12-07",
@@ -173,15 +182,6 @@
       "label": "Canadian Experience Class",
       "size": 2000,
       "crs": 521
-    },
-    {
-      "number": "438",
-      "date": "2026-08-31",
-      "dateFull": "August 31, 2026",
-      "name": "Provincial Nominee Program",
-      "label": "Provincial Nominee Program",
-      "size": 562,
-      "crs": 697
     }
   ],
   "pool": [
@@ -217,8 +217,8 @@
   "poolTotal": 235802,
   "ytd": {
     "year": 2026,
-    "rounds": 69,
-    "invitations": 158725,
+    "rounds": 70,
+    "invitations": 164725,
     "categories": 10
   }
 }
