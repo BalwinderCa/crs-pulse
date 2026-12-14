@@ -1,8 +1,17 @@
 {
-  "updated": "2026-12-09",
-  "updatedFull": "December 9, 2026",
-  "distributionAsOf": "December 6, 2026",
+  "updated": "2026-12-14",
+  "updatedFull": "December 14, 2026",
+  "distributionAsOf": "December 13, 2026",
   "rounds": [
+    {
+      "number": "459",
+      "date": "2026-12-14",
+      "dateFull": "December 14, 2026",
+      "name": "Skilled Military Recruits, 2026-Version 1",
+      "label": "Skilled Military Recruits",
+      "size": 2,
+      "crs": 367
+    },
     {
       "number": "458",
       "date": "2026-12-09",
@@ -173,52 +182,43 @@
       "label": "Physicians with Canadian Work Experience",
       "size": 229,
       "crs": 198
-    },
-    {
-      "number": "439",
-      "date": "2026-09-01",
-      "dateFull": "September 1, 2026",
-      "name": "Canadian Experience Class",
-      "label": "Canadian Experience Class",
-      "size": 2000,
-      "crs": 521
     }
   ],
   "pool": [
     {
       "label": "601–1200",
-      "count": 779
+      "count": 589
     },
     {
       "label": "501–600",
-      "count": 46437
+      "count": 44212
     },
     {
       "label": "451–500",
-      "count": 66437
+      "count": 66908
     },
     {
       "label": "401–450",
-      "count": 53176
+      "count": 53775
     },
     {
       "label": "351–400",
-      "count": 45586
+      "count": 45479
     },
     {
       "label": "301–350",
-      "count": 16290
+      "count": 16253
     },
     {
       "label": "0–300",
-      "count": 7097
+      "count": 7042
     }
   ],
-  "poolTotal": 235802,
+  "poolTotal": 234258,
   "ytd": {
     "year": 2026,
-    "rounds": 70,
-    "invitations": 164725,
+    "rounds": 71,
+    "invitations": 164727,
     "categories": 10
   }
 }
