@@ -752,7 +752,8 @@ subscription (`react-native-purchases` v11) with one entitlement, `pro`, monthly
 (`crspulse_pro_monthly` / `_yearly`). **One rule for existing and new users:** 7 days free starting the day
 after the first launch of a Pro build, with no free access on that first day (Home shows
 `ProStartsTomorrow`) (`PRO_TRIAL_START` holds the next local
-midnight, kept on Reset All Data; earlier installs keep their stored start; the worker's `g` is register + 24 h), with **no ads** during them. After that,
+midnight, kept on Reset All Data; earlier installs keep their stored start, except one saved today by the old rule,
+which moves to tomorrow (a new install's first session runs the store build's code until a 1.0.21 build); the worker's `g` is register + 24 h), with **no ads** during them. After that,
 processing-time alerts, AOR-month alerts and *changing* the appearance need Pro, and ads return; a look
 already chosen stays applied. A one-time notice (`ProNotice`, on Home) says when the week ends. **Where Pro
 can't be bought** (no RevenueCat key: Android today) nothing locks, ads stay, no Pro UI shows and the trial

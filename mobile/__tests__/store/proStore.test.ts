@@ -74,6 +74,43 @@ describe('Pro', () => {
   });
 });
 
+describe('a start saved by the store build before the update applied', () => {
+  const loadWith = async (saved: number) => {
+    let store!: typeof import('@/store/proStore');
+    let storage!: typeof AsyncStorage;
+    jest.isolateModules(() => {
+      jest.doMock('react-native-purchases', () => ({
+        __esModule: true,
+        default: {
+          configure: jest.fn(), addCustomerInfoUpdateListener: jest.fn(),
+          getCustomerInfo: jest.fn(async () => ({ entitlements: { active: {} } })), getAppUserID: jest.fn(async () => 'u'),
+        },
+      }));
+      storage = require('@react-native-async-storage/async-storage').default ?? require('@react-native-async-storage/async-storage');
+      store = require('@/store/proStore');
+    });
+    await storage.clear();
+    await storage.setItem(STORAGE_KEYS.PRO_TRIAL_START, String(saved));
+    await store.useProStore.getState().load();
+    return Number(await storage.getItem(STORAGE_KEYS.PRO_TRIAL_START));
+  };
+  beforeAll(() => { process.env.EXPO_PUBLIC_RC_IOS_KEY = 'k'; process.env.EXPO_PUBLIC_RC_ANDROID_KEY = 'k'; });
+  afterAll(() => { delete process.env.EXPO_PUBLIC_RC_IOS_KEY; delete process.env.EXPO_PUBLIC_RC_ANDROID_KEY; });
+
+  it('moves one from earlier today to tomorrow', async () => {
+    const now = new Date();
+    const earlierToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() + 1;
+    expect(await loadWith(earlierToday)).toBe(trialStartAfter(Date.now()));
+  });
+
+  it('leaves older starts, and a midnight written by this rule, alone', async () => {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    expect(await loadWith(midnight)).toBe(midnight);
+    expect(await loadWith(midnight - 3_600_000)).toBe(midnight - 3_600_000);
+  });
+});
+
 describe('free week dates', () => {
   it('counts 7 days from the day after install: install Dec 10, free Dec 11 to 17', () => {
     const start = trialStartAfter(new Date(2026, 11, 10, 15, 30).getTime());

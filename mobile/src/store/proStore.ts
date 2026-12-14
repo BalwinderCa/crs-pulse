@@ -18,6 +18,15 @@ export const trialStartAfter = (now: number): number => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
 };
 
+/**
+ * A start saved today that isn't a local midnight was written by the old "starts
+ * now" rule: a new install runs the store build's code until the update applies.
+ */
+const startedTodayByOldRule = (start: number, now: number): boolean => {
+  const d = new Date(start);
+  return d.toDateString() === new Date(now).toDateString() && start !== new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
+
 /** Whether the free week is running: it has started and not yet ended. */
 export const inFreeWeek = (trialEnds: number | null, now = Date.now()): boolean =>
   trialEnds !== null && now >= trialEnds - PRO_TRIAL_MS && now < trialEnds;
@@ -113,7 +122,7 @@ async function loadOnce(): Promise<void> {
       let s = Number(start?.[1]);
       // The clock only starts where Pro can be bought, so a platform that gets purchases
       // later still gives its users the free week.
-      if ((!Number.isFinite(s) || s <= 0) && purchasesAvailable()) {
+      if ((!Number.isFinite(s) || s <= 0 || startedTodayByOldRule(s, Date.now())) && purchasesAvailable()) {
         s = trialStartAfter(Date.now());
         await AsyncStorage.setItem(STORAGE_KEYS.PRO_TRIAL_START, String(s));
       }
