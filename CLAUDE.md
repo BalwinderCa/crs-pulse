@@ -157,6 +157,13 @@ test. To judge the wait, compare `ad_late` and `ad_shown` `placement: launch` pe
 
 **Second 1.0.20 update (2026-12-05):** group `aafaae32` (from `9dfd96d`, runtime 1.0.20): Settings "Check for updates" card (Check / Restart to apply, store link), `update_check` event, FAQ and privacy-policy line. The launch-time restart is off. Third update `b062b348` (2026-12-05, reworded the up-to-date line as a test): on the developer's iPhone the card appeared, Check found it, Restart to apply worked and the new wording showed. Fourth update `95266af3` (2026-12-06, from `main`): the launch-time restart turned on. Not tried: slow cellular, French, Android.
 
+**2026-12-14 update (1.0.20, iPhone only; no Android 1.0.20 build exists):** group `3b21773c` (from
+`5f7896d`; previous `95266af3`): shared timeline rows, exact dates with "Hide exact dates" (unticked for new
+shares), free week from the day after install, community interstitial every 3rd timeline. Worker
+`421a794b` (previous `c18bdf8a`) and the privacy policy went first. Checked in a simulator dev build with
+sample data; not on a device, in French or against a live share. Watch `community_share_result` `refused`
+and `ad_shown` `interstitial`. A new install's first session runs build 78's JavaScript.
+
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was
   released by hand, and the public App Store lookup shows 1.0.15 from 2026-10-24 04:26 UTC. App
