@@ -161,7 +161,7 @@ test. To judge the wait, compare `ad_late` and `ad_shown` `placement: launch` pe
 `5f7896d`; previous `95266af3`): shared timeline rows, exact dates with "Hide exact dates" (unticked for new
 shares), free week from the day after install, community interstitial every 3rd timeline. Worker
 `421a794b` (previous `c18bdf8a`) and the privacy policy went first. Checked in a simulator dev build with
-sample data; not on a device, in French or against a live share. Watch `community_share_result` `refused`
+sample data; the developer then tested it on a real iPhone (all good). French unreviewed. Watch `community_share_result` `refused`
 and `ad_shown` `interstitial`. A new install's first session runs build 78's JavaScript.
 
 **Store status (as of 2026-10-23): both stores are live.**
