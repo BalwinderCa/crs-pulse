@@ -1029,7 +1029,8 @@ export default {
       // Only builds that can sell Pro send proGate; older ones are never limited.
       if (prefs && body.proGate === 1) {
         // The trial clock starts once and survives re-registers; Pro is re-checked every launch.
-        prefs.g = stored?.g ?? Date.now();
+        // A day later than now: the app's free week starts the day after install.
+        prefs.g = stored?.g ?? Date.now() + 86_400_000;
         // A failed lookup keeps a paid-until time that hasn't passed.
         const until = (await proUntil(env, body.proUserId))
           ?? (stored?.x && stored.x > Date.now() ? stored.x : undefined);

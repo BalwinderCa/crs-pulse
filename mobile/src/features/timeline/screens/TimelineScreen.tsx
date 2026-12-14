@@ -15,7 +15,7 @@ import { Text } from '@/components/common/AppText';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { format, differenceInDays, parseISO, isValid } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors, useResolvedScheme } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
@@ -33,27 +33,17 @@ import type { MainTabParamList } from '@/types';
 
 import { MILESTONE_META, MILESTONE_TYPES } from '../milestoneMeta';
 import { MilestoneIcon } from '../components/MilestoneIcon';
+import { MilestoneRow } from '../components/MilestoneRow';
+import { useDaysLabel } from '../useDaysLabel';
 
 // Community (tabs, Share card) only in dev until it goes live.
 const SHOW_COMMUNITY = communityVisible();
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function useDaysLabel() {
-  const { t } = useTranslation();
-  return (dateStr: string): { value: string; sub: string; future: boolean } => {
-    const diff = differenceInDays(new Date(), parseISO(dateStr));
-    if (diff === 0) return { value: t('timeline.today'), sub: '', future: false };
-    if (diff > 0)  return { value: String(diff), sub: diff === 1 ? t('timeline.dayAgo') : t('timeline.daysAgo'), future: false };
-    return { value: String(Math.abs(diff)), sub: t('timeline.daysLeft'), future: true };
-  };
-}
-
-
 // ─── Milestone card ───────────────────────────────────────────────────────────
 
 function MilestoneCard({ item, onEdit }: { item: Milestone; onEdit: () => void; onDelete?: () => void }) {
-  const c = useColors();
   const { t } = useTranslation();
   const meta = MILESTONE_META[item.type];
   const label = item.type === 'Custom' && item.customLabel ? item.customLabel : (meta?.labelKey ? t(meta.labelKey) : item.type);
@@ -61,36 +51,17 @@ function MilestoneCard({ item, onEdit }: { item: Milestone; onEdit: () => void; 
   const dl = getDaysLabel(item.date);
 
   return (
-    <TouchableOpacity ph-label="milestone-edit"
-      style={[s.card, { backgroundColor: c.surfaceCard, borderColor: c.border }]}
+    <MilestoneRow
+      meta={meta}
+      title={label}
+      subtitle={isValid(parseISO(item.date)) ? format(parseISO(item.date), 'MMM d, yyyy') : item.date}
+      note={item.note}
+      emoji={item.type === 'Custom' ? item.customEmoji : undefined}
+      value={dl.value}
+      valueSub={dl.sub}
+      valueColor={dl.future ? palette.warning : meta.color}
       onPress={onEdit}
-      activeOpacity={0.8}
-    >
-      <View style={[s.cardIcon, { backgroundColor: meta.color + '20' }]}>
-        {item.type === 'Custom' && item.customEmoji
-          ? <Text style={s.cardEmoji}>{item.customEmoji}</Text>
-          : <MilestoneIcon meta={meta} size={22} color={meta.color} />}
-      </View>
-      <View style={s.cardMid}>
-        <Text style={[s.cardTitle, { color: c.textPrimary }]}>{label}</Text>
-        <Text style={[s.cardDate,  { color: c.textMuted }]}>
-          {isValid(parseISO(item.date)) ? format(parseISO(item.date), 'MMM d, yyyy') : item.date}
-        </Text>
-        {!!item.note && (
-          <Text style={[s.cardNote, { color: c.textSecondary }]} numberOfLines={1}>
-            {item.note}
-          </Text>
-        )}
-      </View>
-      <View style={s.cardRight}>
-        <Text style={[s.daysVal, { color: dl.future ? palette.warning : meta.color }]}>
-          {dl.value}
-        </Text>
-        {!!dl.sub && (
-          <Text style={[s.daysSub, { color: c.textMuted }]}>{dl.sub}</Text>
-        )}
-      </View>
-    </TouchableOpacity>
+    />
   );
 }
 
@@ -557,18 +528,8 @@ const s = StyleSheet.create({
   line:        { width: 2, flex: 1, marginTop: 4 },
   cardCol:     { flex: 1, paddingBottom: spacing.sm },
 
-  card:      { flexDirection: 'row', alignItems: 'center', borderRadius: borderRadius.md,
-               borderWidth: 0.3, padding: spacing.base, gap: spacing.md },
-  cardEmoji: { fontSize: 20 },
   cardIcon:  { width: 40, height: 40, borderRadius: borderRadius.md,
                alignItems: 'center', justifyContent: 'center' },
-  cardMid:   { flex: 1 },
-  cardTitle: { fontSize: typography.base, fontWeight: typography.semibold },
-  cardDate:  { fontSize: typography.xs, marginTop: 2 },
-  cardNote:  { fontSize: typography.xs, marginTop: 3 },
-  cardRight: { alignItems: 'flex-end' },
-  daysVal:   { fontSize: typography.base, fontWeight: typography.bold, lineHeight: 22 },
-  daysSub:   { fontSize: typography.xs, marginTop: 1 },
 
   empty:      { flexGrow: 1, alignItems: 'center', justifyContent: 'center',
                 paddingHorizontal: spacing['2xl'], paddingVertical: spacing['2xl'] },

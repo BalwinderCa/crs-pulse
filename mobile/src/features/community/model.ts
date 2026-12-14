@@ -8,8 +8,8 @@ import type { Milestone, MilestoneType } from '@/store/timelineStore';
  * Privacy by construction: a shared timeline holds only milestone *types* and
  * day offsets from its first step, plus the month of the AOR (always, so
  * people can find others from the same month), plus, if the user allows it,
- * the month and year of each step. Notes, custom milestones and exact dates
- * never go in.
+ * the month and year of each step. Exact dates go in unless the owner ticks Hide
+ * exact dates (shares made before the tickbox stay without them). Notes and custom milestones never go in.
  */
 
 /** Go live with a server behind it. Until then real users see the waitlist. */
@@ -54,6 +54,8 @@ export type SharedStep = {
   day: number;
   /** "2026-03" when the owner chose to show months; absent otherwise. */
   month?: string;
+  /** "2026-03-14", only when the owner didn't hide exact dates. */
+  date?: string;
 };
 
 export type SharedTimeline = {
@@ -112,7 +114,9 @@ export const currentStep = (t: SharedTimeline): SharedStep | undefined => t.step
  * dropped, future-dated steps are left out, and days count from the first step
  * (normally the ITA).
  */
-export function toSharedSteps(milestones: Milestone[], showMonths: boolean, today: Date = new Date()): SharedStep[] {
+export function toSharedSteps(
+  milestones: Milestone[], showMonths: boolean, today: Date = new Date(), showDates = false,
+): SharedStep[] {
   const dated = milestones
     .filter((m) => m.type !== 'Custom')
     .map((m) => ({ type: m.type as SharedStep['type'], date: parseISO(m.date) }))
@@ -123,6 +127,8 @@ export function toSharedSteps(milestones: Milestone[], showMonths: boolean, toda
   return dated.map((m) => {
     const step: SharedStep = { type: m.type, day: differenceInCalendarDays(m.date, first.date) };
     if (showMonths) step.month = format(m.date, 'yyyy-MM');
+    // Local calendar day; toISOString() would shift an evening pick to the next day.
+    if (showDates) step.date = format(m.date, 'yyyy-MM-dd');
     return step;
   });
 }

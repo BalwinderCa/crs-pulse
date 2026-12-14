@@ -261,6 +261,7 @@ const fr: TranslationKeys = {
     pointAor: 'Alertes mois d’AR',
     pointLook: 'Thèmes et polices',
     ctaShort: 'Voir les offres Pro',
+    startsTomorrow: 'Votre semaine Pro offerte commence demain. Aucun paiement requis.', // [REVIEW]
     noticeGift: 'Votre semaine Pro offerte', // [REVIEW]
     noticeUnlocked: 'Tout est débloqué jusqu’au {{date}}', // [REVIEW]
     noticeNoPay: 'Aucun paiement, aucun débit automatique', // [REVIEW]
@@ -331,9 +332,10 @@ const fr: TranslationKeys = {
     programOther: 'Autre',
     anonymous: 'Candidat anonyme',
     dayN: 'Jour {{n}}',
-    gapDays: '+{{n}} j', // [REVIEW]
     stageOf: 'Étape {{n}} sur {{total}}',
     plusDays: '+{{n}} jours',
+    dayUnit: 'jour',
+    daysUnit: 'jours',
     edit: 'Modifier',
     filterProgram: 'Programme',
     filterAorMonth: 'Mois de l’AR',
@@ -360,6 +362,9 @@ const fr: TranslationKeys = {
     programLabel: 'Programme',
     openTimelineHint: 'Ouvre sa chronologie complète',
     shareNote: 'Seuls vos types d’étapes, leur mois et année et les jours entre elles sont partagés. Jamais le jour exact, vos notes ou votre score CRS.',
+    hideDates: 'Masquer les dates exactes',
+    hideDatesHint: 'Cochez pour ne partager que le mois et le nombre de jours entre les étapes.',
+    shareNoteDates: 'Vos types d’étapes, leurs dates exactes et le nombre de jours entre elles sont partagés. Jamais vos notes ni votre score CRS.',
     noMilestones: 'Ajoutez d’abord au moins une étape dans Ma chronologie. Les étapes futures ne sont pas partagées.',
     stopSharing: 'Arrêter le partage',
   },
@@ -759,7 +764,7 @@ const fr: TranslationKeys = {
     a7: 'Oui. Le calculateur fonctionne entièrement hors ligne, et le dernier historique de tirage récupéré est mis en cache sur votre appareil. Vous n\'avez besoin d\'une connexion que pour actualiser les tirages ou recevoir des notifications.',
     q8: 'CRS Pulse est-il gratuit?',
     // [REVIEW]
-    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence, avec les 7 premiers jours gratuits. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
+    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence, avec 7 jours gratuits à partir du lendemain de l’installation. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
   },
 
   cards: {

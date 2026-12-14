@@ -19,6 +19,7 @@ import { format, parseISO, subMonths } from 'date-fns';
 import { enUS, fr } from 'date-fns/locale';
 import { spacing, typography, borderRadius } from '@/theme';
 import { AdBanner } from '@/components/common/AdBanner';
+import { prepareCommunityAd } from '@/services/adsService';
 import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useApplicationStore } from '@/store/applicationStore';
@@ -63,6 +64,7 @@ export function CommunityFeed({ contentContainerStyle, fromAlert }: {
   const blocked = useBlockedStore((st) => st.ids);
   const loadBlocked = useBlockedStore((st) => st.load);
   useEffect(() => { void loadBlocked(); }, [loadBlocked]);
+  useEffect(() => { void prepareCommunityAd(); }, []);
   const items = useMemo(() => feed.items.filter((tl) => !blocked.includes(tl.id)), [feed.items, blocked]);
 
   const locale = i18n.language?.startsWith('fr') ? fr : enUS;

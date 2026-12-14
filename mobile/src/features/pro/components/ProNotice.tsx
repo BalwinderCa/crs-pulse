@@ -9,14 +9,30 @@ import { format } from 'date-fns';
 import { enUS, fr } from 'date-fns/locale';
 import { Text } from '@/components/common/AppText';
 import { STORAGE_KEYS } from '@/constants';
-import { PRO_TRIAL_MS, purchasesAvailable, useProStore } from '@/store/proStore';
+import { PRO_TRIAL_MS, purchasesAvailable, useProStore, trialDaysLeft, inFreeWeek } from '@/store/proStore';
 import { borderRadius, spacing, typography } from '@/theme';
 import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import type { RootStackParamList } from '@/types';
 import { ProSheet } from './ProSheet';
 
-const DAY_MS = 86_400_000;
+
+/** On the install day, which isn't free: says the free week is coming. */
+export function ProStartsTomorrow() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const accent = useAccentColor();
+  const active = useProStore((st) => st.active);
+  const trialEnds = useProStore((st) => st.trialEnds);
+  const due = purchasesAvailable() && !active && trialEnds !== null && Date.now() < trialEnds - PRO_TRIAL_MS;
+  if (!due) return null;
+  return (
+    <View style={[s.soon, { backgroundColor: accent + '14', borderColor: accent + '30' }]}>
+      <Ionicons name="gift-outline" size={18} color={accent} />
+      <Text style={[s.soonTxt, { color: c.textPrimary }]}>{t('pro.startsTomorrow')}</Text>
+    </View>
+  );
+}
 
 /** True until the flag under `key` is saved; false while it's being read. */
 function useUnseen(key: string, due: boolean): [boolean, () => void] {
@@ -45,13 +61,13 @@ export function ProNotice() {
   const accent = useAccentColor();
   const active = useProStore((st) => st.active);
   const trialEnds = useProStore((st) => st.trialEnds);
-  const due = purchasesAvailable() && !active && trialEnds !== null && Date.now() < trialEnds;
+  const due = purchasesAvailable() && !active && inFreeWeek(trialEnds);
   const [visible, close] = useUnseen(STORAGE_KEYS.PRO_NOTICE_SEEN, due);
 
   if (!visible || trialEnds === null) return null;
 
   const french = i18n.language === 'fr';
-  const date = format(trialEnds, french ? 'd MMMM' : 'MMMM d', { locale: french ? fr : enUS });
+  const date = format(trialEnds - 1, french ? 'd MMMM' : 'MMMM d', { locale: french ? fr : enUS });
   const left = trialEnds - Date.now();
   const used = Math.min(1, Math.max(0.04, 1 - left / PRO_TRIAL_MS));
 
@@ -68,7 +84,7 @@ export function ProNotice() {
       <View style={[s.week, { borderColor: c.border }]}>
         <View style={s.weekRow}>
           <Text style={[s.weekEdge, { color: c.textMuted }]}>{t('pro.today')}</Text>
-          <Text style={[s.weekLeft, { color: accent }]}>{t('pro.noticeDays', { count: Math.ceil(left / DAY_MS) })}</Text>
+          <Text style={[s.weekLeft, { color: accent }]}>{t('pro.noticeDays', { count: trialDaysLeft(trialEnds) })}</Text>
           <Text style={[s.weekEdge, { color: c.textMuted }]}>{date}</Text>
         </View>
         <View style={[s.track, { backgroundColor: accent + '22' }]}>
@@ -116,6 +132,9 @@ export function ProEnded() {
 }
 
 const s = StyleSheet.create({
+  soon: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: borderRadius.md,
+          paddingVertical: spacing.md, paddingHorizontal: spacing.base, marginBottom: spacing.sm },
+  soonTxt: { flex: 1, fontSize: typography.sm, fontWeight: typography.medium },
   week: { borderWidth: 1, borderRadius: borderRadius.lg, padding: spacing.md, gap: spacing.sm },
   weekRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   weekEdge: { fontSize: typography.xs, fontWeight: typography.semibold },

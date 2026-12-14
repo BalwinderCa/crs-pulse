@@ -6,8 +6,25 @@ import { track } from '@/services/analyticsService';
 
 /** RevenueCat entitlement that unlocks Pro (set up in the RevenueCat dashboard). */
 export const PRO_ENTITLEMENT = 'pro';
-/** Everyone gets Pro free for this long, counted from the first launch of a version with Pro. */
+/**
+ * Everyone gets Pro free for this long, counted from the day after the first
+ * launch of a version with Pro. That first day is not free: ads show and Pro is locked.
+ */
 export const PRO_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Local midnight after `now`: where a new install's free week starts counting. */
+export const trialStartAfter = (now: number): number => {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+};
+
+/** Whether the free week is running: it has started and not yet ended. */
+export const inFreeWeek = (trialEnds: number | null, now = Date.now()): boolean =>
+  trialEnds !== null && now >= trialEnds - PRO_TRIAL_MS && now < trialEnds;
+
+/** Whole days of the free week left; 0 before it starts and after it ends. */
+export const trialDaysLeft = (trialEnds: number, now = Date.now()): number =>
+  inFreeWeek(trialEnds, now) ? Math.ceil((trialEnds - now) / 86_400_000) : 0;
 
 const rcKey = (): string | undefined =>
   (Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_RC_IOS_KEY : process.env.EXPO_PUBLIC_RC_ANDROID_KEY) || undefined;
@@ -97,7 +114,7 @@ async function loadOnce(): Promise<void> {
       // The clock only starts where Pro can be bought, so a platform that gets purchases
       // later still gives its users the free week.
       if ((!Number.isFinite(s) || s <= 0) && purchasesAvailable()) {
-        s = Date.now();
+        s = trialStartAfter(Date.now());
         await AsyncStorage.setItem(STORAGE_KEYS.PRO_TRIAL_START, String(s));
       }
       const stillValid = !!c?.active && (c.expires == null || c.expires > Date.now());
@@ -129,7 +146,7 @@ async function loadOnce(): Promise<void> {
 
 type ProState = Pick<ProStore, 'active' | 'trialEnds'>;
 
-const inTrial = (st: ProState, now: number) => st.trialEnds !== null && now < st.trialEnds;
+const inTrial = (st: ProState, now: number) => inFreeWeek(st.trialEnds, now);
 
 /**
  * Pro features (extra alerts, changing the look) are open: paid, in the free week,

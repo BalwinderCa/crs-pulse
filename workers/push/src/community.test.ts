@@ -115,7 +115,7 @@ test('rejects anything outside the shared shape', () => {
   assert.equal(typeof cleanTimeline(timeline({ steps: [{ type: 'ITA', day: 0 }, { type: 'ADR', day: -1 }] })), 'string');
   assert.equal(typeof cleanTimeline(timeline({ alias: 'x'.repeat(31) })), 'string');
   // Extra fields (a note, an exact date) are dropped, not stored.
-  const t = cleanTimeline(timeline({ note: 'secret', steps: [{ type: 'ITA', day: 0, date: '2026-01-02', note: 'x' }] }));
+  const t = cleanTimeline(timeline({ note: 'secret', steps: [{ type: 'ITA', day: 0, exact: '2026-01-02', note: 'x' }] }));
   assert.deepEqual(t, { alias: 'Maple', program: 'cec', aorMonth: '2026-05', steps: [{ type: 'ITA', day: 0 }] });
 });
 
@@ -312,4 +312,20 @@ test('COPR reaches only app builds that ask for it; older ones see a Final Decis
     assert.deepEqual(types((await call(db, 'GET', `/community${qs}`)).body.items[0]), ['ITA', last]);
     assert.deepEqual(types((await call(db, 'GET', `/community/${put.body.id}${qs}`)).body), ['ITA', last]);
   }
+});
+
+test('cleanTimeline keeps exact dates only when they are real and agree with the step', () => {
+  const now = new Date('2026-12-14T12:00:00Z');
+  const ita = { type: 'ITA', day: 0, month: '2026-03', date: '2026-03-01' };
+  const aor = { type: 'AOR Received', day: 40, month: '2026-04', date: '2026-04-10' };
+  const clean = (steps: object[]) => cleanTimeline({ program: 'cec', steps }, now);
+  assert.deepEqual((clean([ita, aor]) as { steps: object[] }).steps, [ita, aor]);
+  // A day ahead of the server is fine (owners east of UTC); two is not.
+  const on = (date: string) => clean([{ ...ita, month: date.slice(0, 7), date }]);
+  assert.equal(typeof on('2026-12-15'), 'object');
+  assert.equal(on('2026-12-16'), 'bad step date');
+  assert.equal(on('2026-02-30'), 'bad step date');
+  assert.equal(clean([{ ...ita, month: '2026-04' }]), 'bad step date');
+  assert.equal(clean([ita, { ...aor, day: 39 }]), 'bad step date');
+  assert.equal(clean([ita, { type: 'AOR Received', day: 40, month: '2026-04' }]), 'bad step date');
 });

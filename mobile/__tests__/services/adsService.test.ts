@@ -312,53 +312,69 @@ describe('adsService.takeAppOpenAdTurn — every 2nd launch', () => {
   });
 
   it('fails closed when storage is unavailable', async () => {
-    const spy = jest
-      .spyOn(AsyncStorage, 'getItem')
-      .mockRejectedValueOnce(new Error('storage gone'));
+    // Not spyOn + mockRestore: restoring the storage mock's jest.fn leaves it returning nothing.
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('storage gone'));
     const { takeAppOpenAdTurn } = require('../../src/services/adsService');
     expect(await takeAppOpenAdTurn()).toBe(false);
-    spy.mockRestore();
   });
 });
 
-describe('adsService.countCommunityView — interstitial every 5 timelines', () => {
-  beforeEach(() => {
+describe('adsService.countCommunityView — interstitial every 3rd timeline', () => {
+  const fresh = () => {
+    let ads!: typeof import('../../src/services/adsService');
+    jest.isolateModules(() => { ads = require('../../src/services/adsService'); });
+    return ads;
+  };
+  const open = async (ads: ReturnType<typeof fresh>, n: number) => {
+    for (let i = 0; i < n; i++) await ads.countCommunityView();
+    await flush();
+  };
+
+  beforeEach(async () => {
     jest.clearAllMocks();
+    await AsyncStorage.clear();
     adListeners = {};
     mockInitialize.mockResolvedValue(undefined);
     mockAdsDefault.mockReturnValue({ initialize: mockInitialize });
   });
 
-  it('shows on the 6th open, resets, and shows again on the 11th', async () => {
-    let ads!: typeof import('../../src/services/adsService');
-    jest.isolateModules(() => { ads = require('../../src/services/adsService'); });
-    for (let i = 0; i < 5; i++) ads.countCommunityView();
-    await flush();
+  it('shows on the 3rd open, and again on the 6th', async () => {
+    const ads = fresh();
+    await open(ads, 2);
     expect(mockAppOpenShow).not.toHaveBeenCalled();
-    expect(mockAppOpenLoad).toHaveBeenCalledTimes(1); // preloaded after the 5th view
+    expect(mockAppOpenLoad).toHaveBeenCalledTimes(1); // preloaded after the 2nd
     emit('loaded');
-
-    ads.countCommunityView(); // 6th
+    await open(ads, 1);
     expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
     expect(mockTrack).toHaveBeenCalledWith('ad_shown', { format: 'interstitial' });
 
     adListeners = {};
-    for (let i = 0; i < 4; i++) ads.countCommunityView(); // 7th–10th
-    await flush();
+    await open(ads, 2); // 4th, 5th
     emit('loaded');
     expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
-    ads.countCommunityView(); // 11th
+    await open(ads, 1); // 6th
     expect(mockAppOpenShow).toHaveBeenCalledTimes(2);
   });
 
-  it('never waits for an ad that has not loaded; the next open tries again', async () => {
-    let ads!: typeof import('../../src/services/adsService');
-    jest.isolateModules(() => { ads = require('../../src/services/adsService'); });
-    for (let i = 0; i < 6; i++) ads.countCommunityView();
+  it('keeps counting after the app is closed, loading the ad when the feed opens', async () => {
+    await open(fresh(), 2);
+    mockAppOpenLoad.mockClear();
+    adListeners = {};
+    const relaunched = fresh();
+    await relaunched.prepareCommunityAd();
     await flush();
-    expect(mockAppOpenShow).not.toHaveBeenCalled(); // not loaded by the 6th
+    expect(mockAppOpenLoad).toHaveBeenCalledTimes(1);
     emit('loaded');
-    ads.countCommunityView(); // 7th: now ready
+    await open(relaunched, 1); // the 3rd overall
+    expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
+  });
+
+  it('never waits for an ad that has not loaded; the next open tries again', async () => {
+    const ads = fresh();
+    await open(ads, 3);
+    expect(mockAppOpenShow).not.toHaveBeenCalled(); // not loaded by the 3rd
+    emit('loaded');
+    await open(ads, 1);
     expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
   });
 });

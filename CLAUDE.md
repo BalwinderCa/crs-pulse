@@ -660,7 +660,7 @@ Optional: `EXPO_PUBLIC_POSTHOG_KEY`/`_HOST` (analytics; off when unset and in de
 with `mask_all_text`, so calculator results never land in click events. It also loads Vercel Web
 Analytics. Both are disclosed in the privacy policy's Website section.
 
-**Private ops dashboard: `admin.crspulse.com`** (2026-11-13 at `crspulse.com/pulse-hq`, which now redirects there; moved and redesigned 2026-11-14 after the Creliq "Revenue Analytics Dashboard" Dribbble shot. `admin` is a Vercel project domain with a CNAME and a `_vercel` TXT verification record in Cloudflare DNS). The site is Vercel project `crs-pulse` in team "CRS Tracker" (Vercel login `developeryxe-5778`), not the Gala or "Balwinder Singh's projects" accounts. On 2026-12-08 `admin.crspulse.com` was found detached from the project (Vercel `DEPLOYMENT_NOT_FOUND`) and re-added with `vercel domains add admin.crspulse.com crs-pulse`; if it 404s again, check the project's Domains first. The project was recreated on 2026-11-29 without the dashboard's env vars, so login answered 503 "not configured" ("Login is not available right now") until `ops-setup.mjs` was rerun on 2026-12-08; both setup scripts now require `vercel whoami` = `developeryxe-5778` (they used to require `admin-73711109`). AdMob env vars were not restored then, so the AdMob half is empty until `admob-setup.mjs` is run. PostHog app stats (7-day
+**Private ops dashboard: `admin.crspulse.com`** (2026-11-13 at `crspulse.com/pulse-hq`, which now redirects there; moved and redesigned 2026-11-14 after the Creliq "Revenue Analytics Dashboard" Dribbble shot. `admin` is a Vercel project domain with a CNAME and a `_vercel` TXT verification record in Cloudflare DNS). The site is Vercel project `crs-pulse` in team "CRS Tracker" (Vercel login `developeryxe-5778`), not the Gala or "Balwinder Singh's projects" accounts. On 2026-12-08 `admin.crspulse.com` was found detached from the project (Vercel `DEPLOYMENT_NOT_FOUND`) and re-added with `vercel domains add admin.crspulse.com crs-pulse`; if it 404s again, check the project's Domains first. The project was recreated on 2026-11-29 without the dashboard's env vars, so login answered 503 "not configured" ("Login is not available right now") until `ops-setup.mjs` was rerun on 2026-12-08; both setup scripts now require `vercel whoami` = `developeryxe-5778` (they used to require `admin-73711109`). AdMob env vars were not restored then, so the AdMob half is empty until `admob-setup.mjs` is run. The Community pages call the worker with `SYNC_SECRET`, which must be the same value on the worker and in Vercel Production; it was rotated on 2026-12-08 (new random value put to both, never printed), so any older copy of it no longer works. PostHog app stats (7-day
 KPIs vs the prior week, 30-day daily charts, screens, events, countries, versions, retention),
 served by zero-dependency Vercel functions in the root `api/` (`.vercelignore` allowlists it;
 `middleware.js` rewrites the admin host's `/` to `/api/ops` and sends its other pages back to crspulse.com; login cookies are host-only, so each host needs its own login). Login needs a passphrase **and** a Google
@@ -696,7 +696,7 @@ so CLS stays near 0. Keep the consent message on (AdSense → Privacy & messagin
 privacy policy's "Google AdSense (website ads)" section promises it.
 
 **PostHog stores each event's IP address and GeoIP city/region** — the project's "Discard client IP data" setting (`anonymize_ips`) is off. `docs/PRIVACY_POLICY.md` (also served at `crspulse.com/privacy`) discloses exactly that, and the App Store label declares Coarse Location for Analytics. If you turn the setting on, update the policy's PostHog section to match. When reading the data, exclude bots: Google Play pre-launch devices (Android, `OnePlus8Pro`, Google IP ranges) and Apple App Review (Cupertino iPhone, and an iPad) show up within an hour of each upload or review.
-- `adsService.ts` — Initializes Google Mobile Ads at boot (`initAds()` from `RootNavigator`; iOS requests App Tracking Transparency first). `AdBanner` renders in the Draws list after every 4th row and the Notifications list after every 5th, for all users, and self-hides on ad no-fill; `takeAppOpenAdTurn()` counts cold launches and returns true on every 2nd, and `showAppOpenAd()` then holds the splash for one **app open** ad (the only format Google permits on a launch screen — a banner over the splash is a policy violation), capped at 4s to load (3s until 2026-11-30) and 60s displayed, then `RootNavigator` hides the splash and runs `initAds()` (ATT prompt, which needs the app 'active'). A request still in flight at the 4s cap keeps running: if it loads, the ad is held and shown on the user's next return from the background (not `inactive` → `active`, which the ATT dialog causes), at most once and only within 4 hours, because AdMob counts it as matched either way; `__DEV__` uses Google test ad units. A brand-new AdMob app returns no-fill for hours–days, so empty ad slots are expected at first.
+- `adsService.ts` — Initializes Google Mobile Ads at boot (`initAds()` from `RootNavigator`; iOS requests App Tracking Transparency first). `AdBanner` renders in the Draws list after every 4th row and the Notifications list after every 5th, for all users, and self-hides on ad no-fill; `takeAppOpenAdTurn()` counts cold launches and returns true on every 2nd, and `showAppOpenAd()` then holds the splash for one **app open** ad (the only format Google permits on a launch screen — a banner over the splash is a policy violation), capped at 4s to load (3s until 2026-11-30) and 60s displayed, then `RootNavigator` hides the splash and runs `initAds()` (ATT prompt, which needs the app 'active'). A request still in flight at the 4s cap keeps running: if it loads, the ad is held and shown on the user's next return from the background (not `inactive` → `active`, which the ATT dialog causes), at most once and only within 4 hours, because AdMob counts it as matched either way; `__DEV__` uses Google test ad units. Every 3rd Community timeline someone else shared shows an interstitial (`countCommunityView`; the count is saved across restarts and `prepareCommunityAd()` loads the ad when the feed opens; until 2026-12 it was every 6th, per app run). A brand-new AdMob app returns no-fill for hours–days, so empty ad slots are expected at first.
 
 ### Community timelines (live from 1.0.19)
 
@@ -716,21 +716,22 @@ and day, and a full-width "Share with community" button, "Edit" once shared). **
 updated, longest waiting, furthest along). There is no "N people sharing" count. The feed starts on the
 user's shared program, except "Other", which shows all. Each person is a white card (`PersonCard`, chosen
 2026-11-28 from samples built into the dev app: avatar, name, program · AOR month, an n/6 stage pill, and
-the last three steps newest first with the days between them; a same-day gap is hidden). The list reads through
+the last three steps newest first, each with its day number; no gap pills). The list reads through
 `fetchCommunityPage(filters, cursor)` in `features/community/communityApi.ts`, shaped like the planned
 `GET /community?program=&aor=&stage=&sort=&cursor=&limit=` route (use a keyset cursor on
 `(updated_at, id)`); today it pages through `SAMPLE_TIMELINES` (8 hand-written + 72 seeded, all made
 up). Tapping a card pushes the `CommunityTimeline` stack screen: profile card with a stage-tinted
-"Day N" tile and days to a typical decision, each step as a card (icon, gap, day; latest outlined in
-the accent, next expected one dashed), "Compared with you", and Report (Edit sharing on your own).
+"Day N" tile and days to a typical decision, each step as the same row as My
+timeline (`MilestoneRow`: month, or the gap when there is none, under the title; day count on the right), "Compared with you", and Report (Edit sharing on your own).
 Share my timeline (`ShareTimelineModal`, redesigned 2026-11-18) has a "Your profile" card (display name
-and avatar, both random on the first share, with Change avatar / Shuffle both), a Program card (pre-filled
+and avatar, both random on the first share, with Change avatar / Shuffle both), a Program card (CEC by default, or pre-filled
 from the tracked application) and a one-line note on what is shared. No card preview, no months switch.
 
 **Privacy by construction:** a shared timeline holds only milestone types and day offsets from the
 first step, the AOR month (always, decided 2026-11-15, so "My month" can find people; month only,
-never the day, `sharedAorMonth`), plus every step's month/year, always shared since 2026-11-18 (the "Show month and year" switch was removed; a stored `showMonths` is ignored) (`toSharedSteps`). Notes, custom milestones, exact dates and
-future-dated steps are never included; tests in `__tests__/features/communityModel.test.ts` check
+never the day, `sharedAorMonth`), plus every step's month/year, always shared since 2026-11-18 (the "Show month and year" switch was removed; a stored `showMonths` is ignored) (`toSharedSteps`). Exact dates are shared unless the owner ticks
+Hide exact dates (unticked for new shares, ticked for earlier ones; `showDates`), and a dated row reads like My timeline ("N days ago").
+Notes, custom milestones and future-dated steps are never included; tests in `__tests__/features/communityModel.test.ts` check
 it. Your card is rebuilt from the live timeline, so it always shows where you have reached.
 
 **COPR on the wire:** builds without the COPR type crash on an unknown step, so the worker returns `COPR`
@@ -748,8 +749,10 @@ on the next launch, dark mode, French).
 
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat
 subscription (`react-native-purchases` v11) with one entitlement, `pro`, monthly and yearly
-(`crspulse_pro_monthly` / `_yearly`). **One rule for existing and new users:** 7 days free from the first
-launch of a Pro build (`PRO_TRIAL_START`, kept on Reset All Data), with **no ads** during them. After that,
+(`crspulse_pro_monthly` / `_yearly`). **One rule for existing and new users:** 7 days free starting the day
+after the first launch of a Pro build, with no free access on that first day (Home shows
+`ProStartsTomorrow`) (`PRO_TRIAL_START` holds the next local
+midnight, kept on Reset All Data; earlier installs keep their stored start; the worker's `g` is register + 24 h), with **no ads** during them. After that,
 processing-time alerts, AOR-month alerts and *changing* the appearance need Pro, and ads return; a look
 already chosen stays applied. A one-time notice (`ProNotice`, on Home) says when the week ends. **Where Pro
 can't be bought** (no RevenueCat key: Android today) nothing locks, ads stay, no Pro UI shows and the trial

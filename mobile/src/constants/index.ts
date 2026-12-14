@@ -109,6 +109,8 @@ export const STORAGE_KEYS = {
   COMMUNITY_OWNER: 'crs_pulse.community_owner',
   /** Community timeline ids this user blocked (hidden from their feed). */
   COMMUNITY_BLOCKED: 'crs_pulse.community_blocked',
+  /** Timelines opened since the last Community interstitial. */
+  COMMUNITY_VIEWS: 'crs_pulse.community_views',
   /** Signature of the newest Community timeline seen on the Community tab (drives its red dot). */
   COMMUNITY_SEEN_TOP: 'crs_pulse.community_seen_top',
   /** Release mark of the Settings changes already seen (drives the one-time Settings tab dot). */

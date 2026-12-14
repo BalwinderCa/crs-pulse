@@ -14,6 +14,8 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { MILESTONE_META } from '@/features/timeline/milestoneMeta';
 import { MilestoneIcon } from '@/features/timeline/components/MilestoneIcon';
+import { MilestoneRow } from '@/features/timeline/components/MilestoneRow';
+import { useDaysLabel } from '@/features/timeline/useDaysLabel';
 import type { RootStackParamList } from '@/types';
 import { STOPS, currentStep, reachedIndex, stopOf, type SharedTimeline } from '../model';
 import { useCommunity, useCommunitySummary, useSharedTimeline } from '../useCommunity';
@@ -39,12 +41,13 @@ export default function CommunityTimelineScreen() {
   const navigation = useNavigation();
   const { contentFrameStyle } = useResponsiveLayout();
   const programLabel = useProgramLabel();
+  const getDaysLabel = useDaysLabel();
   const tone = useStageTone();
   const { params } = useRoute<RouteProp<RootStackParamList, 'CommunityTimeline'>>();
   const { timeline, loading } = useSharedTimeline(params.id);
   // One view per opened timeline (not your own); every 6th shows an interstitial.
   const viewedId = timeline && !timeline.isMine ? timeline.id : null;
-  useEffect(() => { if (viewedId) countCommunityView(); }, [viewedId]);
+  useEffect(() => { if (viewedId) void countCommunityView(); }, [viewedId]);
   const pace = useCommunitySummary(timeline?.program);
   const { mySteps } = useCommunity();
   const [reporting, setReporting] = useState(false);
@@ -157,24 +160,25 @@ export default function CommunityTimelineScreen() {
           )}
         </View>
 
-        {/* Steps as cards */}
+        {/* Steps, as rows like My timeline */}
         {timeline.steps.map((step, i) => {
-          const last = i === timeline.steps.length - 1;
           const meta = MILESTONE_META[step.type];
-          const st = tone(step.type);
           const gap = i === 0
-            ? (step.month ? format(parseISO(`${step.month}-01`), 'MMM yyyy', { locale }) : t('community.start'))
+            ? t('community.start')
             : t('community.plusDays', { n: step.day - timeline.steps[i - 1]!.day });
+          const month = step.month ? format(parseISO(`${step.month}-01`), 'MMM yyyy', { locale }) : null;
+          // With an exact date the row reads like My timeline: the date, and how long ago.
+          const ago = step.date ? getDaysLabel(step.date) : null;
           return (
-            <View key={`${step.type}-${i}`}
-              style={[s.step, { backgroundColor: c.surfaceCard, borderColor: last ? accent : c.surfaceCard }]}>
-              <View style={[s.stepIcon, { backgroundColor: st.tint }]}>
-                <MilestoneIcon meta={meta} size={16} color={st.ink} />
-              </View>
-              <Text style={[s.stepLabel, { color: c.textPrimary }, last && s.bold]} numberOfLines={1}>{t(meta.labelKey)}</Text>
-              <Text style={[s.stepGap, { color: c.textMuted }]}>{gap}</Text>
-              <Text style={[s.stepDay, { color: c.textPrimary }]}>{t('community.dayN', { n: step.day })}</Text>
-            </View>
+            <MilestoneRow
+              key={`${step.type}-${i}`}
+              meta={meta}
+              title={t(meta.labelKey)}
+              subtitle={step.date ? format(parseISO(step.date), 'MMM d, yyyy', { locale }) : month ?? gap}
+              value={ago ? ago.value : String(step.day)}
+              valueSub={ago ? ago.sub : t(step.day === 1 ? 'community.dayUnit' : 'community.daysUnit')}
+              valueColor={meta.color}
+            />
           );
         })}
 
@@ -214,7 +218,6 @@ export default function CommunityTimelineScreen() {
 const s = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1, minWidth: 0 },
-  bold: { fontWeight: typography.bold },
   back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: spacing.sm, gap: 2 },
   backTxt: { fontSize: typography.base, fontWeight: typography.medium },
   loading: { marginTop: spacing['2xl'] },
@@ -236,12 +239,6 @@ const s = StyleSheet.create({
   dayBig: { fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
   etaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
   eta: { fontSize: typography.xs },
-  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 14, borderWidth: 1.5,
-          paddingVertical: 10, paddingHorizontal: spacing.md },
-  stepIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  stepLabel: { flex: 1, fontSize: typography.sm, fontWeight: typography.medium },
-  stepGap: { fontSize: typography.xs },
-  stepDay: { minWidth: 64, textAlign: 'right', fontSize: typography.sm, fontWeight: typography.bold, fontVariant: ['tabular-nums'] },
   compare: { borderRadius: 14, padding: spacing.base, gap: 4, marginTop: spacing.xs },
   compareHead: { fontSize: typography.xs, fontWeight: typography.semibold, letterSpacing: 0.6, textTransform: 'uppercase' },
   compareTxt: { fontSize: typography.sm, lineHeight: 20 },

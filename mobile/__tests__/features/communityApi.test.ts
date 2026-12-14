@@ -32,10 +32,14 @@ describe('community api (sample data)', () => {
     for (let i = 1; i < rows.length; i++) expect(rows[i]!.updatedDaysAgo).toBeGreaterThanOrEqual(rows[i - 1]!.updatedDaysAgo);
   });
 
-  it('generated samples never share exact dates or future steps', () => {
+  it('generated samples only carry exact dates that agree with their month and day count', () => {
     for (const t of SAMPLE_TIMELINES) {
-      expect(JSON.stringify(t)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
       expect(t.steps[0]!.day).toBe(0);
+      for (const s of t.steps) {
+        if (!s.date) continue;
+        expect(s.date.slice(0, 7)).toBe(s.month);
+        expect((Date.parse(s.date) - Date.parse(t.steps[0]!.date!)) / 86_400_000).toBe(s.day);
+      }
     }
   });
 

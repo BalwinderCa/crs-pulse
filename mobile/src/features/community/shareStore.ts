@@ -15,6 +15,8 @@ export type ShareSettings = {
   alias: string;
   program: ProgramId;
   showMonths: boolean;
+  /** Share each step's exact date. Absent (every earlier share) means off. */
+  showDates?: boolean;
   /** Preset avatar id (BuddyAvatar); the initial shows when absent. */
   avatar?: string;
   sharedAt: string;
@@ -50,7 +52,7 @@ function sync(settings: ShareSettings): Promise<void> {
   return serial(async () => {
     const milestones = useTimelineStore.getState().milestones;
     // Each step's month and year is always shared (2026-11-18); a stored showMonths is ignored.
-    const steps = toSharedSteps(milestones, true);
+    const steps = toSharedSteps(milestones, true, new Date(), !!settings.showDates);
     if (!steps.length) {
       await unpublishTimeline();
       useShareStore.setState({ settings: null });

@@ -36,13 +36,17 @@ export function ShareTimelineModal({ visible, onClose }: { visible: boolean; onC
   const [program, setProgram] = useState<ProgramId>('other');
   const [avatar, setAvatar] = useState<string | undefined>(undefined);
   const [picking, setPicking] = useState(false);
+  const [showDates, setShowDates] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     // First share: start from a random name and avatar. Once shared, keep what they chose (even Anonymous).
     setAlias(settings ? settings.alias : randomAlias());
-    setProgram(settings?.program ?? programFromTypeId(typeId));
+    // CEC unless the tracked application says otherwise.
+    setProgram(settings?.program ?? (typeId ? programFromTypeId(typeId) : 'cec'));
     setAvatar(settings ? settings.avatar : randomBuddyId());
+    // New shares start unticked; an earlier share never gains dates on its own.
+    setShowDates(settings ? !!settings.showDates : true);
     // Only on open: share() swaps settings while saving, and re-running this would wipe a refused name.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -57,7 +61,7 @@ export function ShareTimelineModal({ visible, onClose }: { visible: boolean; onC
     if (!canShare || saving) return;
     setSaving(true);
     let result;
-    try { result = await share({ alias: alias.trim(), program, showMonths: true, ...(avatar ? { avatar } : {}) }); }
+    try { result = await share({ alias: alias.trim(), program, showMonths: true, showDates, ...(avatar ? { avatar } : {}) }); }
     finally { setSaving(false); }
     // Only an old custom name can be refused now; keep the sheet open so they can shuffle.
     if (result === 'badName') { Toast.show({ type: 'error', text1: t('community.nameNotAllowed') }); return; }
@@ -146,13 +150,23 @@ export function ShareTimelineModal({ visible, onClose }: { visible: boolean; onC
               })}
             </View>
 
+            {/* Ticking this keeps exact dates off the shared timeline */}
+            <TouchableOpacity ph-label="community-hide-dates" onPress={() => setShowDates((v) => !v)}
+              style={[card, s.dates, s.gapTop]} accessibilityRole="checkbox" accessibilityState={{ checked: !showDates }}>
+              <Ionicons name={showDates ? 'square-outline' : 'checkbox'} size={24} color={showDates ? c.textMuted : accent} />
+              <View style={s.flex}>
+                <Text style={[s.datesTitle, { color: c.textPrimary }]}>{t('community.hideDates')}</Text>
+                <Text style={[s.hint, s.datesHint, { color: c.textMuted }]}>{t('community.hideDatesHint')}</Text>
+              </View>
+            </TouchableOpacity>
+
             <Button ph-label="community-share-save" title={settings ? t('community.saveAction') : t('community.shareAction')}
               onPress={save} disabled={!canShare || saving} loading={saving} fullWidth size="lg" style={s.shareBtn}
               icon={<Ionicons name={settings ? 'checkmark-circle-outline' : 'people-outline'} size={19} color={palette.white} />} />
 
             <View style={s.note}>
               <Ionicons name="lock-closed-outline" size={14} color={c.textMuted} />
-              <Text style={[s.noteTxt, { color: c.textMuted }]}>{t('community.shareNote')}</Text>
+              <Text style={[s.noteTxt, { color: c.textMuted }]}>{t(showDates ? 'community.shareNoteDates' : 'community.shareNote')}</Text>
             </View>
 
             {settings && (
@@ -202,6 +216,9 @@ const s = StyleSheet.create({
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing.sm },
   actionSep: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
   actionTxt: { fontSize: typography.sm, fontWeight: typography.semibold },
+  dates: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  datesTitle: { fontSize: typography.base, fontWeight: typography.semibold },
+  datesHint: { marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: borderRadius.full, borderWidth: 1 },
   chipTxt: { fontSize: typography.sm, fontWeight: typography.semibold },

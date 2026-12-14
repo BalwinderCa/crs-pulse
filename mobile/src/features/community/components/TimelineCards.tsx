@@ -69,7 +69,7 @@ export function Avatar({ alias, avatar, size = 42 }: { alias: string; avatar?: s
 
 /**
  * One shared timeline as a card: who it is, how many stages they have reached, and
- * their last three steps (newest first) with the days each one took to arrive.
+ * their last three steps (newest first) with the day each one arrived.
  */
 export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; onPress?: () => void }) {
   const c = useColors();
@@ -83,9 +83,7 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
     : null;
   const meta = [programLabel(timeline.program), aor].filter(Boolean).join(' · ');
   const stages = reachedIndex(timeline) + 1;
-  const recent = timeline.steps
-    .map((step, i) => ({ ...step, gap: i > 0 ? step.day - timeline.steps[i - 1]!.day : null }))
-    .slice(-3).reverse();
+  const recent = timeline.steps.slice(-3).reverse();
   const label = [alias, meta, stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '',
     ...recent.map((step) => `${t(MILESTONE_META[step.type].labelKey)} ${t('community.dayN', { n: step.day })}`)]
     .filter(Boolean).join(', ');
@@ -118,11 +116,6 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
                 <MilestoneIcon meta={stepMeta} size={13} color={st.ink} />
               </View>
               <Text style={[s.stepLabel, { color: ink }, i === 0 && s.bold]} numberOfLines={1}>{t(stepMeta.labelKey)}</Text>
-              {!!step.gap && (
-                <View style={[s.pill, { backgroundColor: c.surfacePrimary }]}>
-                  <Text style={[s.meta, { color: c.textSecondary }]}>{t('community.gapDays', { n: step.gap })}</Text>
-                </View>
-              )}
               <Text style={[s.day, { color: ink }]}>{t('community.dayN', { n: step.day })}</Text>
             </View>
           );

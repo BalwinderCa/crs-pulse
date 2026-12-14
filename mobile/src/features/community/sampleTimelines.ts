@@ -115,6 +115,8 @@ function generate(count: number): SharedTimeline[] {
     const steps = dates.map(({ type, date }) => {
       const step: SharedStep = { type, day: differenceInCalendarDays(date, ita) };
       if (showMonths) step.month = format(date, 'yyyy-MM');
+      // Every other of those has exact dates on, so the preview shows both kinds of row.
+      if (showMonths && i % 2 === 0) step.date = format(date, 'yyyy-MM-dd');
       return step;
     });
     const aor = dates.find((d) => d.type === 'AOR Received');

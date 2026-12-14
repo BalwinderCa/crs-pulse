@@ -12,7 +12,7 @@ import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors, useResolvedScheme } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants';
-import { MANAGE_SUBSCRIPTIONS_URL, isProOn, purchasesAvailable, purchasesModule, restorePro, useProStore } from '@/store/proStore';
+import { MANAGE_SUBSCRIPTIONS_URL, isProOn, purchasesAvailable, purchasesModule, restorePro, useProStore, trialDaysLeft } from '@/store/proStore';
 import { track } from '@/services/analyticsService';
 import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
 import type { RootStackParamList } from '@/types';
@@ -43,7 +43,7 @@ export default function ProScreen() {
   const { t } = useTranslation();
   const { active, trialEnds } = useProStore();
   const appTrial = !active && isProOn({ active, trialEnds });
-  const appTrialDays = trialEnds ? Math.max(0, Math.ceil((trialEnds - Date.now()) / 86_400_000)) : 0;
+  const appTrialDays = trialEnds ? trialDaysLeft(trialEnds) : 0;
 
   const [packages, setPackages] = useState<PlanPackage[] | null>(null);
   const [ineligible, setIneligible] = useState<Set<string>>(new Set());

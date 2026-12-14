@@ -14,7 +14,7 @@ import { useApplicationStore } from '@/store/applicationStore';
 import { useTimelineStore } from '@/store/timelineStore';
 import { findApplicationType, peopleAheadFor } from '@/features/tracker/data/processingTimes';
 import { useProcessingTimes } from '@/features/tracker/hooks/useProcessingTimes';
-import { ProEnded, ProNotice } from '@/features/pro/components/ProNotice';
+import { ProEnded, ProNotice, ProStartsTomorrow } from '@/features/pro/components/ProNotice';
 import { AdBanner } from '@/components/common/AdBanner';
 import { Card } from '@/components/common/Card';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
@@ -132,6 +132,8 @@ export default function HomeScreen() {
       onRefresh={refresh}
       header={<AppHeader title={t('home.title')} />}
     >
+      <ProStartsTomorrow />
+
       {/* Score hero */}
       <Card style={s.heroCard}>
         {scoreReady ? (

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
-import { isProAdFree, isProOn, proFrom, useProStore } from '@/store/proStore';
+import { isProAdFree, isProOn, proFrom, useProStore, PRO_TRIAL_MS, trialDaysLeft, trialStartAfter } from '@/store/proStore';
 
 describe('Pro', () => {
   const now = Date.UTC(2026, 11, 1);
@@ -35,7 +35,7 @@ describe('Pro', () => {
     expect(useProStore.getState().active).toBe(false);
   });
 
-  it('starts the 7-day, ad-free week on the first load where Pro can be bought', async () => {
+  it('sets the 7-day, ad-free week to start tomorrow on the first load where Pro can be bought', async () => {
     process.env.EXPO_PUBLIC_RC_IOS_KEY = 'test_key';
     process.env.EXPO_PUBLIC_RC_ANDROID_KEY = 'test_key';
     try {
@@ -62,12 +62,34 @@ describe('Pro', () => {
       expect(start).toBeGreaterThan(0);
       const state = store.useProStore.getState();
       expect(state.trialEnds).toBe(start + store.PRO_TRIAL_MS);
-      expect(store.isProAdFree(state)).toBe(true);
+      expect(start).toBe(store.trialStartAfter(Date.now()));
+      expect(store.isProAdFree(state)).toBe(false); // not on the install day
+      expect(store.isProAdFree(state, start)).toBe(true);
       expect(store.isProAdFree(state, start + store.PRO_TRIAL_MS + 1)).toBe(false);
       expect(store.isProOn(state, start + store.PRO_TRIAL_MS + 1)).toBe(false);
     } finally {
       delete process.env.EXPO_PUBLIC_RC_IOS_KEY;
       delete process.env.EXPO_PUBLIC_RC_ANDROID_KEY;
     }
+  });
+});
+
+describe('free week dates', () => {
+  it('counts 7 days from the day after install: install Dec 10, free Dec 11 to 17', () => {
+    const start = trialStartAfter(new Date(2026, 11, 10, 15, 30).getTime());
+    expect(start).toBe(new Date(2026, 11, 11).getTime());
+    expect(start + PRO_TRIAL_MS).toBe(new Date(2026, 11, 18).getTime());
+  });
+
+  it('gives nothing on the install day: locked with ads until the week starts', () => {
+    const ends = new Date(2026, 11, 18).getTime();
+    const installDay = new Date(2026, 11, 10, 9).getTime();
+    expect(isProOn({ active: false, trialEnds: ends }, installDay, true)).toBe(false);
+    expect(isProAdFree({ active: false, trialEnds: ends }, installDay, true)).toBe(false);
+    expect(isProAdFree({ active: false, trialEnds: ends }, new Date(2026, 11, 11).getTime(), true)).toBe(true);
+    expect(trialDaysLeft(ends, installDay)).toBe(0);
+    expect(trialDaysLeft(ends, new Date(2026, 11, 11, 9).getTime())).toBe(7);
+    expect(trialDaysLeft(ends, new Date(2026, 11, 17, 9).getTime())).toBe(1);
+    expect(trialDaysLeft(ends, ends)).toBe(0);
   });
 });

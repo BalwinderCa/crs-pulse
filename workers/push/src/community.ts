@@ -61,7 +61,14 @@ export function aliasAllowed(alias: string): boolean {
   return !STEMS.some((stem) => squashed.includes(stem)) && !folded.split(/[^a-z]+/).some((w) => WORDS.has(w));
 }
 
-type Step = { type: string; day: number; month?: string };
+type Step = { type: string; day: number; month?: string; date?: string };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar day, as UTC milliseconds; NaN otherwise (2026-02-30 rolls over, so it's refused). */
+const dayMs = (d: string): number => {
+  const ms = DATE_RE.test(d) ? Date.parse(`${d}T00:00:00Z`) : NaN;
+  return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(d) ? ms : NaN;
+};
 export type Timeline = { alias: string; program: string; aorMonth?: string; avatar?: string; steps: Step[] };
 type Row = {
   id: string; alias: string; program: string; aor_month: string | null;
@@ -90,9 +97,21 @@ export function cleanTimeline(body: unknown, now = new Date()): Timeline | strin
     if (!Number.isInteger(s.day) || (s.day as number) < prev || (s.day as number) > MAX_DAY) return 'bad step day';
     if (s.month !== undefined && (typeof s.month !== 'string' || !MONTH_RE.test(s.month))) return 'bad step month';
     prev = s.day as number;
-    steps.push(s.month === undefined ? { type: s.type, day: prev } : { type: s.type, day: prev, month: s.month as string });
+    const step: Step = { type: s.type, day: prev };
+    if (s.month !== undefined) step.month = s.month as string;
+    // Exact dates are opt-in. A day of slack: owners east of UTC can be a day ahead of the server.
+    if (s.date !== undefined) {
+      const ms = typeof s.date === 'string' ? dayMs(s.date) : NaN;
+      if (Number.isNaN(ms) || ms > now.getTime() + DAY_MS || (s.date as string).slice(0, 7) !== step.month) return 'bad step date';
+      step.date = s.date as string;
+    }
+    steps.push(step);
   }
   if (steps[0]!.day !== 0) return 'first step must be day 0';
+  // All steps dated or none, and the dates must agree with the day counts.
+  const first = steps[0]!.date;
+  if (steps.some((s) => (s.date === undefined) !== (first === undefined)
+    || (s.date !== undefined && (dayMs(s.date) - dayMs(first!)) / DAY_MS !== s.day))) return 'bad step date';
   const t: Timeline = { alias, program: b.program as string, steps };
   if (b.aorMonth !== undefined) t.aorMonth = b.aorMonth as string;
   if (b.avatar !== undefined) t.avatar = b.avatar as string;

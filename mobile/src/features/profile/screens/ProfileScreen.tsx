@@ -26,7 +26,7 @@ import { usePushPrefs, type PushPrefs } from '@/hooks/useDrawNotifications';
 import { useTimelineStore } from '@/store/timelineStore';
 import { sharedAorMonth } from '@/features/community/model';
 import { FONT_OPTIONS, loadAppFont, type AppFont } from '@/theme/fonts';
-import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore } from '@/store/proStore';
+import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore, trialDaysLeft } from '@/store/proStore';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { summarizeProfile } from '../utils/profileSummary';
 import { track } from '@/services/analyticsService';
@@ -172,7 +172,7 @@ export default function ProfileScreen() {
     proProduct ? t(proProduct.includes('year') ? 'pro.yearlyPlan' : 'pro.monthlyPlan') : null,
     proDate ? t(proRenews ? 'pro.renewsOn' : 'pro.endsOn', { date: proDate }) : null,
   ].filter(Boolean).join(' · ');
-  const proTrialDays = !proPaid && proTrialEnds ? Math.max(0, Math.ceil((proTrialEnds - Date.now()) / 86_400_000)) : 0;
+  const proTrialDays = !proPaid && proTrialEnds ? trialDaysLeft(proTrialEnds) : 0;
   const goPro = () => navigation.navigate('Pro', { source: 'settings' });
   const openLocked = (feature: 'times' | 'aor' | 'look') => {
     track('pro_locked', { feature });

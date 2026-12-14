@@ -27,6 +27,12 @@ describe('community model', () => {
     expect(steps.map((s) => s.month)).toEqual(['2026-03', '2026-04']);
   });
 
+  it('adds exact dates only when the owner turns them on', () => {
+    const list = [m('ITA', '2026-03-01'), m('AOR Received', '2026-04-10')];
+    expect(toSharedSteps(list, true, today).some((s) => s.date !== undefined)).toBe(false);
+    expect(toSharedSteps(list, true, today, true).map((s) => s.date)).toEqual(['2026-03-01', '2026-04-10']);
+  });
+
   it('shares the AOR month only, never the day, and never a future AOR', () => {
     expect(sharedAorMonth([m('ITA', '2026-03-01'), m('AOR Received', '2026-04-10')], today)).toBe('2026-04');
     expect(sharedAorMonth([m('AOR Received', '2026-12-01')], today)).toBeUndefined();

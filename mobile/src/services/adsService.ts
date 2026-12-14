@@ -252,9 +252,8 @@ export function showAppOpenAd(timeoutMs: number): Promise<boolean> {
 }
 
 
-/** Community timelines a user opens between interstitials. */
-export const INTERSTITIAL_EVERY = 5;
-let communityViews = 0;
+/** Every this-many-th Community timeline a user opens shows an interstitial. */
+export const INTERSTITIAL_EVERY = 3;
 let interstitial: AppOpenAdHandle | null = null;
 let interstitialLoading = false;
 
@@ -279,26 +278,53 @@ function preloadInterstitial(mod: AdsModule, unitId: string): void {
     .catch(() => { interstitialLoading = false; });
 }
 
-/**
- * Call each time the user opens someone else's Community timeline. Every 6th open
- * (after INTERSTITIAL_EVERY views) shows a full-screen interstitial and starts the
- * count again. The ad is preloaded after the 5th view; if it isn't ready yet, the
- * user isn't kept waiting and the next open tries again.
- */
-export function countCommunityView(): void {
-  if (!MONETIZATION_ENABLED || isAdFree(useAdFreeStore.getState().until) || isProAdFree(useProStore.getState())) return;
+/** The unit to use if this user gets Community ads, else null. */
+function communityAds(): { mod: AdsModule; unitId: string } | null {
+  if (!MONETIZATION_ENABLED || isAdFree(useAdFreeStore.getState().until) || isProAdFree(useProStore.getState())) return null;
   const mod = loadAdsModule();
   const unitId = mod ? interstitialUnitId(mod) : '';
-  if (!mod?.InterstitialAd || !mod.AdEventType || !unitId) return;
-  if (communityViews >= INTERSTITIAL_EVERY && interstitial) {
-    const ad = interstitial;
-    interstitial = null;
-    communityViews = 0;
-    try {
-      ad.show();
-      track('ad_shown', { format: 'interstitial' });
-    } catch {}
-  }
-  communityViews++;
-  if (communityViews >= INTERSTITIAL_EVERY) preloadInterstitial(mod, unitId);
+  return mod?.InterstitialAd && mod.AdEventType && unitId ? { mod, unitId } : null;
+}
+
+/** Timelines opened since the last interstitial; saved, so closing the app doesn't start over. */
+const openedCount = async (): Promise<number> =>
+  parseInt((await AsyncStorage.getItem(STORAGE_KEYS.COMMUNITY_VIEWS)) ?? '0', 10) || 0;
+
+/**
+ * Call when the Community feed opens: if the next timeline is due an ad, load it
+ * now, or someone who opens one timeline per visit would never have it ready.
+ */
+export async function prepareCommunityAd(): Promise<void> {
+  const ads = communityAds();
+  if (ads && (await openedCount().catch(() => 0)) >= INTERSTITIAL_EVERY - 1) preloadInterstitial(ads.mod, ads.unitId);
+}
+
+// One open at a time, so two quick ones can't both read the same count.
+let counting: Promise<unknown> = Promise.resolve();
+
+/**
+ * Call each time the user opens someone else's Community timeline. Every 3rd one
+ * shows a full-screen interstitial and starts the count again. The ad is preloaded
+ * one open ahead; if it isn't ready, the user isn't kept waiting and the next open
+ * tries again. Fails closed: without storage there's no ad.
+ */
+export function countCommunityView(): Promise<void> {
+  const next = counting.then(async () => {
+    const ads = communityAds();
+    if (!ads) return;
+    let count = (await openedCount()) + 1;
+    if (count >= INTERSTITIAL_EVERY && interstitial) {
+      const ad = interstitial;
+      interstitial = null;
+      count = 0;
+      try {
+        ad.show();
+        track('ad_shown', { format: 'interstitial' });
+      } catch {}
+    }
+    await AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY_VIEWS, String(count));
+    if (count >= INTERSTITIAL_EVERY - 1) preloadInterstitial(ads.mod, ads.unitId);
+  }).catch(() => {});
+  counting = next;
+  return next;
 }
