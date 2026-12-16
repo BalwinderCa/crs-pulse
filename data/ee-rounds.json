@@ -1,8 +1,17 @@
 {
-  "updated": "2026-12-14",
-  "updatedFull": "December 14, 2026",
+  "updated": "2026-12-16",
+  "updatedFull": "December 16, 2026",
   "distributionAsOf": "December 13, 2026",
   "rounds": [
+    {
+      "number": "460",
+      "date": "2026-12-16",
+      "dateFull": "December 16, 2026",
+      "name": "French-Language proficiency 2026-Version 2",
+      "label": "French-Language proficiency",
+      "size": 3000,
+      "crs": 424
+    },
     {
       "number": "459",
       "date": "2026-12-14",
@@ -173,15 +182,6 @@
       "label": "Healthcare and Social Services Occupations",
       "size": 3500,
       "crs": 475
-    },
-    {
-      "number": "440",
-      "date": "2026-09-03",
-      "dateFull": "September 3, 2026",
-      "name": "Physicians with Canadian Work Experience, 2026-Version 1",
-      "label": "Physicians with Canadian Work Experience",
-      "size": 229,
-      "crs": 198
     }
   ],
   "pool": [
@@ -217,8 +217,8 @@
   "poolTotal": 234258,
   "ytd": {
     "year": 2026,
-    "rounds": 71,
-    "invitations": 164727,
+    "rounds": 72,
+    "invitations": 167727,
     "categories": 10
   }
 }
