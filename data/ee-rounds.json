@@ -1,8 +1,17 @@
 {
-  "updated": "2026-12-16",
-  "updatedFull": "December 16, 2026",
+  "updated": "2026-12-17",
+  "updatedFull": "December 17, 2026",
   "distributionAsOf": "December 13, 2026",
   "rounds": [
+    {
+      "number": "461",
+      "date": "2026-12-17",
+      "dateFull": "December 17, 2026",
+      "name": "Researchers with Canadian Work Experience, 2026-Version 2",
+      "label": "Researchers with Canadian Work Experience",
+      "size": 500,
+      "crs": 518
+    },
     {
       "number": "460",
       "date": "2026-12-16",
@@ -173,15 +182,6 @@
       "label": "Provincial Nominee Program",
       "size": 576,
       "crs": 734
-    },
-    {
-      "number": "441",
-      "date": "2026-09-04",
-      "dateFull": "September 4, 2026",
-      "name": "Healthcare and Social Services Occupations, 2026-Version 3",
-      "label": "Healthcare and Social Services Occupations",
-      "size": 3500,
-      "crs": 475
     }
   ],
   "pool": [
@@ -217,8 +217,8 @@
   "poolTotal": 234258,
   "ytd": {
     "year": 2026,
-    "rounds": 72,
-    "invitations": 167727,
-    "categories": 10
+    "rounds": 73,
+    "invitations": 168227,
+    "categories": 11
   }
 }
