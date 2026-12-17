@@ -114,6 +114,18 @@ describe('setupPushListeners routing', () => {
       expect(track).not.toHaveBeenCalled();
     });
 
+    it('ignores an Android launch reported as a tap, which has no push type', async () => {
+      const onOpen = jest.fn();
+      // No message id either, so both the cold-start path and the listener deliver it.
+      const launch = { notification: { request: { content: { data: { profile: 0 } } } } };
+      lastResponse = launch;
+      setupPushListeners({ ...handlers, onOpen });
+      response!(launch);
+      await flush();
+      expect(track).not.toHaveBeenCalled();
+      expect(onOpen).not.toHaveBeenCalled();
+    });
+
     it('does not record foreground deliveries', () => {
       setupPushListeners(handlers);
       received!({ request: { content: { data: { type: 'new_draw' } } } });

@@ -192,6 +192,9 @@ function handleOpened(response: TapResponse, seen: Set<string>, handlers: PushHa
     seen.add(id);
   }
   const data = response.notification.request.content.data ?? {};
+  // Android reports any launch whose intent carries extras as a tap (seen on OnePlus, OPPO and HONOR
+  // phones). Every visible push of ours has a type, so a response without one is not a push.
+  if (typeof data.type !== 'string') return;
   const target = targetOf(data);
   if (target) handlers.onOpen?.(target);
   const type = (KNOWN_TYPES as readonly unknown[]).includes(data.type)
