@@ -764,7 +764,7 @@ const fr: TranslationKeys = {
     a7: 'Oui. Le calculateur fonctionne entièrement hors ligne, et le dernier historique de tirage récupéré est mis en cache sur votre appareil. Vous n\'avez besoin d\'une connexion que pour actualiser les tirages ou recevoir des notifications.',
     q8: 'CRS Pulse est-il gratuit?',
     // [REVIEW]
-    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence, avec 7 jours gratuits à partir du lendemain de l’installation. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
+    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence, avec 7 jours gratuits à partir du lendemain de l’installation. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
   },
 
   cards: {
@@ -1186,7 +1186,7 @@ Les notifications push (si activées) enregistrent votre appareil auprès de not
 
 L’historique des tirages est récupéré directement du flux de données public officiel d’IRCC (canada.ca) et mis en cache sur l’appareil pour une utilisation hors ligne.
 
-CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Il n’y a aucun achat intégré ni abonnement.
+CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Un abonnement Pro facultatif (mensuel ou annuel, prix affiché avant l’achat) est géré par Apple ou Google Play et RevenueCat ; nous ne voyons jamais vos données de paiement.
 
 Des statistiques d’utilisation anonymes (PostHog) nous indiquent quels écrans et fonctionnalités sont utilisés, jamais vos scores ni votre profil.
 

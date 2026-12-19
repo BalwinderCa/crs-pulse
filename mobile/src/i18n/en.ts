@@ -752,7 +752,7 @@ const en = {
     q7: 'Does the app work offline?',
     a7: 'Yes. The calculator works fully offline, and the latest fetched draw history is cached on your device. You only need a connection to refresh draws or receive notifications.',
     q8: 'Is CRS Pulse free?',
-    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and new-draw alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). On iPhone, an optional Pro subscription (monthly or yearly, shown before you buy) removes ads and adds processing-time alerts, AOR-month alerts and appearance choices, with 7 days free starting the day after you install. Android has no subscription. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
+    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and new-draw alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). An optional Pro subscription (monthly or yearly, shown before you buy) removes ads and adds processing-time alerts, AOR-month alerts and appearance choices, with 7 days free starting the day after you install. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
   },
 
   cards: {
@@ -1177,7 +1177,7 @@ Push notifications (if enabled) register your device with our server so we can a
 
 Draw history is fetched directly from the official IRCC public data feed (canada.ca) and cached on-device for offline use.
 
-CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). There are no in-app purchases and no subscriptions.
+CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). An optional Pro subscription (monthly or yearly, price shown before you buy) is handled by Apple or Google Play and RevenueCat; we never see your payment details.
 
 Anonymous usage analytics (PostHog) show us which screens and features are used, never your scores or profile.
 

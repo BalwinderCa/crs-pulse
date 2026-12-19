@@ -43,7 +43,7 @@ Draw history is fetched directly from the official public JSON feed at `canada.c
 
 If you enable draw notifications, the app registers an anonymous Expo push token with our Cloudflare Worker so we can alert you when IRCC publishes a new draw. No CRS profile data is included — only the device token and platform (iOS/Android).
 
-On iOS from 1.0.20, the app also sends which alerts you turned on, your AOR month (only for the same-AOR-month alert; never the day) and RevenueCat's random purchase ID, so the server can send processing-times and AOR-month alerts only to Pro members and during the free trial.
+From 1.0.20, the app also sends which alerts you turned on, your AOR month (only for the same-AOR-month alert; never the day) and RevenueCat's random purchase ID, so the server can send processing-times and AOR-month alerts only to Pro members and during the free trial.
 
 You can disable notifications and revoke your token at any time in Settings.
 
