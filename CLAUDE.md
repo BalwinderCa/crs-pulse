@@ -164,6 +164,14 @@ shares), free week from the day after install, community interstitial every 3rd 
 sample data; the developer then tested it on a real iPhone (all good). French unreviewed. Watch `community_share_result` `refused`
 and `ad_shown` `interstitial`. A new install's first session runs build 78's JavaScript.
 
+**Android 1.0.20 (2026-12-19).** versionCode **37** (EAS build `0004dc1c`, from `139c1b8`) went to Alpha on
+2026-12-18 (EAS submission `dac37eb9`, `alpha` profile) and was opened on a physical Android device from Alpha
+(shows 1.0.20, all working). On 2026-12-19 it was promoted to **Production (full rollout, all targeted
+countries, notes in en-GB, fr-CA, fr-FR, no Pro mention)** and **sent for review** as the only change (Play's quick
+checks were still running); only warning: no deobfuscation file. Managed publishing is off, so it goes live on
+approval. Android has no Pro (no RevenueCat key). Once live, OTAs from main reach Android 1.0.20 installs too;
+1.0.19 installs still need `release/1.0.19`. Not done: Trader status (due February 2027).
+
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was
   released by hand, and the public App Store lookup shows 1.0.15 from 2026-10-24 04:26 UTC. App
