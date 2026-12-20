@@ -172,6 +172,26 @@ checks were still running); only warning: no deobfuscation file. Managed publish
 approval. Android has no Pro (no RevenueCat key). Once live, OTAs from main reach Android 1.0.20 installs too;
 1.0.19 installs still need `release/1.0.19`. Not done: Trader status (due February 2027).
 
+**Android Pro (set up 2026-12-19/20, branch `feature/android-pro`, NOT merged to main).** Play subscriptions
+`crspulse_pro_monthly` (base plan `monthly`, CA$3.99, US$2.99) and `crspulse_pro_yearly` (`yearly`, CA$24.99,
+US$19.99), both active, no Play free trial (the app gives the week), prices matched to App Store Connect. RevenueCat
+(project IRCC Tracker `e2f6360a`): Play Store app `app208dee2b0d` (package `com.crspulse.app`, public key `goog_…` in
+`eas.json` `preview` and `production` as `EXPO_PUBLIC_RC_ANDROID_KEY`), both products imported as
+`<product>:<base plan>`, attached to entitlement `pro` and to the `default` offering's `$rc_monthly` / `$rc_annual`
+packages. The old one-time `crs_pulse.analytics_unlock` was not imported. Credentials: service account
+`revenuecat-play@crspulseapp.iam.gserviceaccount.com` (no IAM roles; Play permissions: view app information, view
+financial data, manage orders and subscriptions), JSON key uploaded to RevenueCat. All three credential checks pass
+(the purchase-validation one took until the next day: Google's permission delay). The Android Publisher and Reporting
+APIs were never enabled. The branch also holds the Android wording for the FAQ, in-app privacy text, privacy policy
+and Terms (French unreviewed). **Don't merge it to main before the Android Pro build goes to Production**: the
+website would claim Android Pro, and OTAs from main would put that wording on live 1.0.20 installs that have no Pro.
+Android **versionCode 38** (EAS build `7794f77b`, from `1b92a9d`, version 1.0.20; EAS submission `f4f1bc5d`) was
+sent to Alpha on 2026-12-20 and was "in review" with Play that evening; not yet opened on a device. A licence tester
+list "Pro testers" (the developer's account; response RESPOND_NORMALLY, account-wide) exists for a no-charge test
+purchase. **Still to do:** buy monthly and yearly from Alpha, confirm `pro` shows active in RevenueCat, then promote
+38 to Production, merge the branch and update the Play Data safety form for purchases. Not done: Play subscription
+benefits and French display names.
+
 **Store status (as of 2026-10-23): both stores are live.**
 - **iOS 1.0.15 (build 68) is live.** Apple approved it on 2026-10-23 (email 23:42 UTC), it was
   released by hand, and the public App Store lookup shows 1.0.15 from 2026-10-24 04:26 UTC. App
