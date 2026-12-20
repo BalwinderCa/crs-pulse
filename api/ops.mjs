@@ -272,6 +272,7 @@ const LOGIN_CODE = `<main class="login"><div class="card">${LOGIN_HEAD('This dev
 const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span>Pulse HQ<small>CRS Pulse</small></span></div>
 <nav aria-label="Dashboards"><a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage<small>PostHog</small></a>
 <a class="navi" href="#admob" data-view="admob">${icon('dollar')}Revenue<small>AdMob</small></a>
+<a class="navi" href="#subs" data-view="subs">${icon('users')}Subscriptions<small>RevenueCat</small></a>
 <details class="navgroup" open><summary class="navi">${icon('chat')}Community<span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">▾</span></summary>
 <a class="navi sub" href="#community" data-view="cdash">Dashboard</a>
 <a class="navi sub" href="#community-timelines" data-view="community">Timelines<small>D1</small></a></details></nav>
@@ -442,6 +443,19 @@ card('By app','Last 7 days'+(a.other7.earnings?' · other apps on the account ea
 '<div class="grid">'+card('By ad format','Last 7 days',tbl(a.formats,'Format',label),'wide')+'</div>'+
 '<div class="grid">'+daily+'</div>';}
 
+function subsSection(rc,err){
+if(!rc)return '<div class="card msg" style="margin-bottom:12px">'+esc(err||'RevenueCat not connected')+'. Run <code>node scripts/revenuecat-setup.mjs</code> to connect it.</div>';
+const M=rc.metrics,v=k=>M[k]?M[k].value:0,m=x=>money(x,rc.currency);
+const val=k=>!M[k]?'–':(k==='mrr'||k==='revenue')?m(M[k].value):fmt(M[k].value);
+const sub=k=>M[k]?esc(M[k].description||''):'';
+const tiles=rc.order.map(k=>mini(M[k].name,val(k),sub(k))).join('');
+return '<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
+kpi('users','Active subscriptions',val('active_subscriptions'),'<span class="d">paying now</span>')+
+kpi('calendar','Active trials',val('active_trials'),'<span class="d">in a free period</span>')+
+kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_customers?M.new_customers.description:'')+'</span>')+'</div>'+
+'<div class="minis">'+tiles+'</div>'+
+'<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Apple and Google payouts differ from these figures (fees, taxes).</div>'}
+
 function render(d){const s=d.summary,r=d.retention,ss=d.sessions,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
 const evs='<table><thead><tr><th>Event</th><th class="num">Count</th><th class="num">Users</th></tr></thead><tbody>'+
@@ -469,16 +483,17 @@ card('Custom events','7 days',evs)+'</div>'+
 '<div class="grid">'+card('Countries','Users, 7 days',hbars(d.country,10,'users'))+
 card('App version','Version each user was last seen on',hbars(d.version,6,'users'))+
 card('Days active in the week','How many of the last 7 days each user opened the app',hbars(d.daysActive.map(x=>({key:x.key+(x.key==='1'?' day':' days'),n:x.n})),7,'users'))+'</div>'};
+views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError)};
 views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(d.admob?' · '+d.admob.currency+' · days in '+d.admob.timeZone:'')+' · '+upd,html:admobSection(d.admob,d.admobError,s.users_7)};
 show();}
 const views={};let statsErr='';
-const current=()=>({'#admob':'admob','#community':'cdash','#community-timelines':'community'})[location.hash]||'posthog';
+const current=()=>({'#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'posthog';
 function show(){const k=current(),v=views[k];
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
 if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · Pulse HQ';if(!document.getElementById('cm'))setTimeout(cmMount);return}
 if(k==='cdash'){$('#title').textContent='Community';document.title='Community · Pulse HQ';if(!document.getElementById('cd'))setTimeout(cdMount);return}
-$('#title').textContent=v?v.title:({admob:'Revenue'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
+$('#title').textContent=v?v.title:({admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
 if(!v){$('#meta').textContent='';$('#app').innerHTML='<div class="msg">'+esc(statsErr||'Loading…')+'</div>';return}
 if(v){$('#meta').textContent=v.meta;$('#app').innerHTML=v.html;
 // The cached view HTML holds the default range; redraw from the chart's current one.
