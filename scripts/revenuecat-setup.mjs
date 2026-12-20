@@ -31,7 +31,7 @@ if (!projectId || !key) { console.error('Both values are required.'); process.ex
 
 const env = { REVENUECAT_PROJECT_ID: projectId, REVENUECAT_API_KEY: key };
 try {
-  const s = await revenuecatStats(env);
+  const s = (await revenuecatStats(env)).currencies.USD;
   console.log('RevenueCat answered:');
   for (const k of s.order) console.log(`  ${s.metrics[k].name}: ${s.metrics[k].value}`);
 } catch (e) { console.error(`Check failed: ${e.message}`); process.exit(1); }

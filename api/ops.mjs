@@ -443,18 +443,27 @@ card('By app','Last 7 days'+(a.other7.earnings?' · other apps on the account ea
 '<div class="grid">'+card('By ad format','Last 7 days',tbl(a.formats,'Format',label),'wide')+'</div>'+
 '<div class="grid">'+daily+'</div>';}
 
+var RC={cur:localStorage.getItem('rcCur')==='CAD'?'CAD':'USD',data:null,err:''};
 function subsSection(rc,err){
+if(rc){RC.data=rc;RC.err=err}
+rc=RC.data;err=RC.err;
 if(!rc)return '<div class="card msg" style="margin-bottom:12px">'+esc(err||'RevenueCat not connected')+'. Run <code>node scripts/revenuecat-setup.mjs</code> to connect it.</div>';
-const M=rc.metrics,v=k=>M[k]?M[k].value:0,m=x=>money(x,rc.currency);
+const cu=rc.currencies[RC.cur],M=cu.metrics,m=x=>money(x,RC.cur);
 const val=k=>!M[k]?'–':(k==='mrr'||k==='revenue')?m(M[k].value):fmt(M[k].value);
 const sub=k=>M[k]?esc(M[k].description||''):'';
-const tiles=rc.order.map(k=>mini(M[k].name,val(k),sub(k))).join('');
-return '<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
+const fmtT=t=>new Date(t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
+const asof=k=>M[k]&&M[k].updated?' · as of '+fmtT(M[k].updated):' · fetched '+fmtT(rc.fetchedAt);
+const tiles=cu.order.map(k=>mini(M[k].name,val(k),sub(k)+asof(k))).join('');
+const sw='<div class="seg" role="group" aria-label="Currency" style="margin:0 0 12px auto;width:max-content">'+
+['USD','CAD'].map(c=>'<button data-rc="'+c+'" aria-pressed="'+(RC.cur===c)+'">'+(c==='USD'?'\u{1F1FA}\u{1F1F8} USD':'\u{1F1E8}\u{1F1E6} CAD')+'</button>').join('')+'</div>';
+return sw+'<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
 kpi('users','Active subscriptions',val('active_subscriptions'),'<span class="d">paying now</span>')+
 kpi('calendar','Active trials',val('active_trials'),'<span class="d">in a free period</span>')+
 kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_customers?M.new_customers.description:'')+'</span>')+'</div>'+
 '<div class="minis">'+tiles+'</div>'+
-'<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Apple and Google payouts differ from these figures (fees, taxes).</div>'}
+'<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Amounts are RevenueCat\u2019s own conversion; Apple and Google payouts differ (fees, taxes).</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-rc]');if(!b)return;
+RC.cur=b.dataset.rc;localStorage.setItem('rcCur',RC.cur);views.subs.html=subsSection();show()});
 
 function render(d){const s=d.summary,r=d.retention,ss=d.sessions,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});

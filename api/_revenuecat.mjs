@@ -8,14 +8,21 @@ export const configured = (env = process.env) => Boolean(env.REVENUECAT_API_KEY 
 
 const ORDER = ['mrr', 'revenue', 'active_subscriptions', 'active_trials', 'new_customers', 'active_users'];
 
-export async function revenuecatStats(env = process.env, fetchImpl = fetch) {
-  const url = `https://api.revenuecat.com/v2/projects/${encodeURIComponent(env.REVENUECAT_PROJECT_ID)}/metrics/overview?currency=CAD`;
+async function overview(env, fetchImpl, currency) {
+  const url = `https://api.revenuecat.com/v2/projects/${encodeURIComponent(env.REVENUECAT_PROJECT_ID)}/metrics/overview?currency=${currency}`;
   const r = await fetchImpl(url, { headers: { Authorization: `Bearer ${env.REVENUECAT_API_KEY}`, Accept: 'application/json' } });
   if (!r.ok) throw new Error(`RevenueCat ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
   const metrics = Object.fromEntries((j.metrics ?? []).map((m) => [m.id, {
     name: m.name, description: m.description, unit: m.unit, period: m.period, value: Number(m.value ?? 0),
-    updated: m.last_updated_at_iso8601 ?? m.last_updated_at ?? null,
+    updated: m.last_updated_at_iso8601 ?? (m.last_updated_at ? new Date(Number(m.last_updated_at)).toISOString() : null),
   }]));
-  return { currency: 'CAD', metrics, order: ORDER.filter((k) => metrics[k]).concat(Object.keys(metrics).filter((k) => !ORDER.includes(k))) };
+  return { metrics, order: ORDER.filter((k) => metrics[k]).concat(Object.keys(metrics).filter((k) => !ORDER.includes(k))) };
+}
+
+// Both currencies come from RevenueCat itself (its own conversion), so the page can switch client-side.
+// RevenueCat returns the last_updated fields empty here, so also report when we fetched.
+export async function revenuecatStats(env = process.env, fetchImpl = fetch) {
+  const [USD, CAD] = await Promise.all([overview(env, fetchImpl, 'USD'), overview(env, fetchImpl, 'CAD')]);
+  return { fetchedAt: new Date().toISOString(), currencies: { USD, CAD } };
 }
