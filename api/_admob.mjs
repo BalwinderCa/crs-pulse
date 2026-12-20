@@ -83,6 +83,16 @@ export function monthsSpec(nowMs, tz = 'America/Los_Angeles') {
   };
 }
 
+/** Spec for lifetime earnings: every day since the account's first app, one row per app. */
+export function lifetimeSpec(nowMs, tz = 'America/Los_Angeles') {
+  return {
+    dateRange: { startDate: { year: 2026, month: 1, day: 1 }, endDate: ymd(nowMs, tz) },
+    dimensions: ['APP'],
+    metrics: METRICS,
+    localizationSettings: { currencyCode: 'CAD' },
+  };
+}
+
 /** Turn the API's streamed [header, row…, footer] array into flat rows. */
 export function parseReport(items) {
   const header = items.find((i) => i.header)?.header ?? {};
@@ -161,7 +171,16 @@ export function summarize(report, nowMs) {
     .map((a) => ({ key: a, ...round2(totals(last7.filter((r) => r.app === a))) }))
     .sort((a, b) => b.earnings - a.earnings);
 
+  // Daily ads earnings for this month so far and all of last month, for the this-vs-last comparison line.
+  const perDay = (prefix, len) => {
+    const arr = Array(len).fill(0);
+    for (const r of crs) if (r.date.startsWith(prefix)) arr[Number(r.date.slice(8, 10)) - 1] += r.earnings;
+    return arr.map((v) => Math.round(v * 100) / 100);
+  };
+  const lastMonthLen = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+
   return {
+    monthCmp: { cur: perDay(today.slice(0, 7), Number(today.slice(8, 10))), prev: perDay(lastMonthStart.slice(0, 7), lastMonthLen) },
     currency: report.currency,
     timeZone: tz,
     today: round2(totals(inRange(crs, today, today))),
@@ -199,11 +218,12 @@ async function report(env, token, spec) {
 export async function admobStats(env = process.env, nowMs = Date.now()) {
   const token = await accessToken(env);
   // The daily report is required; the breakdowns are extras, so one failing leaves the rest.
-  const [daily, countries, adUnits, months] = await Promise.allSettled([
+  const [daily, countries, adUnits, months, lifetime] = await Promise.allSettled([
     report(env, token, reportSpec(nowMs)),
     report(env, token, last30Spec(nowMs, ['COUNTRY', 'APP'])),
     report(env, token, last30Spec(nowMs, ['AD_UNIT', 'APP'])),
     report(env, token, monthsSpec(nowMs)),
+    report(env, token, lifetimeSpec(nowMs)),
   ]);
   if (daily.status === 'rejected') throw daily.reason;
   const extra = (res, key) => {
@@ -215,6 +235,7 @@ export async function admobStats(env = process.env, nowMs = Date.now()) {
     ...summarize(daily.value, nowMs),
     countries: extra(countries, 'country'),
     adUnits: extra(adUnits, 'adUnit'),
+    lifetime: lifetime.status === 'fulfilled' ? round2(totals(lifetime.value.rows.filter((r) => isCrsPulse(r)))) : (console.error(lifetime.reason), null),
     months: (extra(months, 'month') ?? null)?.sort((a, b) => a.key.localeCompare(b.key)) ?? null,
   };
 }

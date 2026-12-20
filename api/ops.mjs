@@ -116,6 +116,32 @@ details.card summary h2::before{content:'▸ ';color:var(--ink3)}details.card[op
 .side-foot{margin:0;flex-direction:row}.side-foot .navi span,.side-foot #forget{display:none}
 .panel{margin:0;border-radius:0;box-shadow:none}.top{padding:12px 16px}.main{padding:16px 16px 40px}}
 
+
+/* Summary page: soft grey cards, big headline number, segmented stats, tick gauge (after the Shopeers dashboard shot) */
+.card.sf{background:var(--raise);border:0;border-radius:24px;padding:22px;box-shadow:none}
+.hero2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media (max-width:1060px){.hero2{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:46px;font-weight:650;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:10px}
+.pill-d{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.pill-d.u{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.pill-d.dn{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.segwrap{background:var(--surface);border-radius:18px;padding:16px;margin-top:14px}
+.segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sg{border-left:2px solid var(--c);padding:2px 0 0 12px;min-width:0}
+.sv{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sv .ico{color:var(--c)}
+.sl{color:var(--ink3);font-size:12.5px;margin-top:2px}
+.sb{height:6px;border-radius:99px;background:var(--track);margin-top:12px;overflow:hidden}.sb i{display:block;height:100%;background:var(--c);border-radius:99px}
+.card.sf .gauge{max-width:320px}
+.card.sf .gauge .c b{font-size:34px}
+.wd{display:flex;gap:10px;align-items:flex-end;height:150px;margin-top:16px}
+.wc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+.wb{width:100%;border-radius:12px;background:var(--track)}.wb.hi{background:var(--s1)}
+.wl{font-size:12px;color:var(--ink3)}.wl.hi{color:var(--s1);font-weight:600}
+.kl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.kl b{font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+td.gr{color:var(--good);font-weight:600}
+@media (max-width:560px){.segs{grid-template-columns:1fr}}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .navgroup .caret{margin-left:auto;color:var(--ink3);font-size:11px;transition:transform .15s}
@@ -270,7 +296,8 @@ const LOGIN_CODE = `<main class="login"><div class="card">${LOGIN_HEAD('This dev
 <div class="err" id="e" role="alert"></div><button type="submit">Sign in</button></form></div></main>`;
 
 const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span>Pulse HQ<small>CRS Pulse</small></span></div>
-<nav aria-label="Dashboards"><a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage<small>PostHog</small></a>
+<nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('activity')}Summary<small>All</small></a>
+<a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage<small>PostHog</small></a>
 <a class="navi" href="#admob" data-view="admob">${icon('dollar')}Revenue<small>AdMob</small></a>
 <a class="navi" href="#subs" data-view="subs">${icon('users')}Subscriptions<small>RevenueCat</small></a>
 <details class="navgroup" open><summary class="navi">${icon('chat')}Community<span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">▾</span></summary>
@@ -463,14 +490,74 @@ kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_c
 '<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Amounts are RevenueCat\u2019s own conversion; Apple and Google payouts differ (fees, taxes).</div>'}
 // AdMob reports in CAD; in USD mode its money fields are divided by RevenueCat's CAD-per-USD rate.
 function admobIn(a){if(!a||RC.cur==='CAD'||!RC.data||!RC.data.rate)return a;const r=RC.data.rate;
-const sc=o=>Array.isArray(o)?o.map(sc):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,(k==='earnings'||k==='ios'||k==='android'||k==='ecpm')&&typeof v==='number'?v/r:sc(v)])):o;
+const sc=o=>Array.isArray(o)?o.map(sc):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,(k==='earnings'||k==='ios'||k==='android'||k==='ecpm')&&typeof v==='number'?v/r:(k==='cur'||k==='prev')&&Array.isArray(v)?v.map(x=>x/r):sc(v)])):o;
 const c=sc(a);c.currency='USD';return c}
 function buildMoney(){const d=LAST;if(!d)return;const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
 const a=admobIn(d.admob),note=d.admob&&RC.cur==='USD'&&!(RC.data&&RC.data.rate)?' · CAD (no USD rate yet)':'';
 views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError)};
-views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(a?' · '+a.currency+(a.currency!==d.admob.currency?' (converted from '+d.admob.currency+' at '+RC.data.rate.toFixed(3)+')':'')+' · days in '+a.timeZone:'')+note+' · '+upd,html:admobSection(a,d.admobError,d.summary.users_7)}}
+views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(a?' · '+a.currency+(a.currency!==d.admob.currency?' (converted from '+d.admob.currency+' at '+RC.data.rate.toFixed(3)+')':'')+' · days in '+a.timeZone:'')+note+' · '+upd,html:admobSection(a,d.admobError,d.summary.users_7)};
+buildOverview(a,d)}
+var OVCM=null,PER=localStorage.getItem('per')||'d30';
+var PERS=[['today','Today'],['d7','7 days'],['d30','30 days'],['month','This month'],['lastMonth','Last month'],['lifetime','Lifetime']];
+function buildOverview(a,d){const m=x=>money(x,RC.cur),sm=d.summary,rt=d.retention;
+const rcm=RC.data&&RC.data.currencies?RC.data.currencies[RC.cur].metrics:null;
+const adBy=a?{today:a.today,d7:a.last7,d30:a.last30,month:a.monthToDate,lastMonth:a.lastMonth,lifetime:a.lifetime}:{};
+const rcBy=RC.data&&RC.data.periods?RC.data.periods[RC.cur]:null;
+const plab=(PERS.find(x=>x[0]===PER)||PERS[2])[1],plow=plab.toLowerCase();
+const ad=adBy[PER]?adBy[PER].earnings:0,rc=rcBy?rcBy[PER]:0,tot=ad+rc;
+const mrr=rcm&&rcm.mrr?rcm.mrr.value:0,subs=rcm&&rcm.active_subscriptions?rcm.active_subscriptions.value:0,trials=rcm&&rcm.active_trials?rcm.active_trials.value:0;
+let prevTot=null;if(a&&rcBy){if(PER==='today')prevTot=a.yesterday.earnings+rcBy.yesterday;else if(PER==='d7')prevTot=a.prev7.earnings+rcBy.prev7}
+const pill=prevTot>0?(function(){const p=(tot-prevTot)/prevTot*100,u=p>=0;return '<span class="pill-d '+(u?'u':'dn')+'" data-tip="'+esc('Before: '+m(prevTot))+'">'+(u?'▲ ':'▼ ')+Math.abs(p).toFixed(1)+'%</span> <span class="d">vs previous '+(PER==='today'?'day':'7 days')+'</span>'})():'<span class="d">ads '+m(ad)+' + subscriptions '+m(rc)+'</span>';
+const miss=(!a?'AdMob is not connected, so it counts as 0. ':'')+(!rcm?'RevenueCat is not connected, so it counts as 0. ':'');
+// this month vs last month, ads only (dashed = last month)
+const cmp=(function(){if(!a||!a.monthCmp)return '<div class="msg">No AdMob data.</div>';const cu=a.monthCmp.cur,pv=a.monthCmp.prev,n=Math.max(cu.length,pv.length,2);
+const mx=Math.max(0.01,...cu,...pv),nice=Math.pow(10,Math.floor(Math.log10(mx))),top=Math.ceil(mx/nice*2)/2*nice||mx;
+const W=640,H=230,L=46,R=10,T=12,B=28,pw=W-L-R,ph=H-T-B,X=i=>L+i/(n-1)*pw,Y=v=>T+ph-v/top*ph;
+const line=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+let g='';[0,.5,1].forEach(f=>{const y=Y(top*f);g+='<line class="grid-l" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text class="axis" x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+(Math.round(top*f*100)/100)+'</text>'});
+[1,8,15,22,29].forEach(dn=>{if(dn<=n)g+='<text class="axis" x="'+X(dn-1)+'" y="'+(H-8)+'" text-anchor="middle">'+dn+'</text>'});
+g+='<path d="'+line(cu)+' L'+X(cu.length-1)+' '+Y(0)+' L'+X(0)+' '+Y(0)+' Z" fill="var(--s1)" opacity=".10"/>';
+g+='<path d="'+line(pv)+'" fill="none" stroke="var(--ink3)" stroke-width="1.8" stroke-dasharray="4 5" opacity=".8"/>';
+g+='<path d="'+line(cu)+'" fill="none" stroke="var(--s1)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+for(let i=0;i<n;i++)g+='<rect x="'+(X(i)-pw/(n-1)/2)+'" y="'+T+'" width="'+(pw/(n-1))+'" height="'+ph+'" fill="transparent" data-tip="'+esc('Day '+(i+1)+(i<cu.length?' · '+m(cu[i])+' this month':'')+(i<pv.length?' · '+m(pv[i])+' last month':''))+'"/>';
+const sc=arr=>arr.reduce((x,y)=>x+y,0);
+return '<div class="legend"><span><i style="background:var(--s1)"></i>This month '+m(sc(cu))+'</span><span><i style="background:var(--ink3)"></i>Last month '+m(sc(pv))+'</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Ads earnings, this month against last month">'+g+'</svg>'})();
+// segmented stat card: coloured edge, icon, number, label, bar
+const segs=(title,sub,list)=>{const mx=Math.max(1e-9,...list.map(x=>x.n));return '<section class="card sf"><div class="card-h"><h2>'+title+'</h2></div><div class="sub">'+sub+'</div><div class="segwrap"><div class="segs">'+
+list.map(x=>'<div class="sg" style="--c:'+x.col+'"><div class="sv">'+ICON[x.ic]+x.v+'</div><div class="sl">'+x.lab+'</div><div class="sb"><i style="width:'+Math.max(4,x.n/mx*100).toFixed(1)+'%"></i></div></div>').join('')+'</div></div></section>'};
+// tick-mark gauge
+const tick=(pct,sub)=>{const N=36,cx=150,cy=150,r1=96,r2=130;let g='';for(let i=0;i<N;i++){const an=Math.PI+i/(N-1)*Math.PI,c=Math.cos(an),s=Math.sin(an),on=i<Math.round(pct/100*N);
+g+='<line x1="'+(cx+r1*c).toFixed(1)+'" y1="'+(cy+r1*s).toFixed(1)+'" x2="'+(cx+r2*c).toFixed(1)+'" y2="'+(cy+r2*s).toFixed(1)+'" stroke="'+(on?'var(--s3)':'var(--track)')+'" stroke-width="6" stroke-linecap="round"/>'}
+return '<section class="card sf"><div class="card-h"><h2>Back in week 1</h2></div><div class="sub">Installed 8–30 days ago, opened again within a week</div><div class="gauge"><svg viewBox="0 0 300 160" role="img" aria-label="Week 1 return rate">'+g+'</svg><div class="c"><b>'+Math.round(pct)+'%</b><span class="d">'+sub+'</span><br><a class="btn" href="#posthog" style="text-decoration:none;display:inline-block;margin-top:8px">Show details</a></div></div></section>'};
+// busiest weekday (average app opens per weekday over 30 days)
+const wd=(function(){const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],sum=Array(7).fill(0),cnt=Array(7).fill(0);
+d.daily.forEach(x=>{const w=new Date(x.d+'T00:00:00Z').getUTCDay();sum[w]+=x.opens;cnt[w]++});
+const avg=sum.map((v,i)=>cnt[i]?v/cnt[i]:0),mx=Math.max(1,...avg),hi=avg.indexOf(Math.max(...avg));
+return '<section class="card sf"><div class="card-h"><h2>Busiest day</h2></div><div class="sub">Average app opens per weekday, last 30 days</div><div class="wd">'+
+avg.map((v,i)=>'<div class="wc" data-tip="'+esc(names[i]+' · '+fmt(Math.round(v))+' opens on average')+'"><div class="wb'+(i===hi?' hi':'')+'" style="height:'+Math.max(6,v/mx*100).toFixed(0)+'%"></div><div class="wl'+(i===hi?' hi':'')+'">'+names[i]+'</div></div>').join('')+'</div></section>'})();
+// best ad units, revenue in green
+const units=a&&a.adUnits&&a.adUnits.length?'<section class="card sf wide"><div class="card-h"><h2>Top ad units</h2></div><div class="sub">AdMob, last 30 days</div><table><thead><tr><th>Ad unit</th><th class="num">Impressions</th><th class="num">eCPM</th><th class="num">Earnings</th></tr></thead><tbody>'+
+a.adUnits.slice(0,5).map(u=>'<tr><td>'+esc(u.key)+'</td><td class="num">'+fmt(u.impressions)+'</td><td class="num">'+m(u.ecpm)+'</td><td class="num gr">'+m(u.earnings)+'</td></tr>').join('')+'</tbody></table></section>':'';
+const link=(h,t)=>'<a class="btn" href="'+h+'" style="text-decoration:none;display:inline-block">'+t+'</a>';
+const cm=OVCM?OVCM.total:0;
+views.summary={title:'Summary',meta:'All dashboards · '+(RC.cur==='USD'?'US dollars':'Canadian dollars')+' · updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}),html:
+'<div class="seg" role="group" aria-label="Period" style="margin:0 0 14px;flex-wrap:wrap">'+PERS.map(x=>'<button data-per="'+x[0]+'" aria-pressed="'+(PER===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
+'<div class="hero2"><section class="card sf"><div class="card-h"><h2>Total earned · '+plow+'</h2></div><div class="bigrow"><div><div class="big">'+m(tot)+'</div><div style="margin-top:8px">'+pill+'</div></div></div>'+
+'<div class="sub" style="margin-top:14px">Ads, this month against last month (dashed)</div>'+cmp+'</section>'+
+tick(rt.cohort?rt.week1/rt.cohort*100:0,fmt(rt.week1)+' of '+fmt(rt.cohort)+' came back')+'</div>'+
+'<div class="grid two">'+
+segs('Earnings','Selected period: '+plow,[{ic:'trend',v:m(ad),lab:'Ads (AdMob)',n:ad,col:'var(--s1)'},{ic:'dollar',v:m(rc),lab:'Subscriptions',n:rc,col:'var(--s3)'},{ic:'calendar',v:m(mrr),lab:'MRR · '+fmt(subs)+' paying, '+fmt(trials)+' trial',n:mrr,col:'var(--s2)'}])+
+segs('People','App usage, last 7 days',[{ic:'users',v:fmt(sm.users_7),lab:'Active users',n:sm.users_7,col:'var(--s1)'},{ic:'download',v:fmt(sm.installs_7),lab:'Installs',n:sm.installs_7,col:'var(--s3)'},{ic:'chat',v:fmt(cm),lab:'Shared timelines',n:cm,col:'var(--s2)'}])+'</div>'+
+'<div class="grid two">'+wd+'<section class="card sf"><div class="card-h"><h2>This week</h2></div><div class="sub">Versus the 7 days before</div><div class="kl">'+
+[['Active users',fmt(sm.users_7),delta(sm.users_7,sm.users_prev,{prev:fmt(sm.users_prev)})],['App opens',fmt(sm.opens_7),delta(sm.opens_7,sm.opens_prev,{prev:fmt(sm.opens_prev)})],['Installs',fmt(sm.installs_7),delta(sm.installs_7,sm.installs_prev,{prev:fmt(sm.installs_prev)})],['Sessions',fmt(sm.sessions_7),delta(sm.sessions_7,sm.sessions_prev,{prev:fmt(sm.sessions_prev)})]].map(x=>'<div><div class="d">'+x[0]+'</div><b>'+x[1]+'</b><div>'+x[2]+'</div></div>').join('')+'</div></section></div>'+
+'<div class="grid">'+units+'</div>'+
+(miss?'<div class="card msg" style="margin:8px 0">'+esc(miss)+'</div>':'')+
+'<div class="sub" style="margin:6px 0 12px">Estimates. AdMob and RevenueCat count different things (and AdMob days are Pacific time, RevenueCat UTC); the total is a guide, not what lands in the bank.</div>'+
+'<div>'+link('#admob','Revenue details')+' '+link('#subs','Subscription details')+' '+link('#posthog','Usage details')+' '+link('#community','Community')+'</div>'}}
+const na0='<div class="msg">Not available right now.</div>';
 function setCur(c){RC.cur=c;localStorage.setItem('cur',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-per]');if(!b||!LAST)return;PER=b.dataset.per;localStorage.setItem('per',PER);buildOverview(admobIn(LAST.admob),LAST);show()});
 var LAST=null;
 
 
@@ -501,15 +588,16 @@ card('Custom events','7 days',evs)+'</div>'+
 '<div class="grid">'+card('Countries','Users, 7 days',hbars(d.country,10,'users'))+
 card('App version','Version each user was last seen on',hbars(d.version,6,'users'))+
 card('Days active in the week','How many of the last 7 days each user opened the app',hbars(d.daysActive.map(x=>({key:x.key+(x.key==='1'?' day':' days'),n:x.n})),7,'users'))+'</div>'};
+if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(admobIn(LAST.admob),LAST);if(current()==='summary')show()}}).catch(function(){});
 LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildMoney();setCur(RC.cur);}
 const views={};let statsErr='';
-const current=()=>({'#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'posthog';
+const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
 function show(){const k=current(),v=views[k];
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
 if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · Pulse HQ';if(!document.getElementById('cm'))setTimeout(cmMount);return}
 if(k==='cdash'){$('#title').textContent='Community';document.title='Community · Pulse HQ';if(!document.getElementById('cd'))setTimeout(cdMount);return}
-$('#title').textContent=v?v.title:({admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
+$('#title').textContent=v?v.title:({summary:'Summary',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
 if(!v){$('#meta').textContent='';$('#app').innerHTML='<div class="msg">'+esc(statsErr||'Loading…')+'</div>';return}
 if(v){$('#meta').textContent=v.meta;$('#app').innerHTML=v.html;
 // The cached view HTML holds the default range; redraw from the chart's current one.
