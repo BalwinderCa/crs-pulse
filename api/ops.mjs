@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .mark .ico{width:18px;height:18px;stroke-width:2.2}
 
 /* Shell: sidebar on the grey canvas, the main area as one big white panel */
-.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:20px 14px;background:var(--side)}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 8px;font-weight:650;font-size:15px}
 .brand small{display:block;font-weight:400;font-size:11.5px;color:var(--ink3)}
@@ -142,6 +142,21 @@ details.card summary h2::before{content:'▸ ';color:var(--ink3)}details.card[op
 .kl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.kl b{font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 td.gr{color:var(--good);font-weight:600}
 @media (max-width:560px){.segs{grid-template-columns:1fr}}
+
+
+/* Sidebar icon tiles and a roomier header (matches the Summary look) */
+.navi{gap:10px;padding:6px 10px;border-radius:14px}
+.navi small{white-space:nowrap}
+.navi .ico{box-sizing:content-box;width:16px;height:16px;padding:7px;border-radius:11px;background:color-mix(in srgb,var(--c,var(--ink2)) 14%,transparent);color:var(--c,var(--ink2))}
+.navi[aria-current="page"] .ico{background:var(--c,var(--ink));color:#fff}
+.navi[data-view="summary"]{--c:var(--ink)}.navi[data-view="summary"][aria-current="page"] .ico{color:var(--surface)}
+.navi[data-view="posthog"]{--c:var(--s1)}.navi[data-view="admob"]{--c:var(--s3)}.navi[data-view="subs"]{--c:var(--s2)}
+.navgroup>summary.navi{--c:var(--s5)}
+.mark{border-radius:12px}
+.top{border-bottom:0;padding:24px 28px 4px}
+.top h1{font-size:26px;font-weight:650;letter-spacing:-.03em}
+.main{padding:14px 28px 40px}
+@media (max-width:760px){.navi{padding:4px 6px}.top{padding:14px 16px 2px}.top h1{font-size:20px}.main{padding:12px 16px 40px}}
 
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
