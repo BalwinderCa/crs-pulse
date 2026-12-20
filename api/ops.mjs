@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .navi small{margin-left:auto;font-size:11px;color:var(--ink3);font-weight:400}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px}
 .side-foot button{border:0;background:none;text-align:left;width:100%}
-.panel{margin:12px 12px 12px 0;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}
+.panel{margin:12px 12px 12px 0;background:var(--surface);border-radius:28px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line)}
 .top h1{font-size:18px;margin:0;letter-spacing:-.01em;flex:1}
 .main{padding:20px 24px 40px;max-width:1240px;width:100%;min-width:0}
@@ -54,19 +54,20 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
 h2{font-size:14px;font-weight:600;margin:0}
 .sub{color:var(--ink3);font-size:12.5px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;overflow-x:auto}
+.card{background:var(--raise);border:0;border-radius:24px;padding:22px;min-width:0;overflow-x:auto}
 .card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:2px}.card-h h2{flex:1}
 
 /* KPI tiles */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:12px;padding:6px;background:var(--raise);border-radius:18px}
-.kpi{background:var(--surface);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:12px;padding:8px;background:var(--raise);border-radius:24px}
+.kpi{background:var(--surface);border-radius:18px;padding:16px 18px;box-shadow:none;min-width:0}
 .kpi .l{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;font-weight:500}
 .kpi .l .ico{color:var(--ink2)}
-.kpi .v{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:10px 0 2px}
+.kpi .v{font-size:30px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:10px 0 2px}
 .d{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}
+.up,.down{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:600;font-size:12px}
+.up{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 .minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:12px}
-.mini{border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.mini{background:var(--raise);border:0;border-radius:20px;padding:14px 16px;min-width:0}
 .mini .l{font-size:12px;color:var(--ink3)}.mini .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:12px}
@@ -118,7 +119,7 @@ details.card summary h2::before{content:'▸ ';color:var(--ink3)}details.card[op
 
 
 /* Summary page: soft grey cards, big headline number, segmented stats, tick gauge (after the Shopeers dashboard shot) */
-.card.sf{background:var(--raise);border:0;border-radius:24px;padding:22px;box-shadow:none}
+.card.sf{box-shadow:none}
 .hero2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
 @media (max-width:1060px){.hero2{grid-template-columns:minmax(0,1fr)}}
 .big{font-size:46px;font-weight:650;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:10px}
@@ -234,7 +235,7 @@ dialog.cv{width:min(620px,calc(100vw - 32px));max-height:min(86vh,900px);overflo
 
 /* Login */
 .login{max-width:380px;margin:12vh auto 0;padding:0 16px}
-.login .card{padding:28px}
+.login .card{padding:28px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
 .login .brand{padding:0;margin-bottom:6px}
 .login form{display:grid;gap:12px;margin-top:18px}
 .login label{display:grid;gap:5px;font-size:13px;color:var(--ink2)}
