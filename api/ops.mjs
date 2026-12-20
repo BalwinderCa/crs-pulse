@@ -279,6 +279,7 @@ const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<
 <div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('key')}<span>Forget this device</span></button>
 <button class="navi" id="out">${icon('logout')}<span>Sign out</span></button></div></aside>
 <div class="panel"><div class="top"><h1 id="title">App usage</h1>
+<div class="seg" id="cur" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="false">🇺🇸 USD</button><button data-cur="CAD" aria-pressed="false">🇨🇦 CAD</button></div>
 <div class="seg icons" role="group" aria-label="Theme"><button data-theme-set="dark" aria-label="Dark theme" aria-pressed="false">${icon('moon')}</button><button data-theme-set="light" aria-label="Light theme" aria-pressed="false">${icon('sun')}</button></div></div>
 <div class="main"><div class="ovr"><h2>Overview</h2><span class="sub" id="meta">Loading…</span></div><main id="app"><div class="msg">Loading…</div></main></div></div></div>
 <div id="tip" role="tooltip"></div>`;
@@ -443,7 +444,7 @@ card('By app','Last 7 days'+(a.other7.earnings?' · other apps on the account ea
 '<div class="grid">'+card('By ad format','Last 7 days',tbl(a.formats,'Format',label),'wide')+'</div>'+
 '<div class="grid">'+daily+'</div>';}
 
-var RC={cur:localStorage.getItem('rcCur')==='CAD'?'CAD':'USD',data:null,err:''};
+var RC={cur:localStorage.getItem('cur')==='CAD'?'CAD':'USD',data:null,err:''};
 function subsSection(rc,err){
 if(rc){RC.data=rc;RC.err=err}
 rc=RC.data;err=RC.err;
@@ -454,16 +455,24 @@ const sub=k=>M[k]?esc(M[k].description||''):'';
 const fmtT=t=>new Date(t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
 const asof=k=>M[k]&&M[k].updated?' · as of '+fmtT(M[k].updated):' · fetched '+fmtT(rc.fetchedAt);
 const tiles=cu.order.map(k=>mini(M[k].name,val(k),sub(k)+asof(k))).join('');
-const sw='<div class="seg" role="group" aria-label="Currency" style="margin:0 0 12px auto;width:max-content">'+
-['USD','CAD'].map(c=>'<button data-rc="'+c+'" aria-pressed="'+(RC.cur===c)+'">'+(c==='USD'?'\u{1F1FA}\u{1F1F8} USD':'\u{1F1E8}\u{1F1E6} CAD')+'</button>').join('')+'</div>';
-return sw+'<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
+return '<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
 kpi('users','Active subscriptions',val('active_subscriptions'),'<span class="d">paying now</span>')+
 kpi('calendar','Active trials',val('active_trials'),'<span class="d">in a free period</span>')+
 kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_customers?M.new_customers.description:'')+'</span>')+'</div>'+
 '<div class="minis">'+tiles+'</div>'+
 '<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Amounts are RevenueCat\u2019s own conversion; Apple and Google payouts differ (fees, taxes).</div>'}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-rc]');if(!b)return;
-RC.cur=b.dataset.rc;localStorage.setItem('rcCur',RC.cur);views.subs.html=subsSection();show()});
+// AdMob reports in CAD; in USD mode its money fields are divided by RevenueCat's CAD-per-USD rate.
+function admobIn(a){if(!a||RC.cur==='CAD'||!RC.data||!RC.data.rate)return a;const r=RC.data.rate;
+const sc=o=>Array.isArray(o)?o.map(sc):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,(k==='earnings'||k==='ios'||k==='android'||k==='ecpm')&&typeof v==='number'?v/r:sc(v)])):o;
+const c=sc(a);c.currency='USD';return c}
+function buildMoney(){const d=LAST;if(!d)return;const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
+const a=admobIn(d.admob),note=d.admob&&RC.cur==='USD'&&!(RC.data&&RC.data.rate)?' · CAD (no USD rate yet)':'';
+views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError)};
+views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(a?' · '+a.currency+(a.currency!==d.admob.currency?' (converted from '+d.admob.currency+' at '+RC.data.rate.toFixed(3)+')':'')+' · days in '+a.timeZone:'')+note+' · '+upd,html:admobSection(a,d.admobError,d.summary.users_7)}}
+function setCur(c){RC.cur=c;localStorage.setItem('cur',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur)});
+var LAST=null;
+
 
 function render(d){const s=d.summary,r=d.retention,ss=d.sessions,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
@@ -492,9 +501,7 @@ card('Custom events','7 days',evs)+'</div>'+
 '<div class="grid">'+card('Countries','Users, 7 days',hbars(d.country,10,'users'))+
 card('App version','Version each user was last seen on',hbars(d.version,6,'users'))+
 card('Days active in the week','How many of the last 7 days each user opened the app',hbars(d.daysActive.map(x=>({key:x.key+(x.key==='1'?' day':' days'),n:x.n})),7,'users'))+'</div>'};
-views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError)};
-views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(d.admob?' · '+d.admob.currency+' · days in '+d.admob.timeZone:'')+' · '+upd,html:admobSection(d.admob,d.admobError,s.users_7)};
-show();}
+LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildMoney();setCur(RC.cur);}
 const views={};let statsErr='';
 const current=()=>({'#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'posthog';
 function show(){const k=current(),v=views[k];

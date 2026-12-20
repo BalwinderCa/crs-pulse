@@ -24,5 +24,7 @@ async function overview(env, fetchImpl, currency) {
 // RevenueCat returns the last_updated fields empty here, so also report when we fetched.
 export async function revenuecatStats(env = process.env, fetchImpl = fetch) {
   const [USD, CAD] = await Promise.all([overview(env, fetchImpl, 'USD'), overview(env, fetchImpl, 'CAD')]);
-  return { fetchedAt: new Date().toISOString(), currencies: { USD, CAD } };
+  // CAD per USD, as RevenueCat itself converts (used to show AdMob's CAD figures in USD).
+  const pair = ['revenue', 'mrr'].map((k) => [CAD.metrics[k]?.value, USD.metrics[k]?.value]).find(([c, u]) => c > 0 && u > 0);
+  return { fetchedAt: new Date().toISOString(), rate: pair ? pair[0] / pair[1] : null, currencies: { USD, CAD } };
 }
