@@ -35,6 +35,7 @@ async function list(key) {
       count() events,
       count(DISTINCT toDate(timestamp)) days,
       count(DISTINCT $session_id) sessions,
+      argMaxIf(toString(properties.theme), timestamp, isNotNull(properties.theme)) theme,
       countIf(event = 'ad_shown') ads,
       countIf(event = 'ad_shown' AND properties.format = 'native') ads_native,
       countIf(event = 'ad_shown' AND properties.format = 'app_open') ads_app_open,
@@ -53,7 +54,7 @@ async function list(key) {
       installed: r.installed && !String(r.installed).startsWith('1970') ? r.installed : null,
       firstSeen: r.first_seen, lastSeen: r.last_seen,
       os: r.os || '', version: r.version || '', country: r.country || '',
-      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, shared: r.shared > 0, earn: earn(r),
+      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, shared: r.shared > 0, theme: ['light', 'dark', 'system'].includes(r.theme) ? r.theme : '', earn: earn(r),
     })),
   };
 }
@@ -115,6 +116,8 @@ async function detail(key, id) {
         argMaxIf(toString(properties.has_application), timestamp, isNotNull(properties.has_application)) has_application,
         argMaxIf(toString(properties.has_milestone), timestamp, isNotNull(properties.has_milestone)) has_milestone,
         argMaxIf(toString(properties.shared_timeline), timestamp, isNotNull(properties.shared_timeline)) shared_timeline,
+        argMaxIf(toString(properties.pro_active), timestamp, isNotNull(properties.pro_active)) pro_now,
+        countIf(toString(properties.pro_active) = 'true') pro_events,
         countIf(isNotNull(properties.theme)) flagged
       FROM events WHERE ${W}`),
     hogql(key, `SELECT toString(properties.action) action, toString(properties.outcome) outcome, count() n, max(timestamp) last_at
@@ -143,6 +146,11 @@ async function detail(key, id) {
       const yn = (v) => (clean(v) === 'true' ? true : clean(v) === 'false' ? false : null);
       return { theme: clean(f.theme), accent: clean(f.accent), font: clean(f.font), language: clean(f.language),
         pushOn: yn(f.push_on), hasApplication: yn(f.has_application), hasMilestone: yn(f.has_milestone), sharedTimeline: yn(f.shared_timeline) };
+    })(),
+    pro: (() => {
+      const f = flags[0] ?? {};
+      const now = clean(f.pro_now);
+      return { now: now === 'true' ? true : now === 'false' ? false : null, ever: Number(f.pro_events) > 0 };
     })(),
     community: shareRows.map((r) => ({ action: clean(r.action), outcome: clean(r.outcome), n: r.n, last: r.last_at })),
     purchases: buyRows.map((r) => ({ event: r.event, outcome: clean(r.outcome), plan: clean(r.plan), n: r.n })),
