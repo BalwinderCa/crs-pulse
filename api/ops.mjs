@@ -236,6 +236,39 @@ td.gr{color:var(--good);font-weight:600}
 @media (max-width:980px){.tl-head{display:none}.tl-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
 .c-prog,.c-upd{display:none}.c-stage{grid-column:1}.c-state{grid-column:1}.c-acts{grid-column:2;grid-row:1/span 3;opacity:1}}
 
+/* Header actions: notifications bell + sign out */
+.hwrap{position:relative}
+.hbtn{height:34px;min-width:34px;border:0;border-radius:12px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;color:var(--ink);position:relative;font-size:12.5px}
+.hbtn .ico{width:17px;height:17px}.hbtn:hover{background:var(--raise)}.hbtn.txt{padding:0 14px}
+.hdot{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:99px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:600;display:grid;place-items:center;padding:0 4px;border:2px solid var(--canvas);box-sizing:content-box;line-height:1}
+.bellp{position:absolute;right:0;top:calc(100% + 10px);width:340px;max-height:440px;overflow:auto;background:var(--surface);border-radius:18px;box-shadow:0 14px 44px rgba(0,0,0,.16);padding:8px;z-index:30}
+.bellp[hidden]{display:none}
+.bellp .bh{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 6px}.bellp .bh b{font-weight:600;font-size:14px}.bellp .bh span{font-size:12px;color:var(--ink3)}
+.bellp .bi{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;text-align:left;padding:9px 10px;border-radius:12px}
+.bellp .bi:hover{background:var(--raise)}.bellp .bi>span:nth-child(2){flex:1;min-width:0}
+.bellp .bi b{display:block;font-weight:500;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bellp .bi small{display:block;color:var(--ink3);font-size:12px}
+.bellp .empty{padding:26px 12px;text-align:center;color:var(--ink3);font-size:13px}
+.bellp .bf{border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 4px}
+.bellp .bf a{display:block;text-align:center;padding:8px;border-radius:10px;font-size:13px;color:var(--ink);text-decoration:none;font-weight:500}.bellp .bf a:hover{background:var(--raise)}
+@media (max-width:760px){.hbtn.txt span{display:none}.hbtn.txt{padding:0 9px}.bellp{position:fixed;left:12px;right:12px;top:64px;width:auto}}
+
+/* Separate top navbar (title, currency, theme, bell, sign out); the period filter lives in the body */
+.right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.top,.top.top{position:sticky;top:12px;z-index:20;background:var(--surface);border-radius:18px;padding:10px 14px 10px 22px;min-height:60px;gap:10px;border-bottom:0}
+.top h1,.top.top h1{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0}
+.top .seg{background:none;gap:2px}.top .seg button,.top .hbtn{background:transparent;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}
+.top .seg button{padding:0 12px}.top .seg.icons button{padding:0;width:34px}
+.top .seg button:hover:not([aria-pressed="true"]),.top .hbtn:hover{background:var(--raise)}
+.top .seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.top .hbtn{min-width:34px;padding:0 10px}.top .hbtn.txt{padding:0 14px}
+.top .seg+.seg{margin-left:6px}
+.top .hdot{border-color:var(--surface)}
+.panel{flex:1}
+.main{padding:4px 4px 40px}
+.ovr{align-items:center;margin-bottom:14px;min-height:34px}.ovr .sub{flex:1}
+@media (max-width:760px){.right{gap:0}.top,.top.top{top:0;border-radius:0;padding:10px 14px;position:sticky}.main{padding:12px 16px 40px}.ovr .sub{flex-basis:100%}}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .nbadge[hidden]{display:none}
@@ -343,6 +376,7 @@ dialog.cv{width:min(620px,calc(100vw - 32px));max-height:min(86vh,900px);overflo
 const ICONS = {
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   chev: '<path d="M6 9l6 6 6-6"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   dollar: '<circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.8 0-3 .9-3 2.2 0 3.2 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.7-3.1-1.8M12 6v1.6M12 16.6V18"/>',
@@ -405,13 +439,13 @@ const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<
 <details class="navgroup" open><summary class="navi">${icon('chat')}<span class="nl">Community</span><span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">${icon('chev')}</span></summary>
 <a class="navi sub" href="#community" data-view="cdash">Dashboard</a>
 <a class="navi sub" href="#community-timelines" data-view="community">Timelines</a></details></nav>
-<div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('forget')}<span class="nl">Forget this device</span></button>
-<button class="navi" id="out">${icon('logout')}<span class="nl">Sign out</span></button></div></aside>
-<div class="panel"><div class="top"><h1 id="title">App usage</h1>
-<label class="selpill" id="perwrap" hidden>${icon('calendar')}<select id="persel" aria-label="Period"></select></label>
+</aside>
+<div class="right"><header class="top"><h1 id="title">App usage</h1>
 <div class="seg" id="cur" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="false">🇺🇸 USD</button><button data-cur="CAD" aria-pressed="false">🇨🇦 CAD</button></div>
-<div class="seg icons" role="group" aria-label="Theme"><button data-theme-set="dark" aria-label="Dark theme" aria-pressed="false">${icon('moon')}</button><button data-theme-set="light" aria-label="Light theme" aria-pressed="false">${icon('sun')}</button></div></div>
-<div class="main"><div class="ovr"><h2>Overview</h2><span class="sub" id="meta">Loading…</span></div><main id="app"><div class="msg">Loading…</div></main></div></div></div>
+<div class="seg icons" role="group" aria-label="Theme"><button data-theme-set="dark" aria-label="Dark theme" aria-pressed="false">${icon('moon')}</button><button data-theme-set="light" aria-label="Light theme" aria-pressed="false">${icon('sun')}</button></div>
+<div class="hwrap"><button type="button" class="hbtn" id="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">${icon('bell')}<span class="hdot" id="bell-n" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div>
+<button type="button" class="hbtn txt" id="out">${icon('logout')}<span>Sign out</span></button></header>
+<div class="panel"><div class="main"><div class="ovr"><h2>Overview</h2><span class="sub" id="meta">Loading…</span><label class="selpill" id="perwrap" hidden>${icon('calendar')}<select id="persel" aria-label="Period"></select></label></div><main id="app"><div class="msg">Loading…</div></main></div></div></div></div>
 <div id="tip" role="tooltip"></div>`;
 
 // Icons the client script needs, handed over as data so DASH_JS stays free of markup quirks.
@@ -429,7 +463,7 @@ document.addEventListener('mousemove',ev=>{const t=ev.target.closest('[data-tip]
 tip.textContent=t.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth;
 tip.style.left=Math.min(innerWidth-w-8,ev.clientX+12)+'px';tip.style.top=(ev.clientY-36)+'px';});
 const out=forget=>fetch('/api/ops-logout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({forget})}).then(()=>location.reload());
-$('#out').onclick=()=>out(false);$('#forget').onclick=()=>out(true);
+$('#out').onclick=()=>out(false);
 
 // Theme: follows the system until a choice is made; the choice is remembered per browser.
 const mq=matchMedia('(prefers-color-scheme: dark)');
@@ -833,8 +867,30 @@ return fetch('/api/ops-community'+(qs?'?'+qs:''),{method:method,credentials:'sam
 return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(cmMsg(j.error||j.message||('HTTP '+r.status)));return j})})
 .then(function(j){if(method!=='GET')cmBadge();return j})}
 // Sidebar count of timelines with open reports (replaces the per-report email). Refreshes every 5 minutes and after each write.
-function cmBadge(){cmApi('GET','stats=1').then(function(d){var b=document.getElementById('cm-badge');if(!b)return;var n=(d&&d.reported)||0;
+function cmBadge(){cmApi('GET','stats=1').then(function(d){bellUpdate(d);var b=document.getElementById('cm-badge');if(!b)return;var n=(d&&d.reported)||0;
 b.hidden=!n;b.textContent=n>99?'99+':String(n);b.title=n+' reported timeline'+(n===1?'':'s')+' to review';b.setAttribute('aria-label',b.title)}).catch(function(){})}
+// ---- Notifications bell: timelines with open reports (same data as the sidebar badge) ----
+var BELL=null;
+function bellUpdate(d){BELL=d;var n=(d&&d.reported)||0,b=document.getElementById('bell-n');if(b){b.hidden=!n;b.textContent=n>99?'99+':String(n)}
+var bt=document.getElementById('bell');if(bt)bt.setAttribute('aria-label',n?n+' reported timeline'+(n===1?'':'s'):'Notifications');
+var p=document.getElementById('bellp');if(p&&!p.hidden)bellRender()}
+function bellRender(){var p=document.getElementById('bellp');if(!p)return;var d=BELL,list=(d&&d.review)||[];
+var head='<div class="bh"><b>Notifications</b><span>'+(d&&d.reported?d.reported+' to review':'')+'</span></div>';
+if(!d){p.innerHTML=head+'<div class="empty">Loading…</div>';return}
+if(!list.length){p.innerHTML=head+'<div class="empty">You are all caught up.<br>No reported timelines.</div>';return}
+p.innerHTML=head+list.slice(0,6).map(function(t){return '<button type="button" class="bi" data-bell-open="'+esc(t.id)+'">'+buddySvg(t.avatar,t.alias||'Anonymous',34)+
+'<span><b>'+esc(t.alias||'Anonymous')+'</b><small>'+t.reports+' report'+(t.reports===1?'':'s')+' · '+esc((t.program||'').toUpperCase())+(t.hidden?' · hidden':'')+'</small></span></button>'}).join('')+
+'<div class="bf"><a href="#community-timelines" data-bell-all="1">Open all timelines</a></div>'}
+function bellToggle(open){var p=document.getElementById('bellp'),bt=document.getElementById('bell');if(!p||!bt)return;
+var want=typeof open==='boolean'?open:p.hidden;p.hidden=!want;bt.setAttribute('aria-expanded',String(want));if(want){bellRender();cmBadge()}}
+function bellGo(id){bellToggle(false);var old=document.getElementById('cm');if(old)old.remove();CM.q=id||'';CM.status='all';CM.offset=0;CM.f={program:'',aor:'',stage:'',sort:''};
+if(location.hash==='#community-timelines')cmMount();else location.hash='#community-timelines'}
+document.addEventListener('click',function(ev){var t=ev.target;
+if(t.closest&&t.closest('#bell')){bellToggle();return}
+var it=t.closest&&t.closest('[data-bell-open]');if(it){bellGo(it.dataset.bellOpen);return}
+var all=t.closest&&t.closest('[data-bell-all]');if(all){ev.preventDefault();bellGo('');return}
+var p=document.getElementById('bellp');if(p&&!p.hidden&&!(t.closest&&t.closest('#bellp')))bellToggle(false)});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')bellToggle(false)});
 cmBadge();setInterval(cmBadge,300000);
 function cmMsg(m){return m==='alias not allowed'?'That display name is blocked by the name filter (offensive words, links, contact details, IRCC/official names).':m}
 function cmErr(m){document.getElementById('cm-err').textContent=m||''}
