@@ -302,6 +302,9 @@ td.gr{color:var(--good);font-weight:600}
 .rv-ok{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--s1) 16%,transparent);color:var(--s1);margin-bottom:6px}.rv-ok svg{width:20px;height:20px}
 @media (max-width:760px){.rv-row{grid-template-columns:minmax(0,1fr) auto 20px;gap:8px 12px}.rv-row .c-prog,.rv-row .c-state{display:none}}
 
+/* Worker page */
+.wk-note{color:var(--ink3);font-size:12.5px;margin:2px 4px 14px}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .nbadge[hidden]{display:none}
@@ -424,6 +427,7 @@ const ICONS = {
   dash: '<rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/>',
   forget: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 9.5l4 4M14 9.5l-4 4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1 0 8.5z"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 };
@@ -469,6 +473,7 @@ const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<
 <a class="navi" href="#posthog" data-view="posthog">${icon('users')}<span class="nl">App usage</span></a>
 <a class="navi" href="#admob" data-view="admob">${icon('dollar')}<span class="nl">Revenue</span></a>
 <a class="navi" href="#subs" data-view="subs">${icon('users')}<span class="nl">Subscriptions</span></a>
+<a class="navi" href="#push" data-view="worker">${icon('bell')}<span class="nl">Push notifications</span></a>
 <details class="navgroup" open><summary class="navi">${icon('chat')}<span class="nl">Community</span><span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">${icon('chev')}</span></summary>
 <a class="navi sub" href="#community" data-view="cdash">Dashboard</a>
 <a class="navi sub" href="#community-timelines" data-view="community">Timelines</a></details></nav>
@@ -750,7 +755,7 @@ kpi('calendar','MRR',m(mrr),'<span class="d">'+fmt(subs)+' paying · '+fmt(trial
 const na0='<div class="msg">Not available right now.</div>';
 function setCur(c,keep){RC.cur=c;if(keep)localStorage.setItem('curPick',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur,true)});
-document.addEventListener('change',e=>{if(e.target.id!=='persel'||!LAST)return;PER=e.target.value;localStorage.setItem('per',PER);buildUsage();buildMoney();show()});
+document.addEventListener('change',e=>{if(e.target.id!=='persel')return;if(current()==='worker'){WPER=e.target.value;localStorage.setItem('wper',WPER);if(WKD)wkRender(WKD);return}if(!LAST)return;PER=e.target.value;localStorage.setItem('per',PER);buildUsage();buildMoney();show()});
 var LAST=null;
 
 
@@ -798,11 +803,12 @@ function render(d){
 if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(admobIn(LAST.admob),LAST);if(current()==='summary')show()}}).catch(function(){});
 LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildUsage();buildMoney();setCur(RC.cur);if(typeof bellUpdate==='function')bellUpdate();}
 const views={};let statsErr='';
-const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
-function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=['summary','posthog','admob','subs'].indexOf(k)<0;
+const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#push':'worker','#worker':'worker','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
+function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=['summary','posthog','admob','subs','worker'].indexOf(k)<0;wkFill();
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
 if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · CRS Pulse';if(!document.getElementById('cm'))setTimeout(cmMount);return}
+if(k==='worker'){$('#title').textContent='Push notifications';document.title='Push notifications · CRS Pulse';if(!document.getElementById('wk'))setTimeout(wkMount);else if(WKD)wkRender(WKD);return}
 if(k==='cdash'){$('#title').textContent='Community';document.title='Community · CRS Pulse';if(!document.getElementById('cd'))setTimeout(cdMount);return}
 $('#title').textContent=v?v.title:({summary:'Dashboard',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'CRS Pulse')+' · CRS Pulse';
 if(!v){$('#meta').textContent='';$('#app').innerHTML='<div class="msg">'+esc(statsErr||'Loading…')+'</div>';return}
@@ -830,6 +836,41 @@ const COMMUNITY_JS = `
 // ---- Community dashboard: counts, breakdowns, most-reported (via /api/ops-community?stats=1) ----
 var CD_STAGE={none:'No steps',ita:'ITA',aor:'AOR',bio:'Biometrics',medical:'Medical',ppr:'Passport',decision:'Decision'};
 var CD_REASON={spam:'Spam or advertising',offensive:'Offensive name',misleading:'Fake or misleading',other:'Something else'};
+// ---- Worker: notifications sent (per period) + push registry (via /api/ops-worker) ----
+var WPER=localStorage.getItem('wper')||'today',WKD=null;
+var WOPTS=[['today','Today'],['yesterday','Yesterday'],['d7','Last 7 days'],['d30','Last 30 days'],['month','This month'],['lastMonth','Last month'],['lifetime','Lifetime']];
+var WKINDS=[['new_draw','New draws'],['processing_times','Processing times'],['community','Community']];
+function wkRange(k){var n=new Date(),D=864e5,t=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),m=new Date(n.getFullYear(),n.getMonth(),1).getTime(),lm=new Date(n.getFullYear(),n.getMonth()-1,1).getTime();
+return {today:[t,Infinity],yesterday:[t-D,t],d7:[t-6*D,Infinity],d30:[t-29*D,Infinity],month:[m,Infinity],lastMonth:[lm,m],lifetime:[0,Infinity]}[k]}
+function wkFill(){var ps=document.getElementById('persel');if(!ps||!WOPTS)return;var w=current()==='worker',list=w?WOPTS:PERS,sel=w?WPER:PER;
+ps.innerHTML=list.map(function(x){return '<option value="'+x[0]+'"'+(sel===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')}
+function wkMount(){wkFill();$('#meta').textContent='Push notifications sent to devices · counts only';$('#app').innerHTML='<div id="wk"><div class="msg">Loading…</div></div>';
+fetch('/api/ops-worker',{credentials:'same-origin'}).then(function(r){if(r.status===401){location.reload();throw new Error('Signed out')}return r.json()})
+.then(function(d){WKD=d;wkRender(d)}).catch(function(e){var el=document.getElementById('wk');if(el)el.innerHTML='<div class="msg">Could not load the worker details: '+esc(e.message)+'</div>'})}
+function wkYmd(ms){var d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function wkRender(d){var el=document.getElementById('wk');if(!el)return;var rg=d.registry,log=d.pushLog,out='';
+if(log){var rr=wkRange(WPER),rows=log.filter(function(r){return r.at>=rr[0]&&r.at<rr[1]}),sum=function(k){return rows.reduce(function(a,r){return a+r[k]},0)};
+var first=log.length?log[0].at:null,lab=(WOPTS.find(function(x){return x[0]===WPER})||WOPTS[0])[1].toLowerCase();
+out+='<div class="kpis">'+kpi('chat','Notifications sent',fmt(sum('targeted')),'<span class="d">to devices, '+lab+'</span>')+
+kpi('target','Pushes',fmt(rows.length),'<span class="d">'+(rows.length===1?'send':'separate sends')+', '+lab+'</span>')+
+kpi('users','Accepted by Expo',fmt(sum('accepted')),'<span class="d">'+(sum('targeted')?Math.round(sum('accepted')/sum('targeted')*100)+'% of sent':'nothing sent')+'</span>')+
+kpi('key','Rejected',fmt(sum('rejected')),'<span class="d">devices that no longer exist</span>')+'</div>';
+var byKind=WKINDS.map(function(k){var r=rows.filter(function(x){return x.kind===k[0]});return {k:k[1],n:r.reduce(function(a,x){return a+x.targeted},0),c:r.length}});
+var kinds='<div class="rows">'+byKind.map(function(x){return '<div class="row"><span>'+x.k+'</span><b>'+fmt(x.n)+'</b><span class="d" style="flex:none">'+x.c+' send'+(x.c===1?'':'s')+'</span></div>'}).join('')+'</div>';
+var list=rows.length?'<div class="rows">'+rows.slice().reverse().slice(0,12).map(function(r){var k=(WKINDS.find(function(x){return x[0]===r.kind})||[0,r.kind])[1];
+return '<div class="row"><span>'+esc(r.label)+' <small style="color:var(--ink3)">· '+esc(k)+' · '+new Date(r.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</small></span><b>'+fmt(r.targeted)+'</b><span class="d" style="flex:none">devices</span></div>'}).join('')+'</div>':'<div class="msg">No notifications were sent '+(WPER==='today'?'today':'in this period')+'.</div>';
+var chart='';
+if(['today','yesterday'].indexOf(WPER)<0&&rows.length){var lo=Math.max(rr[0],first||rr[0],Date.now()-30*864e5),hi=Math.min(rr[1]-1,Date.now()),days=[],map={};
+for(var t=new Date(new Date(lo).getFullYear(),new Date(lo).getMonth(),new Date(lo).getDate()).getTime();t<=hi;t+=864e5){var key=wkYmd(t),o={d:key,new_draw:0,processing_times:0,community:0};days.push(o);map[key]=o}
+rows.forEach(function(r){var o=map[wkYmd(r.at)];if(o)o[r.kind]+=r.targeted});
+chart=card('Notifications per day','Devices reached, by type',columns(days,['new_draw','processing_times','community'],['New draws','Processing times','Community'],{wide:true}),'wide')}
+out+=chart?'<div class="grid">'+chart+'</div>':'';
+out+='<div class="grid">'+card('By type',lab,kinds)+card('Sends','Newest first',list)+'</div>';
+out+='<div class="wk-note">'+(first?'Counting since '+new Date(first).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'})+'. Sends before that were not recorded.':'Counting started 2026-12-21. Nothing has been sent since, so there is nothing to show yet.')+'</div>'}
+else out+='<div class="grid">'+card('Notifications sent','Could not load','<div class="msg">'+esc(d.pushLogError||'No data.')+'</div>','wide')+'</div>';
+var reg=rg?'<div class="rows">'+[['Devices registered',rg.tokens.total],['iOS',rg.tokens.ios],['Android',rg.tokens.android],['Unknown platform',rg.tokens.unknown],['Email subscribers',rg.emails],['Pending delivery receipts',rg.pending_receipts],['Last draw sent','#'+(rg.last_draw_number==null?'–':rg.last_draw_number)]].map(function(r){return '<div class="row"><span>'+r[0]+'</span><b>'+(r[1]==null?'–':(typeof r[1]==='number'?fmt(r[1]):esc(r[1])))+'</b></div>'}).join('')+'</div>':'<div class="msg">'+esc(d.registryError||'No data.')+'</div>';
+out+='<div class="grid">'+card('Push registry','Counts only, never a token or an address · right now',reg)+'</div>';
+el.innerHTML=out}
 function cdMount(){$('#meta').textContent='Cloudflare D1 · live';$('#app').innerHTML='<div id="cd"><div class="msg">Loading…</div></div>';
 cmApi('GET','stats=1').then(cdRender).catch(function(e){var el=document.getElementById('cd');if(el)el.innerHTML='<div class="msg">Could not load Community stats: '+esc(e.message)+'</div>'})}
 function cdRender(d){var el=document.getElementById('cd');if(!el)return;

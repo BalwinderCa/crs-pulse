@@ -1,3 +1,4 @@
+import { listPushLog, logPush } from './pushLog.ts';
 import { handleCommunity, handleCommunityAdmin } from './community.ts';
 import {
   listTokens,
@@ -507,6 +508,13 @@ export async function checkAndNotify(kv: KVNamespace, env?: Env): Promise<{
   // Delivery counts live nowhere else — receipts are pruned and tallies discarded,
   // so without this line "how many users got draw #N?" is unanswerable after the
   // fact. Queryable in the Cloudflare dashboard (observability is on).
+  await logPush(env?.COMMUNITY_DB, {
+    kind: 'new_draw',
+    label: `Draw #${latest.draw_number}`,
+    targeted: tokens.length,
+    accepted: receipts.length,
+    rejected: unregistered.length,
+  });
   console.log(
     `draw_push draw=${latest.draw_number} sent=${tokens.length} ` +
       `unregistered=${unregistered.length} receipts=${receipts.length}`,
@@ -568,6 +576,13 @@ export async function checkProcessingTimes(
   if (unregistered.length > 0) await revokeTokens(kv, unregistered);
   if (receipts.length > 0) await storeReceipts(kv, receipts);
 
+  await logPush(env.COMMUNITY_DB, {
+    kind: 'processing_times',
+    label: 'Processing times',
+    targeted: tokens.length,
+    accepted: receipts.length,
+    rejected: unregistered.length,
+  });
   console.log(
     `processing_times_push sent=${tokens.length} ` +
       `unregistered=${unregistered.length} receipts=${receipts.length}`,
@@ -626,6 +641,7 @@ export async function flushAorDigests(
   kv: KVNamespace,
   now = Date.now(),
   send: (tokens: string[], title: string, body: string, data: Record<string, string>) => Promise<SendResult> = sendExpoPush,
+  db?: D1Database,
 ): Promise<{ month: string; shares: number; sent: number }[]> {
   const byMonth = new Map<string, { keys: string[]; last: number; exclude: Set<string> }>();
   let cursor: string | undefined;
@@ -655,6 +671,13 @@ export async function flushAorDigests(
       const { unregistered, receipts } = await send(tokens, title, body, { type: 'community', aor_month: month });
       if (unregistered.length > 0) await revokeTokens(kv, unregistered);
       if (receipts.length > 0) await storeReceipts(kv, receipts);
+      await logPush(db, {
+        kind: 'community',
+        label: `AOR ${month}`,
+        targeted: tokens.length,
+        accepted: receipts.length,
+        rejected: unregistered.length,
+      });
     }
     console.log(`aor_push month=${month} shares=${g.keys.length} sent=${tokens.length}`);
     done.push({ month, shares: g.keys.length, sent: tokens.length });
@@ -1138,6 +1161,20 @@ export default {
       return json(await collectStats(env.TOKENS_KV));
     }
 
+    // Push send history for the dashboard's Worker page (SYNC_SECRET, counts only).
+    if (url.pathname === '/admin/push-log' && request.method === 'GET') {
+      if (!env.SYNC_SECRET) return json({ message: 'SYNC_SECRET not configured' }, 503);
+      if (!isAuthorized(request, env.SYNC_SECRET)) return json({ message: 'Unauthorized' }, 401);
+      if (!env.COMMUNITY_DB) return json({ message: 'Database not configured' }, 503);
+      const since = Number(url.searchParams.get('since')) || Date.now() - 400 * 86_400_000;
+      try {
+        return json({ rows: await listPushLog(env.COMMUNITY_DB, since) });
+      } catch (e) {
+        // The migration hasn't been applied yet: nothing has been logged.
+        return json({ rows: [], note: String(e) });
+      }
+    }
+
     if (url.pathname === '/sync' && request.method === 'POST') {
       if (!env.SYNC_SECRET) {
         return json({ message: 'SYNC_SECRET not configured' }, 503);
@@ -1180,7 +1217,7 @@ export default {
     await processReceipts(env.TOKENS_KV);
     await checkAndNotify(env.TOKENS_KV, env);
     await checkProcessingTimes(env.TOKENS_KV, env);
-    await flushAorDigests(env.TOKENS_KV).catch((e) => console.log(`aor_digest_error ${String(e)}`));
+    await flushAorDigests(env.TOKENS_KV, Date.now(), undefined, env.COMMUNITY_DB).catch((e) => console.log(`aor_digest_error ${String(e)}`));
     await checkMirrorFreshness(env.TOKENS_KV, env);
     await checkMirrorRuns(env.TOKENS_KV, env);
   },
