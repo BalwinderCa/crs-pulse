@@ -241,6 +241,7 @@ td.gr{color:var(--good);font-weight:600}
 .hbtn{height:34px;min-width:34px;border:0;border-radius:12px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;color:var(--ink);position:relative;font-size:12.5px}
 .hbtn .ico{width:17px;height:17px}.hbtn:hover{background:var(--raise)}.hbtn.txt{padding:0 14px}
 .hdot{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:99px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:600;display:grid;place-items:center;padding:0 4px;border:2px solid var(--canvas);box-sizing:content-box;line-height:1}
+.hdot[hidden]{display:none}
 .bellp{position:absolute;right:0;top:calc(100% + 10px);width:340px;max-height:440px;overflow:auto;background:var(--surface);border-radius:18px;box-shadow:0 14px 44px rgba(0,0,0,.16);padding:8px;z-index:30}
 .bellp[hidden]{display:none}
 .bellp .bh{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 6px}.bellp .bh b{font-weight:600;font-size:14px}.bellp .bh span{font-size:12px;color:var(--ink3)}
@@ -265,9 +266,21 @@ td.gr{color:var(--good);font-weight:600}
 .top .seg+.seg{margin-left:6px}
 .top .hdot{border-color:var(--surface)}
 .panel{flex:1}
-.main{padding:4px 4px 40px}
+.main{padding:8px 20px 40px}
 .ovr{align-items:center;margin-bottom:14px;min-height:34px}.ovr .sub{flex:1}
 @media (max-width:760px){.right{gap:0}.top,.top.top{top:0;border-radius:0;padding:10px 14px;position:sticky}.main{padding:12px 16px 40px}.ovr .sub{flex-basis:100%}}
+
+/* Navbar without its own background: controls sit on the canvas as white chips */
+.top,.top.top{position:static;background:none;border-radius:0;padding:14px 20px 4px;min-height:0;gap:10px}
+.top h1,.top.top h1{font-size:26px;font-weight:500;letter-spacing:-.025em}
+.top .seg{background:var(--surface);border-radius:14px;padding:3px;gap:2px;margin-left:0}
+.top .seg+.seg{margin-left:0}
+.top .seg button{height:32px;border-radius:11px}
+.top .seg.icons button{width:32px}
+.top .hbtn{background:var(--surface);height:38px;min-width:38px;border-radius:14px}
+.top .hbtn:hover{background:var(--raise)}
+.top .hdot{border-color:var(--canvas)}
+@media (max-width:760px){.top,.top.top{padding:14px 16px 2px;position:static}.top h1,.top.top h1{font-size:22px}}
 
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
@@ -303,7 +316,7 @@ td.gr{color:var(--good);font-weight:600}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.btn.danger:hover{filter:brightness(1.06);background:var(--bad)}
 .cf{width:min(420px,calc(100vw - 32px))}.cf-top{display:flex;gap:14px;align-items:flex-start}
 .cf-icon{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
-.cf-icon svg{width:20px!important;height:20px}.cf h2{margin:2px 0 6px;font-size:16px}.cf p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.5}
+.cf-icon.so{background:var(--raise);color:var(--ink)}.cf-icon svg{width:20px!important;height:20px}.cf h2{margin:2px 0 6px;font-size:16px}.cf p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.5}
 .cf-who{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--raise)}.cf-who b{font-size:13.5px}.cf-who small{display:block;color:var(--ink3);font-size:12px}
 .cf .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--ink);white-space:nowrap}
@@ -446,6 +459,9 @@ const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<
 <div class="hwrap"><button type="button" class="hbtn" id="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">${icon('bell')}<span class="hdot" id="bell-n" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div>
 <button type="button" class="hbtn txt" id="out">${icon('logout')}<span>Sign out</span></button></header>
 <div class="panel"><div class="main"><div class="ovr"><h2>Overview</h2><span class="sub" id="meta">Loading…</span><label class="selpill" id="perwrap" hidden>${icon('calendar')}<select id="persel" aria-label="Period"></select></label></div><main id="app"><div class="msg">Loading…</div></main></div></div></div></div>
+<dialog id="so-cf" class="cf" aria-labelledby="so-t" aria-describedby="so-b"><div class="cf-top"><span class="cf-icon so">${icon('logout')}</span>
+<div><h2 id="so-t">Sign out?</h2><p id="so-b">You will need to sign in again to see the dashboard.</p></div></div>
+<div class="foot"><button type="button" class="btn" data-so="no">Stay signed in</button><button type="button" class="btn pri" data-so="yes">Sign out</button></div></dialog>
 <div id="tip" role="tooltip"></div>`;
 
 // Icons the client script needs, handed over as data so DASH_JS stays free of markup quirks.
@@ -463,7 +479,11 @@ document.addEventListener('mousemove',ev=>{const t=ev.target.closest('[data-tip]
 tip.textContent=t.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth;
 tip.style.left=Math.min(innerWidth-w-8,ev.clientX+12)+'px';tip.style.top=(ev.clientY-36)+'px';});
 const out=forget=>fetch('/api/ops-logout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({forget})}).then(()=>location.reload());
-$('#out').onclick=()=>out(false);
+const so=document.getElementById('so-cf');
+$('#out').onclick=()=>{so.showModal();so.querySelector('[data-so="no"]').focus()};
+so.addEventListener('click',ev=>{const b=ev.target.closest('[data-so]');if(b&&b.dataset.so==='no')so.close();
+else if(b){b.disabled=true;b.textContent='Signing out…';out(false)}
+else if(ev.target===so){const r=so.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)so.close()}});
 
 // Theme: follows the system until a choice is made; the choice is remembered per browser.
 const mq=matchMedia('(prefers-color-scheme: dark)');
