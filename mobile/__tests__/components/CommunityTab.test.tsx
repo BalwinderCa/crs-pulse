@@ -5,7 +5,7 @@ import { CommunityWaitlist as CommunityTab } from '../../src/features/timeline/c
 import { track } from '@/services/analyticsService';
 import { STORAGE_KEYS } from '@/constants';
 
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 
 describe('CommunityTab', () => {
   beforeEach(async () => {

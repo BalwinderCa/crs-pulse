@@ -10,7 +10,7 @@ jest.mock('@/services/pushService', () => ({
   registerForPushNotifications: jest.fn(),
   unregisterPushNotifications: jest.fn(),
 }));
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 // As on a build that can sell Pro.
 jest.mock('@/store/proStore', () => {
   const real = jest.requireActual('@/store/proStore');

@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react-native';
 import { useCalculatorUsed } from '@/hooks/useCalculatorUsed';
 import { track } from '@/services/analyticsService';
 
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 
 describe('useCalculatorUsed', () => {
   it('counts one change per visit, and nothing for just opening', () => {

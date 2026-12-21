@@ -13,6 +13,7 @@ import {
   createAnalytics,
   track,
   trackScreen,
+  setProFlag,
   ANALYTICS_AUTOCAPTURE,
 } from '../../src/services/analyticsService';
 
@@ -22,6 +23,10 @@ describe('analyticsService', () => {
   it('is off in the test build (no key, dev) and trackScreen is a no-op', () => {
     expect(analytics).toBeNull();
     expect(() => trackScreen('Home')).not.toThrow();
+  });
+
+  it('setProFlag is a no-op while analytics is off', () => {
+    expect(() => { setProFlag(true); setProFlag(false); }).not.toThrow();
   });
 
   it('creates no client without an API key or in dev builds', () => {

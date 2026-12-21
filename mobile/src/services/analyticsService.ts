@@ -11,6 +11,8 @@ import type { PushRegisterFailure } from '@/services/pushService';
  * install gets a random PostHog ID, so DAU, retention and funnels work without
  * any account.
  *
+ * Every event also carries `pro_active`, a yes/no flag for an active Pro subscription (see setProFlag).
+ *
  * What is never sent: calculator inputs, CRS scores, timeline or checklist
  * contents. There is no `identify()`, no person properties and no session
  * replay. Touch autocapture would by default record the tapped element's text
@@ -122,6 +124,19 @@ export function track<E extends AnalyticsEvent>(
   try {
     analytics.capture(event, properties);
   } catch {}
+}
+
+let lastPro: boolean | null = null;
+
+/**
+ * Marks every later event with `pro_active`: whether this install has an active Pro subscription.
+ * It is a plain yes/no, so the dashboard can tell paid installs from free ones. It carries no
+ * RevenueCat ID, price or plan, and nothing links the install to a person or a push token.
+ */
+export function setProFlag(active: boolean): void {
+  if (!analytics || active === lastPro) return;
+  lastPro = active;
+  void Promise.resolve(analytics.register({ pro_active: active })).catch(() => {});
 }
 
 let lastScreen: string | null = null;

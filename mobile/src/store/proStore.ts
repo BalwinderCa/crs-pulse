@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
-import { track } from '@/services/analyticsService';
+import { setProFlag, track } from '@/services/analyticsService';
 
 /** RevenueCat entitlement that unlocks Pro (set up in the RevenueCat dashboard). */
 export const PRO_ENTITLEMENT = 'pro';
@@ -110,6 +110,9 @@ export const useProStore = create<ProStore>(() => ({
   // Resolves once the cached state is read; RevenueCat is asked in the background.
   load: () => (loading ??= loadOnce()),
 }));
+
+// Every event carries whether this install is subscribed (see setProFlag).
+useProStore.subscribe((st) => setProFlag(st.active));
 
 let loading: Promise<void> | null = null;
 async function loadOnce(): Promise<void> {

@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { setupPushListeners } from '@/services/pushService';
 import { track } from '@/services/analyticsService';
 
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 
 type Listener = (payload: unknown) => void;
 let received: Listener | undefined;

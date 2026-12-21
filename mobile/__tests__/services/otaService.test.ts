@@ -10,7 +10,7 @@ jest.mock('expo-updates', () => ({
   reloadAsync: jest.fn(),
 }));
 
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 const tracked = () => (track as jest.Mock).mock.calls.map((c) => c[1].outcome);
 
 const check = Updates.checkForUpdateAsync as jest.Mock;

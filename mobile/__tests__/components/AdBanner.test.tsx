@@ -11,7 +11,7 @@ jest.mock('@/constants', () => ({
   ADMOB_NATIVE_AD_UNIT: { ios: 'native-ios', android: 'native-android' },
 }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockUseIsFocused() }));
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 jest.mock(
   'react-native-google-mobile-ads',
   () => {

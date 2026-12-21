@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { isAuthed, privateHeaders } from './_ops-auth.mjs';
 import { hogql } from './ops-stats.mjs';
 import WORLD from './_worldmap.mjs';
+import { admobStats, configured as admobConfigured } from './_admob.mjs';
 
 const APP = `properties.$lib = 'posthog-react-native'
   AND coalesce(properties.$geoip_city_name, '') != 'Cupertino'
@@ -34,7 +35,8 @@ async function list(key) {
       count() events,
       count(DISTINCT toDate(timestamp)) days,
       count(DISTINCT $session_id) sessions,
-      countIf(event = 'ad_shown') ads
+      countIf(event = 'ad_shown') ads,
+      countIf((event = 'purchase_result' AND properties.outcome = 'success') OR (event = 'restore_result' AND properties.outcome = 'restored') OR toString(properties.pro_active) = 'true') paid
     FROM events WHERE ${APP} AND timestamp > now() - INTERVAL 180 DAY
     GROUP BY person_id ORDER BY last_seen DESC LIMIT 1000`);
   return {
@@ -45,21 +47,84 @@ async function list(key) {
       installed: r.installed && !String(r.installed).startsWith('1970') ? r.installed : null,
       firstSeen: r.first_seen, lastSeen: r.last_seen,
       os: r.os || '', version: r.version || '', country: r.country || '',
-      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads,
+      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0,
     })),
   };
 }
 
+// What one loaded ad has earned on average, per format, from AdMob's last 7 days (earnings / matched
+// requests; PostHog's ad_shown fires when an ad loads). An estimate: AdMob reports no per-user figures.
+let rateCache = { at: 0, v: null };
+async function adRates() {
+  if (Date.now() - rateCache.at < 10 * 60 * 1000) return rateCache.v;
+  let v = null;
+  try {
+    if (admobConfigured()) {
+      const a = await admobStats();
+      const per = {};
+      for (const f of a.formats ?? []) if (f.matched > 0) per[f.key] = f.earnings / f.matched;
+      const all = a.last30?.matched ? a.last30.earnings / a.last30.matched : 0;
+      v = { per, all, currency: a.currency ?? 'USD' };
+    }
+  } catch (e) { console.error(e); }
+  rateCache = { at: Date.now(), v };
+  return v;
+}
+
+const clean = (v) => (v == null || v === 'null' || v === '\\N' ? '' : String(v));
+
 async function detail(key, id) {
-  const rows = await hogql(key, `SELECT timestamp, event, toString($session_id) session,
-      toString(properties.$screen_name) screen, toString(properties.placement) placement,
-      toString(properties.type) type, toString(properties.outcome) outcome,
-      toString(properties.trigger) trigger, toString(properties.source) source
-    FROM events WHERE ${APP} AND toString(person_id) = '${id}'
-    ORDER BY timestamp DESC LIMIT 300`);
+  const W = `${APP} AND toString(person_id) = '${id}'`;
+  const [about, versions, events, screens, daily, sessions, timeline, adRows, buyRows, rates] = await Promise.all([
+    hogql(key, `SELECT min(timestamp) first_seen, max(timestamp) last_seen,
+        argMax(toString(properties.$os), timestamp) os, argMax(toString(properties.$os_version), timestamp) os_version,
+        argMax(toString(properties.$device_name), timestamp) device, argMax(toString(properties.$app_version), timestamp) version,
+        argMax(toString(properties.$app_build), timestamp) build, argMax(toString(properties.$locale), timestamp) locale,
+        argMax(toString(properties.$geoip_country_code), timestamp) country,
+        count() events, count(DISTINCT $session_id) sessions, count(DISTINCT toDate(timestamp)) days, countIf(event = 'ad_shown') ads,
+        minIf(timestamp, event = 'Application Installed') installed
+      FROM events WHERE ${W}`),
+    hogql(key, `SELECT toString(properties.$app_version) v, min(timestamp) first_at, max(timestamp) last_at, count() n
+      FROM events WHERE ${W} GROUP BY v ORDER BY first_at`),
+    hogql(key, `SELECT event, count() n FROM events WHERE ${W} GROUP BY event ORDER BY n DESC LIMIT 25`),
+    hogql(key, `SELECT toString(properties.$screen_name) screen, count() n FROM events WHERE ${W} AND event = '$screen' GROUP BY screen ORDER BY n DESC LIMIT 12`),
+    hogql(key, `SELECT toString(toDate(timestamp)) d, count() n FROM events WHERE ${W} GROUP BY d ORDER BY d DESC LIMIT 60`),
+    hogql(key, `SELECT toString($session_id) session, min(timestamp) started, max(timestamp) ended, count() n
+      FROM events WHERE ${W} GROUP BY session ORDER BY started DESC LIMIT 15`),
+    hogql(key, `SELECT timestamp, event, toString($session_id) session,
+        toString(properties.$screen_name) screen, toString(properties.placement) placement,
+        toString(properties.type) type, toString(properties.outcome) outcome,
+        toString(properties.trigger) trigger, toString(properties.source) source
+      FROM events WHERE ${W} ORDER BY timestamp DESC LIMIT 300`),
+    hogql(key, `SELECT toString(properties.format) format, count() n FROM events WHERE ${W} AND event = 'ad_shown' GROUP BY format ORDER BY n DESC`),
+    hogql(key, `SELECT event, toString(properties.outcome) outcome, toString(properties.plan) plan, count() n FROM events
+      WHERE ${W} AND event IN ('paywall_viewed', 'purchase_started', 'purchase_result', 'restore_result') GROUP BY event, outcome, plan`),
+    adRates(),
+  ]);
+  const a = about[0] ?? {};
+  const installed = clean(a.installed) && !String(a.installed).startsWith('1970') ? a.installed : null;
   return {
     id, name: anonName(id),
-    events: rows.map((r) => ({
+    about: {
+      firstSeen: a.first_seen, lastSeen: a.last_seen, installed,
+      os: clean(a.os), osVersion: clean(a.os_version), device: clean(a.device), version: clean(a.version),
+      build: clean(a.build), locale: clean(a.locale), country: clean(a.country),
+      events: a.events ?? 0, sessions: a.sessions ?? 0, days: a.days ?? 0, ads: a.ads ?? 0,
+    },
+    ads: {
+      currency: rates?.currency ?? null,
+      formats: adRows.map((r) => {
+        const f = clean(r.format) || 'unknown', per = rates ? (rates.per[f] ?? rates.all) : null;
+        return { format: f, loaded: r.n, estimate: per == null ? null : per * r.n };
+      }),
+    },
+    purchases: buyRows.map((r) => ({ event: r.event, outcome: clean(r.outcome), plan: clean(r.plan), n: r.n })),
+    versions: versions.map((r) => ({ version: clean(r.v), first: r.first_at, last: r.last_at, events: r.n })),
+    eventCounts: events.map((r) => ({ key: r.event, n: r.n })),
+    screens: screens.map((r) => ({ key: clean(r.screen) || 'Unknown', n: r.n })),
+    daily: daily.map((r) => ({ d: r.d, n: r.n })),
+    sessions: sessions.map((r) => ({ id: r.session, started: r.started, ended: r.ended, events: r.n })),
+    events: timeline.map((r) => ({
       at: r.timestamp, event: r.event, session: r.session || '',
       detail: [r.screen, r.placement, r.type, r.outcome, r.trigger, r.source].filter(Boolean).join(' · '),
     })),

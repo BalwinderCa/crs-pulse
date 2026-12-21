@@ -4,7 +4,7 @@ import * as Updates from 'expo-updates';
 import UpdatesCard from '@/features/profile/components/UpdatesCard';
 import { track } from '@/services/analyticsService';
 
-jest.mock('@/services/analyticsService', () => ({ track: jest.fn() }));
+jest.mock('@/services/analyticsService', () => ({ track: jest.fn(), setProFlag: jest.fn() }));
 
 const mock = Updates as unknown as {
   isEnabled: boolean;
