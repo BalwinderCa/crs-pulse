@@ -314,6 +314,8 @@ th.sortable[aria-sort=ascending]::after{content:' ↑'}th.sortable[aria-sort=des
 .us-bar input{flex:1 1 220px;min-width:160px}
 .us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(190px,2fr) 80px 90px 60px 70px minmax(100px,.9fr) minmax(110px,1fr) minmax(100px,1fr)}
 .us-no{color:var(--ink3)}
+.kpi.us-plan.is-paid{background:var(--s1);color:#06240f}.kpi.us-plan.is-paid .l,.kpi.us-plan.is-paid .d{color:#06240f;opacity:.8}.kpi.us-plan.is-paid .v{font-size:34px}
+.kpi.us-plan.is-free .v{font-size:34px;color:var(--ink3)}
 .us-th{display:inline-flex;align-items:center;gap:6px}.us-th i{width:10px;height:10px;border-radius:50%;border:1px solid var(--ink3);display:inline-block}
 .us-th i.th-dark{background:var(--ink)}.us-th i.th-light{background:var(--surface)}.us-th i.th-system{background:linear-gradient(90deg,var(--ink) 50%,var(--surface) 50%)}
 .pill.paid{background:color-mix(in srgb,var(--s1) 22%,transparent);color:var(--s1)}.pill.free{background:var(--raise);color:var(--ink3);font-weight:500}
@@ -1375,7 +1377,10 @@ function usRow(k,v){return '<div class="us-kv"><span>'+k+'</span><b>'+(v===''||v
 function usOpen(id){var el=document.getElementById('us');if(!el)return;el.innerHTML='<div class="msg">Loading…</div>';
 usGet('?id='+encodeURIComponent(id)).then(function(d){var a=d.about,plat=/android/i.test(a.os)?'Android':a.os;
 var out='<button class="us-back" id="us-back">← All users</button>';
-out+='<div class="kpis">'+kpi('person','Install',esc(d.name),'<span class="d">'+esc((plat||'')+' · '+(a.version||'?')+' · '+(a.country||'?'))+'</span>')+
+var isPaid=d.pro.now===true||d.pro.ever||d.purchases.some(function(b){return b.event==='purchase_result'&&b.outcome==='success'||b.event==='restore_result'&&b.outcome==='restored'});
+var planSub=d.pro.now===true?'Pro subscription active':d.pro.ever?'Pro was active':isPaid?'Purchase recorded':'No Pro subscription';
+var planCard='<div class="kpi us-plan '+(isPaid?'is-paid':'is-free')+'"><div class="l">Plan</div><div class="v">'+(isPaid?'Paid':'Free')+'</div><div class="d">'+planSub+'</div></div>';
+out+='<div class="kpis">'+planCard+kpi('person','Install',esc(d.name),'<span class="d">'+esc((plat||'')+' · '+(a.version||'?')+' · '+(a.country||'?'))+'</span>')+
 kpi('target',a.installed?'Installed':'First seen',usDay(a.installed||a.firstSeen),'<span class="d">last seen '+usAgo(a.lastSeen)+'</span>')+
 kpi('users','Active days',fmt(a.days),'<span class="d">'+fmt(a.sessions)+(a.sessions===1?' session':' sessions')+'</span>')+
 kpi('chat','Events',fmt(a.events),'<span class="d">'+fmt(a.ads)+' ads loaded</span>')+'</div>';
