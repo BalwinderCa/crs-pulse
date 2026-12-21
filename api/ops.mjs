@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .panel{margin:12px 12px 12px 0;background:var(--surface);border-radius:28px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line)}
 .top h1{font-size:18px;margin:0;letter-spacing:-.01em;flex:1}
-.main{padding:20px 24px 40px;max-width:1240px;width:100%;min-width:0}
+.main{padding:20px 24px 40px;width:100%;min-width:0}
 .ovr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .ovr h2{font-size:16px;margin:0}
 
@@ -272,7 +272,9 @@ const ICONS = {
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
-  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  logout: '<path d="M12 3v8"/><path d="M7.2 6.3a8 8 0 1 0 9.6 0"/>',
+  dash: '<rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/>',
+  forget: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 9.5l4 4M14 9.5l-4 4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -312,14 +314,14 @@ const LOGIN_CODE = `<main class="login"><div class="card">${LOGIN_HEAD('This dev
 <div class="err" id="e" role="alert"></div><button type="submit">Sign in</button></form></div></main>`;
 
 const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span>Pulse HQ<small>CRS Pulse</small></span></div>
-<nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('activity')}Summary<small>All</small></a>
-<a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage<small>PostHog</small></a>
-<a class="navi" href="#admob" data-view="admob">${icon('dollar')}Revenue<small>AdMob</small></a>
-<a class="navi" href="#subs" data-view="subs">${icon('users')}Subscriptions<small>RevenueCat</small></a>
+<nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('dash')}Dashboard</a>
+<a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage</a>
+<a class="navi" href="#admob" data-view="admob">${icon('dollar')}Revenue</a>
+<a class="navi" href="#subs" data-view="subs">${icon('users')}Subscriptions</a>
 <details class="navgroup" open><summary class="navi">${icon('chat')}Community<span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">▾</span></summary>
 <a class="navi sub" href="#community" data-view="cdash">Dashboard</a>
-<a class="navi sub" href="#community-timelines" data-view="community">Timelines<small>D1</small></a></details></nav>
-<div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('key')}<span>Forget this device</span></button>
+<a class="navi sub" href="#community-timelines" data-view="community">Timelines</a></details></nav>
+<div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('forget')}<span>Forget this device</span></button>
 <button class="navi" id="out">${icon('logout')}<span>Sign out</span></button></div></aside>
 <div class="panel"><div class="top"><h1 id="title">App usage</h1>
 <div class="seg" id="cur" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="false">🇺🇸 USD</button><button data-cur="CAD" aria-pressed="false">🇨🇦 CAD</button></div>
@@ -487,7 +489,7 @@ card('By app','Last 7 days'+(a.other7.earnings?' · other apps on the account ea
 '<div class="grid">'+card('By ad format','Last 7 days',tbl(a.formats,'Format',label),'wide')+'</div>'+
 '<div class="grid">'+daily+'</div>';}
 
-var RC={cur:localStorage.getItem('cur')==='CAD'?'CAD':'USD',data:null,err:''};
+var RC={cur:localStorage.getItem('curPick')==='USD'?'USD':'CAD',data:null,err:''};
 function subsSection(rc,err){
 if(rc){RC.data=rc;RC.err=err}
 rc=RC.data;err=RC.err;
@@ -556,7 +558,7 @@ const units=a&&a.adUnits&&a.adUnits.length?'<section class="card sf wide"><div c
 a.adUnits.slice(0,5).map(u=>'<tr><td>'+esc(u.key)+'</td><td class="num">'+fmt(u.impressions)+'</td><td class="num">'+m(u.ecpm)+'</td><td class="num gr">'+m(u.earnings)+'</td></tr>').join('')+'</tbody></table></section>':'';
 const link=(h,t)=>'<a class="btn" href="'+h+'" style="text-decoration:none;display:inline-block">'+t+'</a>';
 const cm=OVCM?OVCM.total:0;
-views.summary={title:'Summary',meta:'All dashboards · '+(RC.cur==='USD'?'US dollars':'Canadian dollars')+' · updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}),html:
+views.summary={title:'Dashboard',meta:'All dashboards · '+(RC.cur==='USD'?'US dollars':'Canadian dollars')+' · updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}),html:
 '<div class="seg" role="group" aria-label="Period" style="margin:0 0 14px;flex-wrap:wrap">'+PERS.map(x=>'<button data-per="'+x[0]+'" aria-pressed="'+(PER===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
 '<div class="hero2"><section class="card sf"><div class="card-h"><h2>Total earned · '+plow+'</h2></div><div class="bigrow"><div><div class="big">'+m(tot)+'</div><div style="margin-top:8px">'+pill+'</div></div></div>'+
 '<div class="sub" style="margin-top:14px">Ads, this month against last month (dashed)</div>'+cmp+'</section>'+
@@ -571,8 +573,8 @@ segs('People','App usage, last 7 days',[{ic:'users',v:fmt(sm.users_7),lab:'Activ
 '<div class="sub" style="margin:6px 0 12px">Estimates. AdMob and RevenueCat count different things (and AdMob days are Pacific time, RevenueCat UTC); the total is a guide, not what lands in the bank.</div>'+
 '<div>'+link('#admob','Revenue details')+' '+link('#subs','Subscription details')+' '+link('#posthog','Usage details')+' '+link('#community','Community')+'</div>'}}
 const na0='<div class="msg">Not available right now.</div>';
-function setCur(c){RC.cur=c;localStorage.setItem('cur',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur)});
+function setCur(c,keep){RC.cur=c;if(keep)localStorage.setItem('curPick',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur,true)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-per]');if(!b||!LAST)return;PER=b.dataset.per;localStorage.setItem('per',PER);buildOverview(admobIn(LAST.admob),LAST);show()});
 var LAST=null;
 
@@ -613,7 +615,7 @@ document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttr
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
 if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · Pulse HQ';if(!document.getElementById('cm'))setTimeout(cmMount);return}
 if(k==='cdash'){$('#title').textContent='Community';document.title='Community · Pulse HQ';if(!document.getElementById('cd'))setTimeout(cdMount);return}
-$('#title').textContent=v?v.title:({summary:'Summary',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
+$('#title').textContent=v?v.title:({summary:'Dashboard',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
 if(!v){$('#meta').textContent='';$('#app').innerHTML='<div class="msg">'+esc(statsErr||'Loading…')+'</div>';return}
 if(v){$('#meta').textContent=v.meta;$('#app').innerHTML=v.html;
 // The cached view HTML holds the default range; redraw from the chart's current one.
