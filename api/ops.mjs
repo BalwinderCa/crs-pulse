@@ -207,7 +207,9 @@ td.gr{color:var(--good);font-weight:600}
 .cm-tools #cm-q{flex:1 1 220px;min-width:180px}
 .cm-tools .cm-filters{display:contents}
 .cm-tools .cs,.cm-tools .cm-filters .cs{flex:0 0 auto;min-width:0}.cm-tools .cs-btn{width:auto;gap:10px;padding:9px 12px}
-.cm-tools .cm-new{margin-left:auto;order:9}
+.cm-tools #cm-q{order:1}.cm-tools .cm-new{order:2;margin-left:0}
+.cm-tools::before{content:'';order:3;flex-basis:100%;height:0;margin-top:-8px}
+.cm-tools>.cs,.cm-tools .cm-filters .cs,.cm-tools #cm-clearf{order:4}
 .cm-tools .btn,.cm-tools .cs-btn,.cm-tools input{border:0;background:var(--surface);border-radius:12px}
 .cm-tools .cs-btn:hover{background:var(--raise)}.cm-tools input[type=search]{background-color:var(--surface)}
 #cm-list.card{padding:6px 8px 14px}
@@ -226,9 +228,7 @@ td.gr{color:var(--good);font-weight:600}
 .c-state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);flex-wrap:wrap}
 .tl-dot{width:7px;height:7px;border-radius:50%;background:var(--s1)}.tl-dot.off{background:var(--ink3)}
 .tl-rep{border:0;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:600}
-.c-acts{display:flex;gap:2px;justify-content:flex-end;opacity:0;transition:opacity .12s}
-.tl-row:hover .c-acts,.tl-row:focus-within .c-acts{opacity:1}
-@media (hover:none){.c-acts{opacity:1}}
+.c-acts{display:flex;gap:2px;justify-content:flex-end}.c-ah{text-align:right}
 .ib{width:32px;height:32px;border:0;background:none;border-radius:9px;display:grid;place-items:center;color:var(--ink2);padding:0}
 .ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ib:hover{background:var(--surface);color:var(--ink)}.ib.dng:hover{color:var(--bad)}
@@ -249,6 +249,12 @@ td.gr{color:var(--good);font-weight:600}
 .bellp .bi:hover{background:var(--raise)}.bellp .bi>span:nth-child(2){flex:1;min-width:0}
 .bellp .bi b{display:block;font-weight:500;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bellp .bi small{display:block;color:var(--ink3);font-size:12px}
+.bellp .bg{padding:10px 10px 4px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.bellp a.bi{text-decoration:none;color:var(--ink);box-sizing:border-box}
+.bic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--raise);color:var(--ink2)}
+.bic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bic.good{background:color-mix(in srgb,var(--s1) 16%,transparent);color:var(--s1)}.bic.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.bnew{flex:none;width:8px;height:8px;border-radius:50%;background:var(--s1)}
 .bellp .empty{padding:26px 12px;text-align:center;color:var(--ink3);font-size:13px}
 .bellp .bf{border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 4px}
 .bellp .bf a{display:block;text-align:center;padding:8px;border-radius:10px;font-size:13px;color:var(--ink);text-decoration:none;font-weight:500}.bellp .bf a:hover{background:var(--raise)}
@@ -790,7 +796,7 @@ card('Days active','How many days each user opened the app, '+pl,hbars(u.daysAct
 
 function render(d){
 if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(admobIn(LAST.admob),LAST);if(current()==='summary')show()}}).catch(function(){});
-LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildUsage();buildMoney();setCur(RC.cur);}
+LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildUsage();buildMoney();setCur(RC.cur);if(typeof bellUpdate==='function')bellUpdate();}
 const views={};let statsErr='';
 const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
 function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=['summary','posthog','admob','subs'].indexOf(k)<0;
@@ -910,22 +916,50 @@ function cmBadge(){cmApi('GET','stats=1').then(function(d){bellUpdate(d);var b=d
 b.hidden=!n;b.textContent=n>99?'99+':String(n);b.title=n+' reported timeline'+(n===1?'':'s')+' to review';b.setAttribute('aria-label',b.title)}).catch(function(){})}
 // ---- Notifications bell: timelines with open reports (same data as the sidebar badge) ----
 var BELL=null;
-function bellUpdate(d){BELL=d;var n=(d&&d.reported)||0,b=document.getElementById('bell-n');if(b){b.hidden=!n;b.textContent=n>99?'99+':String(n)}
-var bt=document.getElementById('bell');if(bt)bt.setAttribute('aria-label',n?n+' reported timeline'+(n===1?'':'s'):'Notifications');
+function bellStore(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+// Items that come from the numbers already on the dashboard. They count on the bell until the bell is opened.
+function bellInfo(){var out=[],L=typeof LAST!=='undefined'?LAST:null;if(!L)return out;var s=L.summary||{},day=String(L.generatedAt||'').slice(0,10);
+var pc=function(a,b){return b>0?(a-b)/b*100:null};
+var u=pc(s.users_7,s.users_prev);
+if(u!==null&&u<=-10)out.push({key:'users-'+day,tone:'bad',icon:'down',title:'Active users down '+Math.abs(Math.round(u))+'%',sub:fmt(s.users_7)+' this week, '+fmt(s.users_prev)+' the week before',href:'#posthog'});
+else if(u!==null&&u>=10)out.push({key:'users-'+day,tone:'good',icon:'up',title:'Active users up '+Math.round(u)+'%',sub:fmt(s.users_7)+' this week, '+fmt(s.users_prev)+' the week before',href:'#posthog'});
+var i=pc(s.installs_7,s.installs_prev);
+if(i!==null&&i<=-20)out.push({key:'inst-'+day,tone:'bad',icon:'down',title:'New installs down '+Math.abs(Math.round(i))+'%',sub:fmt(s.installs_7)+' this week, '+fmt(s.installs_prev)+' the week before',href:'#posthog'});
+else if(i!==null&&i>=20)out.push({key:'inst-'+day,tone:'good',icon:'up',title:'New installs up '+Math.round(i)+'%',sub:fmt(s.installs_7)+' this week, '+fmt(s.installs_prev)+' the week before',href:'#posthog'});
+var m=L.revenuecat&&L.revenuecat.currencies&&L.revenuecat.currencies.USD&&L.revenuecat.currencies.USD.metrics,n=m&&m.active_subscriptions&&m.active_subscriptions.value;
+if(typeof n==='number'){var base=bellStore('bell-subs');
+if(typeof base!=='number')bellStore('bell-subs',n);
+else if(n>base)out.push({key:'subs',tone:'good',icon:'money',title:(n-base===1?'New paid subscriber':(n-base)+' new paid subscribers'),sub:n+' active subscription'+(n===1?'':'s')+' now',href:'#subs',ack:n});
+else if(n<base)out.push({key:'subs',tone:'bad',icon:'down',title:(base-n===1?'A subscription ended':(base-n)+' subscriptions ended'),sub:n+' active subscription'+(n===1?'':'s')+' now',href:'#subs',ack:n})}
+return out}
+function bellUnseen(list){var seen=bellStore('bell-seen')||{};return list.filter(function(x){return x.key==='subs'||!seen[x.key]})}
+function bellUpdate(d){if(d)BELL=d;d=BELL;var n=((d&&d.reported)||0)+bellUnseen(bellInfo()).length,b=document.getElementById('bell-n');if(b){b.hidden=!n;b.textContent=n>99?'99+':String(n)}
+var bt=document.getElementById('bell');if(bt)bt.setAttribute('aria-label',n?n+' notification'+(n===1?'':'s'):'Notifications');
 var p=document.getElementById('bellp');if(p&&!p.hidden)bellRender()}
-function bellRender(){var p=document.getElementById('bellp');if(!p)return;var d=BELL,list=(d&&d.review)||[];
-var head='<div class="bh"><b>Notifications</b><span>'+(d&&d.reported?d.reported+' to review':'')+'</span></div>';
+var BELL_ICON={down:'<path d="M4 7l6 6 3-3 5 5M18 11v4h-4"/>',up:'<path d="M4 15l6-6 3 3 5-5M14 7h4v4"/>',money:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 14c.6.9 1.6 1.3 2.7 1.3 1.4 0 2.3-.7 2.3-1.7 0-2.4-4.8-1.2-4.8-3.6 0-1 .9-1.7 2.3-1.7 1 0 2 .4 2.6 1.2"/>'};
+function bellRender(){var p=document.getElementById('bellp');if(!p)return;var d=BELL,list=(d&&d.review)||[],info=bellInfo(),seen=bellStore('bell-seen')||{};
+var total=((d&&d.reported)||0)+info.length;
+var head='<div class="bh"><b>Notifications</b><span>'+(total?total+' item'+(total===1?'':'s'):'')+'</span></div>';
 if(!d){p.innerHTML=head+'<div class="empty">Loading…</div>';return}
-if(!list.length){p.innerHTML=head+'<div class="empty">You are all caught up.<br>No reported timelines.</div>';return}
-p.innerHTML=head+list.slice(0,6).map(function(t){return '<button type="button" class="bi" data-bell-open="'+esc(t.id)+'">'+buddySvg(t.avatar,t.alias||'Anonymous',34)+
+if(!list.length&&!info.length){p.innerHTML=head+'<div class="empty">You are all caught up.<br>Nothing needs your attention.</div>';return}
+var h=head;
+if(list.length)h+='<div class="bg">Reported timelines</div>'+list.slice(0,6).map(function(t){return '<button type="button" class="bi" data-bell-open="'+esc(t.id)+'">'+buddySvg(t.avatar,t.alias||'Anonymous',34)+
 '<span><b>'+esc(t.alias||'Anonymous')+'</b><small>'+t.reports+' report'+(t.reports===1?'':'s')+' · '+esc((t.program||'').toUpperCase())+(t.hidden?' · hidden':'')+'</small></span></button>'}).join('')+
-'<div class="bf"><a href="#community-timelines" data-bell-all="1">Open all timelines</a></div>'}
+'<div class="bf"><a href="#community-timelines" data-bell-all="1">Open all timelines</a></div>';
+if(info.length)h+='<div class="bg">Activity</div>'+info.map(function(x){var isNew=x.key==='subs'||!seen[x.key];
+return '<a class="bi" href="'+x.href+'" data-bell-link="1"><span class="bic '+x.tone+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+BELL_ICON[x.icon]+'</svg></span><span><b>'+esc(x.title)+'</b><small>'+esc(x.sub)+'</small></span>'+(isNew?'<i class="bnew" aria-label="New"></i>':'')+'</a>'}).join('');
+p.innerHTML=h}
+// Opening the bell marks the activity items as seen; reports stay until they are dismissed.
+function bellSeen(){var info=bellInfo(),seen=bellStore('bell-seen')||{},keys=Object.keys(seen);if(keys.length>60)seen={};
+info.forEach(function(x){if(x.key==='subs')bellStore('bell-subs',x.ack);else seen[x.key]=1});bellStore('bell-seen',seen)}
 function bellToggle(open){var p=document.getElementById('bellp'),bt=document.getElementById('bell');if(!p||!bt)return;
-var want=typeof open==='boolean'?open:p.hidden;p.hidden=!want;bt.setAttribute('aria-expanded',String(want));if(want){bellRender();cmBadge()}}
+var want=typeof open==='boolean'?open:p.hidden;p.hidden=!want;bt.setAttribute('aria-expanded',String(want));if(want){bellRender();cmBadge()}else bellSeen_();}
+function bellSeen_(){bellSeen();bellUpdate()}
 function bellGo(id){bellToggle(false);var old=document.getElementById('cm');if(old)old.remove();CM.q=id||'';CM.status='all';CM.offset=0;CM.f={program:'',aor:'',stage:'',sort:''};
 if(location.hash==='#community-timelines')cmMount();else location.hash='#community-timelines'}
 document.addEventListener('click',function(ev){var t=ev.target;
 if(t.closest&&t.closest('#bell')){bellToggle();return}
+if(t.closest&&t.closest('[data-bell-link]')){bellToggle(false);return}
 var it=t.closest&&t.closest('[data-bell-open]');if(it){bellGo(it.dataset.bellOpen);return}
 var all=t.closest&&t.closest('[data-bell-all]');if(all){ev.preventDefault();bellGo('');return}
 var p=document.getElementById('bellp');if(p&&!p.hidden&&!(t.closest&&t.closest('#bellp')))bellToggle(false)});
@@ -1030,7 +1064,7 @@ return '<div class="tl-row'+(t.hidden?' is-hidden':'')+'" data-id="'+t.id+'">'+
 '<button class="ib" data-act="'+(t.hidden?'unhide':'hide')+'" title="'+(t.hidden?'Show in the app':'Hide from the app')+'" aria-label="'+(t.hidden?'Unhide':'Hide')+'">'+(t.hidden?CM_I.show:CM_I.hide)+'</button>'+
 '<button class="ib dng" data-act="del" title="Delete" aria-label="Delete">'+CM_I.del+'</button></div></div>'}).join('');
 var end=Math.min(d.offset+d.items.length,d.total);
-el.innerHTML='<div class="tl-head"><span>Person</span><span>Program</span><span>Progress</span><span>Updated</span><span>Status</span><span></span></div><div class="tl-list">'+rows+'</div>'+
+el.innerHTML='<div class="tl-head"><span>Person</span><span>Program</span><span>Progress</span><span>Updated</span><span>Status</span><span class="c-ah">Actions</span></div><div class="tl-list">'+rows+'</div>'+
 cmPager(d,end);csEnhance(el)}
 var CM_I={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
 hide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>',
