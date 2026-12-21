@@ -202,6 +202,40 @@ td.gr{color:var(--good);font-weight:600}
 .collapsed .navgroup summary{justify-content:center}}
 @media (max-width:760px){.sidetoggle{display:none}}
 
+/* Community timelines: one toolbar row and a clean list (no table) */
+.cm-tools{align-items:center;margin-bottom:14px}
+.cm-tools #cm-q{flex:1 1 220px;min-width:180px}
+.cm-tools .cm-filters{display:contents}
+.cm-tools .cs,.cm-tools .cm-filters .cs{flex:0 0 auto;min-width:0}.cm-tools .cs-btn{width:auto;gap:10px;padding:9px 12px}
+.cm-tools .cm-new{margin-left:auto;order:9}
+.cm-tools .btn,.cm-tools .cs-btn,.cm-tools input{border:0;background:var(--surface);border-radius:12px}
+.cm-tools .cs-btn:hover{background:var(--raise)}.cm-tools input[type=search]{background-color:var(--surface)}
+#cm-list.card{padding:6px 8px 14px}
+.tl-head,.tl-row{display:grid;grid-template-columns:minmax(180px,2fr) minmax(110px,1fr) minmax(190px,1.7fr) minmax(90px,.8fr) minmax(110px,1fr) 108px;gap:16px;align-items:center}
+.tl-head{padding:12px 14px 8px;font-size:11.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+.tl-row{padding:11px 14px;border-radius:14px;cursor:pointer;transition:background .12s}
+.tl-row:hover{background:var(--raise)}
+.tl-row.is-hidden .c-who,.tl-row.is-hidden .c-prog,.tl-row.is-hidden .c-stage{opacity:.55}
+.tl-row small,.tl-head+.tl-list small{display:block;color:var(--ink3);font-size:12px;margin-top:1px}
+.c-who{display:flex;align-items:center;gap:12px;min-width:0}.c-who>div{min-width:0}.c-who b{font-weight:500;font-size:14px;display:flex;align-items:center;gap:6px}
+.c-who small{font-family:var(--mono);font-size:11px}
+.tl-prog{font-weight:600;font-size:12.5px;letter-spacing:.02em}
+.tl-st{display:flex;align-items:center;gap:12px}.tl-st b{font-weight:500;min-width:62px}
+.tl-bar{display:flex;gap:3px;flex:1;max-width:120px}.tl-bar i{flex:1;height:5px;border-radius:99px;background:var(--track)}.tl-bar i.on{background:var(--s1)}
+.c-upd{color:var(--ink2);font-size:13px}
+.c-state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);flex-wrap:wrap}
+.tl-dot{width:7px;height:7px;border-radius:50%;background:var(--s1)}.tl-dot.off{background:var(--ink3)}
+.tl-rep{border:0;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:600}
+.c-acts{display:flex;gap:2px;justify-content:flex-end;opacity:0;transition:opacity .12s}
+.tl-row:hover .c-acts,.tl-row:focus-within .c-acts{opacity:1}
+@media (hover:none){.c-acts{opacity:1}}
+.ib{width:32px;height:32px;border:0;background:none;border-radius:9px;display:grid;place-items:center;color:var(--ink2);padding:0}
+.ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{background:var(--surface);color:var(--ink)}.ib.dng:hover{color:var(--bad)}
+.rep-row{margin:2px 14px 8px;padding:10px 14px;border-radius:12px;background:var(--raise);font-size:13px}
+@media (max-width:980px){.tl-head{display:none}.tl-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+.c-prog,.c-upd{display:none}.c-stage{grid-column:1}.c-state{grid-column:1}.c-acts{grid-column:2;grid-row:1/span 3;opacity:1}}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .nbadge[hidden]{display:none}
@@ -244,7 +278,7 @@ td.gr{color:var(--good);font-weight:600}
 .btn.bad{color:var(--bad)}.btn:disabled{opacity:.5;cursor:default}
 .acts{display:flex;gap:6px;justify-content:flex-end}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--raise);color:var(--ink2)}
-.pill.hid{background:var(--bad);color:var(--surface)}.pill.adm{background:var(--ink);color:var(--surface)}.pill.rep{background:var(--s4);color:#111}
+.pill.hid{background:var(--bad);color:var(--surface)}.pill.adm{background:var(--ink);color:var(--surface)}.pill.rep{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
 td small{display:block;color:var(--ink3);font-size:11.5px}
 tr.rep-row td{background:var(--raise)}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink2);font-size:12.5px}
@@ -807,15 +841,15 @@ function cmErr(m){document.getElementById('cm-err').textContent=m||''}
 function cmDate(ms){return new Date(ms).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'})}
 function cmMount(){
 $('#meta').textContent='Shared timelines in Cloudflare D1 · changes show in the app straight away';
-$('#app').innerHTML='<div id="cm"><div class="cm-bar"><input id="cm-q" type="search" placeholder="Search by name or id" aria-label="Search">'+
-'<select id="cm-s" aria-label="Status"><option value="all">All</option><option value="visible">Visible</option><option value="hidden">Hidden</option><option value="reported">Reported</option></select>'+
-'<button class="btn pri" data-act="new">New timeline</button></div>'+
-'<div class="cm-bar cm-filters" id="cm-filters">'+
+$('#app').innerHTML='<div id="cm"><div class="cm-bar cm-tools"><input id="cm-q" type="search" placeholder="Search by name or id" aria-label="Search">'+
+'<select id="cm-s" aria-label="Status"><option value="all">All statuses</option><option value="visible">Visible</option><option value="hidden">Hidden</option><option value="reported">Reported</option></select>'+
+'<div id="cm-filters" class="cm-filters">'+
 '<select data-f="program" aria-label="Program"><option value="">All programs</option>'+CM_PROGRAMS.map(function(p){return '<option value="'+p+'">'+CM_PROGRAM_LABELS[p]+'</option>'}).join('')+'</select>'+
 '<select data-f="aor" aria-label="AOR month"><option value="">Any AOR month</option></select>'+
 '<select data-f="stage" aria-label="Stage"><option value="">Any stage</option>'+CM_STOPS.map(function(v,i){return '<option value="'+v+'">'+CM_STAGES[i]+'</option>'}).join('')+'</select>'+
 '<select data-f="sort" aria-label="Sort">'+CM_SORTS.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</select>'+
-'<button class="btn" data-act="clearf" id="cm-clearf" hidden>Clear filters</button></div>'+
+'<button class="btn" data-act="clearf" id="cm-clearf" hidden>Clear</button></div>'+
+'<button class="btn pri cm-new" data-act="new">New timeline</button></div>'+
 '<div id="cm-err" class="err" role="alert"></div>'+
 '<section class="card" id="cm-list"><div class="msg">Loading…</div></section></div>'+
 '<dialog id="cm-vw" class="cv" aria-labelledby="cv-name"></dialog>'+
@@ -889,20 +923,25 @@ function cmRender(){var d=CM.data,el=document.getElementById('cm-list');if(!el)r
 // A delete can empty the last page: step back to the one before.
 if(!d.items.length&&d.offset>0&&d.total>0){CM.offset=Math.max(0,(Math.ceil(d.total/CM.limit)-1)*CM.limit);return cmLoad()}
 if(!d.items.length){el.innerHTML='<div class="msg">'+(CM.q||CM.status!=='all'||cmFiltered()?'Nothing matches.':'No one has shared a timeline yet.')+'</div>';return}
-var rows=d.items.map(function(t){var last=t.steps[t.steps.length-1];
-return '<tr data-id="'+t.id+'"><td><div class="who">'+buddySvg(t.avatar,t.alias||'Anonymous',32)+'<div><b>'+esc(t.alias||'Anonymous')+'</b><small>'+esc(t.id.slice(0,8))+(t.avatar?' · '+esc(t.avatar):'')+'</small></div></div></td>'+
-'<td>'+esc(t.program.toUpperCase())+'</td><td>'+esc(t.aorMonth||'–')+'</td>'+
-'<td>'+esc(CM_STAGES[t.stage]||'–')+'<small>'+esc(last?last.type:'')+' · day '+t.lastDay+'</small></td>'+
-'<td>'+cmDate(t.updatedAt)+'</td>'+
-'<td class="num">'+(t.reports?'<button class="btn" data-act="reports">'+t.reports+'</button>':'0')+'</td>'+
-'<td>'+cmBy(t)+'</td>'+
-'<td>'+(t.hidden?'<span class="pill hid">Hidden</span>':'<span class="pill">Visible</span>')+'</td>'+
-'<td><div class="acts"><button class="btn" data-act="view">View</button><button class="btn" data-act="edit">Edit</button>'+
-'<button class="btn" data-act="'+(t.hidden?'unhide':'hide')+'">'+(t.hidden?'Unhide':'Hide')+'</button>'+
-'<button class="btn bad" data-act="del">Delete</button></div></td></tr>'}).join('');
+var rows=d.items.map(function(t){var last=t.steps[t.steps.length-1],name=t.alias||'Anonymous',st=typeof t.stage==='number'?t.stage:-1;
+var bar='<div class="tl-bar" aria-hidden="true">'+CM_STAGES.map(function(_,i){return '<i'+(i<=st?' class="on"':'')+'></i>'}).join('')+'</div>';
+return '<div class="tl-row'+(t.hidden?' is-hidden':'')+'" data-id="'+t.id+'">'+
+'<div class="c-who">'+buddySvg(t.avatar,name,36)+'<div><b>'+esc(name)+(t.byAdmin?' <span class="pill adm">Admin</span>':'')+'</b><small>'+esc(t.id.slice(0,8))+'</small></div></div>'+
+'<div class="c-prog"><span class="tl-prog">'+esc(t.program.replace('_',' ').toUpperCase())+'</span><small>'+(t.aorMonth?'AOR '+esc(cvMonth(t.aorMonth)):'No AOR month')+'</small></div>'+
+'<div class="c-stage"><div class="tl-st"><b>'+esc(CM_STAGES[t.stage]||'Not started')+'</b>'+bar+'</div><small>'+esc(last?last.type:'')+' · day '+t.lastDay+'</small></div>'+
+'<div class="c-upd" title="'+esc(cmDate(t.updatedAt))+'">'+cmAgo(t.updatedAt)+'</div>'+
+'<div class="c-state"><span class="tl-dot'+(t.hidden?' off':'')+'"></span>'+(t.hidden?'Hidden':'Visible')+(t.reports?'<button class="tl-rep" data-act="reports" title="Show reports">'+t.reports+' report'+(t.reports===1?'':'s')+'</button>':'')+'</div>'+
+'<div class="c-acts"><button class="ib" data-act="edit" title="Edit" aria-label="Edit">'+CM_I.edit+'</button>'+
+'<button class="ib" data-act="'+(t.hidden?'unhide':'hide')+'" title="'+(t.hidden?'Show in the app':'Hide from the app')+'" aria-label="'+(t.hidden?'Unhide':'Hide')+'">'+(t.hidden?CM_I.show:CM_I.hide)+'</button>'+
+'<button class="ib dng" data-act="del" title="Delete" aria-label="Delete">'+CM_I.del+'</button></div></div>'}).join('');
 var end=Math.min(d.offset+d.items.length,d.total);
-el.innerHTML='<table><thead><tr><th>Name</th><th>Program</th><th>AOR</th><th>Stage</th><th>Updated</th><th class="num">Reports</th><th>Shared by</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'+
+el.innerHTML='<div class="tl-head"><span>Person</span><span>Program</span><span>Progress</span><span>Updated</span><span>Status</span><span></span></div><div class="tl-list">'+rows+'</div>'+
 cmPager(d,end);csEnhance(el)}
+var CM_I={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+hide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>',
+show:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg>',
+del:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'};
+function cmAgo(ms){var d=Math.max(0,Math.floor((Date.now()-ms)/86400000));return d===0?'Today':d===1?'Yesterday':d<30?d+' days ago':cmDate(ms)}
 // Numbered pages: first, last, and one either side of the current one, with … for the gaps.
 function cmPageList(cur,last){var out=[],i;for(i=1;i<=last;i++){if(i===1||i===last||Math.abs(i-cur)<=1)out.push(i);else if(out[out.length-1]!=='…')out.push('…')}return out}
 function cmPager(d,end){var size=d.pageSize||CM.limit,cur=Math.floor(d.offset/size)+1,last=Math.max(1,Math.ceil(d.total/size));
@@ -914,7 +953,9 @@ return '<nav class="pager" aria-label="Pages"><div class="pg-size"><span>Rows pe
 '<span class="pg-count">'+fmt(d.offset+1)+'–'+fmt(end)+' of '+fmt(d.total)+'</span></div>'+
 '<div class="pg-nav">'+nav(1,'«','First page',cur===1)+nav(cur-1,'‹','Previous page',cur===1)+nums+nav(cur+1,'›','Next page',cur===last)+nav(last,'»','Last page',cur===last)+'</div></nav>'}
 function cmFind(id){return CM.data&&CM.data.items.find(function(t){return t.id===id})}
-function cmClick(ev){var b=ev.target.closest('button[data-act]');if(!b||b.disabled)return;var act=b.dataset.act,tr=b.closest('tr'),id=tr&&tr.dataset.id,t=id&&cmFind(id);
+function cmClick(ev){var b=ev.target.closest('button[data-act]');
+if(!b){var rw=ev.target.closest('.tl-row');if(rw&&!ev.target.closest('a,select,input,button')){var rt=cmFind(rw.dataset.id);if(rt)cvOpen(rt)}return}
+if(b.disabled)return;var act=b.dataset.act,tr=b.closest('[data-id]'),id=tr&&tr.dataset.id,t=id&&cmFind(id);
 if(act==='new')return cmOpen(null);
 if(act==='clearf'){CM.f={program:'',aor:'',stage:'',sort:CM.f.sort};CM.offset=0;document.querySelectorAll('#cm-filters select').forEach(function(s){s.value=CM.f[s.dataset.f];csSync(s)});return cmLoad()}
 if(act==='page'){CM.offset=(Math.max(1,+b.dataset.p)-1)*CM.limit;cmLoad().then(function(){var l=document.getElementById('cm-list');if(l)l.scrollIntoView({block:'start',behavior:'smooth'})});return}
@@ -924,9 +965,9 @@ if(act==='hide'||act==='unhide'){b.disabled=true;return cmApi('PATCH','id='+id,{
 if(act==='del')return cmConfirm({title:'Delete this timeline?',body:'It disappears from the app. If someone shared it, they will see it as no longer shared. This cannot be undone.',ok:'Delete timeline',who:t})
 .then(function(yes){if(!yes)return;b.disabled=true;return cmApi('DELETE','id='+id).then(cmLoad).catch(function(e){cmErr(e.message);b.disabled=false})});
 if(act==='reports'){var nx=tr.nextElementSibling;if(nx&&nx.classList.contains('rep-row')){nx.remove();return}
-return cmApi('GET','id='+id+'&reports=1').then(function(list){var r=document.createElement('tr');r.className='rep-row';
-r.innerHTML='<td colspan="9"><b>Reports</b> '+list.map(function(x){return '<span class="pill rep">'+esc(x.reason)+'</span> <small style="display:inline">'+cmDate(x.createdAt)+'</small>'}).join(' · ')+
-' <span class="acts" style="display:inline-flex;margin-left:12px"><button class="btn" data-act="dismiss" data-for="'+id+'">Dismiss reports</button></span></td>';tr.after(r)}).catch(function(e){cmErr(e.message)})}
+return cmApi('GET','id='+id+'&reports=1').then(function(list){var r=document.createElement('div');r.className='rep-row';
+r.innerHTML='<b>Reports</b> '+list.map(function(x){return '<span class="pill rep">'+esc(x.reason)+'</span> <small style="display:inline">'+cmDate(x.createdAt)+'</small>'}).join(' · ')+
+' <span class="acts" style="display:inline-flex;margin-left:12px"><button class="btn" data-act="dismiss" data-for="'+id+'">Dismiss reports</button></span>';tr.after(r)}).catch(function(e){cmErr(e.message)})}
 if(act==='dismiss'){var fid=b.dataset.for;return cmConfirm({title:'Dismiss these reports?',body:'The reports are cleared. This does not un-hide the timeline.',ok:'Dismiss reports',who:cmFind(fid)})
 .then(function(yes){if(!yes)return;b.disabled=true;return cmApi('DELETE','id='+fid+'&reports=1').then(cmLoad).catch(function(e){cmErr(e.message);b.disabled=false})})}}
 function cmOpen(t){CM.editing=t;var f=document.getElementById('cm-form');document.getElementById('cm-ferr').textContent='';
