@@ -14,12 +14,14 @@ import worker, {
 // Minimal in-memory KV (mirrors tokenStore.test.ts's MockKV).
 class MockKV {
   store = new Map<string, string>();
+  metadata = new Map<string, unknown>();
 
   async get(key: string): Promise<string | null> {
     return this.store.has(key) ? this.store.get(key)! : null;
   }
-  async put(key: string, value: string): Promise<void> {
+  async put(key: string, value: string, opts?: { metadata?: unknown }): Promise<void> {
     this.store.set(key, value);
+    if (opts?.metadata !== undefined) this.metadata.set(key, opts.metadata);
   }
   async delete(key: string): Promise<void> {
     this.store.delete(key);
@@ -28,7 +30,7 @@ class MockKV {
     const keys = [...this.store.keys()].filter((k) => k.startsWith(prefix)).sort();
     const start = cursor ? parseInt(cursor, 10) : 0;
     const end = start + 50;
-    const page = keys.slice(start, end).map((name) => ({ name }));
+    const page = keys.slice(start, end).map((name) => (this.metadata.has(name) ? { name, metadata: this.metadata.get(name) } : { name }));
     return end >= keys.length
       ? { keys: page, list_complete: true as const }
       : { keys: page, list_complete: false as const, cursor: String(end) };
@@ -283,11 +285,28 @@ test('collectStats counts tokens by platform without exposing any of them', asyn
 
   assert.deepEqual(stats, {
     tokens: { total: 3, ios: 2, android: 1, unknown: 0 },
+    subscribers: { draws: 3, times: 3, times_now: 3, aor: 0, aor_now: 0 },
     emails: 1,
     pending_receipts: 0,
     last_draw_number: 433,
   });
   assert.doesNotMatch(JSON.stringify(stats), /ExponentPushToken|example\.com/);
+});
+
+test('collectStats counts who has each alert on, from the token prefs', async () => {
+  const store = new MockKV();
+  const now = Date.now();
+  store.store.set('token:ExponentPushToken[a]', 'ios'); // no prefs: draws and times only
+  store.metadata.set('token:ExponentPushToken[b]', { d: 1, t: 0 }); // draws only
+  store.store.set('token:ExponentPushToken[b]', 'ios');
+  store.metadata.set('token:ExponentPushToken[c]', { d: 0, t: 1, a: '2026-11', g: now }); // in the free week
+  store.store.set('token:ExponentPushToken[c]', 'android');
+  store.metadata.set('token:ExponentPushToken[d]', { d: 1, t: 1, a: '2026-10', g: now - 30 * 86_400_000 }); // trial over, not Pro
+  store.store.set('token:ExponentPushToken[d]', 'ios');
+
+  const stats = await collectStats(store as unknown as KVNamespace);
+
+  assert.deepEqual(stats.subscribers, { draws: 3, times: 3, times_now: 2, aor: 2, aor_now: 1 });
 });
 
 // Past the per-invocation KV budget the split is dropped, not the whole answer.

@@ -17,6 +17,7 @@ import {
   REVOKED_PREFIX,
   wantsDraws,
   wantsTimes,
+  proOk,
   wantsAor,
   getTokenPrefs,
   samePrefs,
@@ -882,6 +883,11 @@ const STATS_PLATFORM_LOOKUP_MAX = 800;
 
 export interface PushStats {
   tokens: { total: number; ios: number | null; android: number | null; unknown: number | null };
+  /**
+   * Devices with each alert turned on. `times_now` / `aor_now` are the ones that can actually
+   * receive it today: processing-time and AOR-month alerts need Pro (or the free first week).
+   */
+  subscribers: { draws: number; times: number; times_now: number; aor: number; aor_now: number };
   emails: number;
   pending_receipts: number;
   last_draw_number: number | null;
@@ -893,6 +899,24 @@ export interface PushStats {
  * email is ever returned.
  */
 export async function collectStats(kv: KVNamespace): Promise<PushStats> {
+  // One KV list pass counts every alert type: the prefs live in each token key's metadata.
+  const subscribers = { draws: 0, times: 0, times_now: 0, aor: 0, aor_now: 0 };
+  const countPrefs = async () => {
+    const now = Date.now();
+    await listTokens(kv, (p) => {
+      if (wantsDraws(p)) subscribers.draws++;
+      if (p?.t !== 0) {
+        subscribers.times++;
+        if (proOk(p, now)) subscribers.times_now++;
+      }
+      if (p?.a) {
+        subscribers.aor++;
+        if (proOk(p, now)) subscribers.aor_now++;
+      }
+      return false;
+    });
+  };
+  await countPrefs();
   const [tokens, emails, receipts, lastDrawRaw] = await Promise.all([
     listTokens(kv),
     listEmails(kv),
@@ -922,6 +946,7 @@ export async function collectStats(kv: KVNamespace): Promise<PushStats> {
   const lastDraw = lastDrawRaw ? parseInt(lastDrawRaw, 10) : NaN;
   return {
     tokens: { total: tokens.length, ...split },
+    subscribers,
     emails: emails.length,
     pending_receipts: receipts.length,
     last_draw_number: Number.isNaN(lastDraw) ? null : lastDraw,
