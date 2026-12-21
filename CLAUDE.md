@@ -172,6 +172,17 @@ checks were still running); only warning: no deobfuscation file. Managed publish
 approval. Android has no Pro (no RevenueCat key). Once live, OTAs from main reach Android 1.0.20 installs too;
 1.0.19 installs still need `release/1.0.19`. Not done: Trader status (due February 2027).
 
+**2026-12-20 updates (1.0.20, iOS and Android, from `main`):** group `56c5b007` (from `6ad8f28`): a `pro_active`
+yes/no property on every event (`setProFlag` in `analyticsService.ts`, set from `proStore`), so the Users page can
+mark paid installs; group `df4876da` (from `73b17fe`): `services/appFlags.ts` attaches `theme`, `accent`, `font`,
+`language`, `push_on`, `has_application`, `has_milestone` and `shared_timeline` the same way (enums and yes/no only;
+never content). Both are in the privacy policy's PostHog sections. Published without a device test; the first sign
+they arrived is `pro_active` / `theme` on events (the Users page showed Paid 2 within a day). Any new per-install
+analytics property must be an enum or yes/no and be added to the policy first.
+**CI was red from 2026-12-01 to 2026-12-20** because the French website text lacked four strings and
+`proFlows.test.tsx` timed out on CI's slow first render (now 20 s); fixed in `4c22d45`. Run `npm test` in `web/`
+and `mobile/` before pushing, and check `gh run list --workflow CI`.
+
 **Android Pro (set up 2026-12-19/20, branch `feature/android-pro`, NOT merged to main).** Play subscriptions
 `crspulse_pro_monthly` (base plan `monthly`, CA$3.99, US$2.99) and `crspulse_pro_yearly` (`yearly`, CA$24.99,
 US$19.99), both active, no Play free trial (the app gives the week), prices matched to App Store Connect. RevenueCat
@@ -645,6 +656,13 @@ changed (or the token was revoked within the hour), and each send parks one `rec
 ~15-20 writes on a draw day. Keep new per-launch or per-device KV writes out of the worker; check daily usage
 with the GraphQL `kvOperationsAdaptiveGroups` dataset.
 
+**Push log and subscriber counts (worker `bb8a80b7`, 2026-12-20; later `8d0bc67c` added the Timelines sort
+direction).** Every send is logged in D1 `push_log` (migration `0004_push_log.sql`; `logPush` in `pushLog.ts`, called
+from `checkAndNotify`, `checkProcessingTimes` and `flushAorDigests`), read by `GET /admin/push-log`; `/stats` now
+also returns `subscribers` (devices with draws, processing-times and AOR alerts on, and how many can receive them
+now). Past sends before 2026-12-20 were not recorded. Run wrangler with
+`CLOUDFLARE_ACCOUNT_ID=b62983b24156fbc70f43f4ac8d5c2140` (the default account is a different one).
+
 **Two mirror heartbeats email `ALERT_EMAIL`, once per outage, and re-arm when the mirror recovers:**
 - `checkMirrorRuns` sends an alert when the mirror workflow hasn't *succeeded* for 6 hours. It reads GitHub's run list, which GitHub marks `public, max-age=60` and which a cache between the worker and GitHub once replayed as days-old data. That caused daily false alarms while every run was green. The request therefore adds a unique `_cb` param (`cache: 'no-store'` alone wasn't enough), and a stale reading only sends email if it's still stale on a later tick (`mirror_runs_stale_pending`). If an alert does fire, check the real run history before assuming the mirror is down.
 - `checkMirrorFreshness` sends an alert when the newest mirrored draw is more than 30 days old. This catches a mirror that runs green but has stopped fetching new data.
@@ -717,6 +735,32 @@ Testing), connected with `node scripts/admob-setup.mjs <client_secret.json>`, wh
 `ADMOB_CLIENT_ID`, `ADMOB_CLIENT_SECRET`, `ADMOB_REFRESH_TOKEN` and `ADMOB_PUBLISHER_ID`. If
 AdMob fails, the PostHog half still renders. (A third view, **Rewarded ad**, was removed with the
 Settings offer on 2026-11-14.)
+
+**Dashboard pages (as of 2026-12-20; all client JS lives in `api/ops.mjs`, no backticks, `${` or backslashes inside
+its template literals, so check with a `new Function(...)` parse before deploying).** Dashboard, App usage,
+**Users**, Revenue (AdMob; the Network report is in **CAD**, so label sums "CA$", not US$), Subscriptions
+(RevenueCat), **Push notifications** (formerly "Worker"), **Expenses**, Community (Dashboard, Timelines). The header
+has a USD/CAD switch (CAD default), a notifications bell (activity alerts: active users ±10%, installs ±20%, new or
+ended subscriptions; "seen" is per browser in localStorage) and Sign out (with a confirm dialog). Every plain
+`<table>` and the Timelines and Users list headers sort ascending and descending (`tableSort`, `thS`; the
+Timelines sort runs on the worker through `sort=<name|program|progress|updated|status>&dir=asc|desc`).
+- **Users (`api/ops-users.mjs`, `#users`):** anonymous installs from PostHog under a made-up name derived from the
+  random analytics ID (`anonName`), never a push token, IP or city (country only). A world map (SVG paths in
+  `api/_worldmap.mjs`, simplified from @svg-maps/world, CC BY 4.0; served by `?map=1`), a table with Plan (Paid or
+  Free), Community (Shared), days, events, **estimated ad earnings** (average AdMob earnings per loaded ad for each
+  format, from the last 7 days, times that install's `ad_shown` counts; an estimate, AdMob has no per-user figures),
+  installed and last seen, pagination (25 a page) and filters (platform, paid/free, installed or last seen, date
+  range). The list covers the 1,000 most recently active installs of the last 180 days. An install view shows a
+  Plan card, device, app versions, ads and earnings, purchases, settings and progress, community, activity by day,
+  events, screens, sessions and a 300-event timeline (only route names and enum-like properties, no inputs).
+  **Never join an install to a push token, a RevenueCat ID or a shared timeline's alias:** the privacy policy
+  promises they stay separate. **Paid** = a successful purchase or restore event, or any event with
+  `pro_active = true`; it undercounts installs that bought on a build that sent no purchase events (RevenueCat is
+  the real count; on 2026-12-20 it showed 2 active subscriptions).
+- **Expenses (`EXPENSES` array in `api/ops.mjs`):** Apple Developer Program C$132.09 (C$119 + tax, paid 2026-06-26,
+  auto-renew on, order W1415137420), Google Play registration US$25 (2026-06-09, one-time), crspulse.com US$11.17 +
+  tax a year at Cloudflare (expires 2027-06-19; **auto-renew was OFF** on 2026-12-20, turn it on in Cloudflare →
+  Domain Registration). Amounts come from the receipts in Gmail.
 
 **AdSense on the website (review requested 2026-10-02).** crspulse.com was added, verified by
 meta tag and submitted for review that day, and the AdSense site status is "Getting ready". A
