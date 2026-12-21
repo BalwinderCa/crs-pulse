@@ -309,6 +309,10 @@ td.gr{color:var(--good);font-weight:600}
 .us-bar input{flex:1 1 220px;min-width:160px}
 .us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(200px,2.2fr) 80px minmax(110px,1fr) minmax(110px,1fr) 80px 80px}
 .us-t .tl-row b{font-weight:600}
+.us-pg{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px 2px;color:var(--ink3);font-size:12.5px}
+.us-pgb{display:flex;align-items:center;gap:12px}
+.us-pgb button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;height:32px;padding:0 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.us-pgb button:disabled{opacity:.4;cursor:default}
 .us-back{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;height:34px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer;margin:0 0 14px}
 .us-s{color:var(--ink3);font-size:12px;margin:16px 4px 6px}
 .us-e{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:7px 14px;font-size:13px;border-radius:10px}
@@ -1290,23 +1294,38 @@ card('Platform','Installs by operating system',hbars(usCount(all,usPlat,4),4,'in
 '<div class="grid">'+card('App version','Version each install was last seen on',hbars(usCount(all,function(r){return r.version},6),6,'installs'))+
 card('Countries','Where installs were last seen',hbars(usCount(all,function(r){return r.country},8),8,'installs'))+
 card('Days active','How many different days each install opened the app',hbars(da,6,'installs'))+'</div>'}
+var USB='installed',USR='lifetime',USF='',UST='',USPG=1,USN=25;
+function usKeep(){var q=document.getElementById('us-q');if(!q)return;var pos=q.selectionStart;usList();var n=document.getElementById('us-q');n.focus();n.setSelectionRange(pos,pos)}
 function usList(){var el=document.getElementById('us');if(!el||!USD)return;
-var q=USQ.trim().toLowerCase(),rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';return (USP==='all'||USP===plat)&&(!q||r.name.toLowerCase().indexOf(q)>=0)});
+var q=USQ.trim().toLowerCase(),lo=0,hi=Infinity;
+if(USR==='custom'){lo=USF?new Date(USF+'T00:00:00').getTime():0;hi=UST?new Date(UST+'T00:00:00').getTime()+864e5:Infinity}else{var rg=wkRange(USR);lo=rg[0];hi=rg[1]}
+var rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';if(USP!=='all'&&USP!==plat)return false;if(q&&r.name.toLowerCase().indexOf(q)<0)return false;
+var t=(USB==='seen'?usDate(r.lastSeen):usDate(r.installed||r.firstSeen)).getTime();return t>=lo&&t<hi});
 var week=Date.now()-7*864e5,fresh=USD.installs.filter(function(r){return usDate(r.installed||r.firstSeen).getTime()>=week}).length,
 active=USD.installs.filter(function(r){return usDate(r.lastSeen).getTime()>=Date.now()-864e5}).length,
 ret=USD.installs.filter(function(r){return r.days>1}).length;
-var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=400?'the 400 most recently active, ':'')+'last 180 days</span>')+
+var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=1000?'the 1,000 most recently active, ':'')+'last 180 days</span>')+
 kpi('target','New this week',fmt(fresh),'<span class="d">first seen in the last 7 days</span>')+
 kpi('chat','Active today',fmt(active),'<span class="d">seen in the last 24 hours</span>')+
 kpi('key','Came back',USD.installs.length?Math.round(ret/USD.installs.length*100)+'%':'–','<span class="d">opened on more than one day</span>')+'</div>';
 out+=usCharts(USD.installs);
-var bar='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'"><select id="us-p"><option value="all">All platforms</option><option value="ios"'+(USP==='ios'?' selected':'')+'>iPhone / iPad</option><option value="android"'+(USP==='android'?' selected':'')+'>Android</option></select></div>';
+var pages=Math.max(1,Math.ceil(rows.length/USN));if(USPG>pages)USPG=pages;var from=(USPG-1)*USN;
+var opt=function(v,l,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>'};
+var bar='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'">'+
+'<select id="us-p">'+opt('all','All platforms',USP)+opt('ios','iPhone / iPad',USP)+opt('android','Android',USP)+'</select>'+
+'<select id="us-b">'+opt('installed','Installed',USB)+opt('seen','Last seen',USB)+'</select>'+
+'<select id="us-r">'+WOPTS.map(function(x){return opt(x[0],x[0]==='lifetime'?'Any date':x[1],USR)}).join('')+opt('custom','Custom range…',USR)+'</select>'+
+(USR==='custom'?'<input id="us-f" type="date" value="'+esc(USF)+'" aria-label="From"><input id="us-t" type="date" value="'+esc(UST)+'" aria-label="To">':'')+'</div>';
 var body=bar+'<div class="us-t"><div class="tl-head"><span>Install</span><span>Country</span><span>Installed</span><span>Last seen</span><span>Days</span><span>Events</span></div><div class="tl-list">'+
-(rows.length?rows.slice(0,200).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+esc(r.country||'–')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>';
-out+=card('Installs',rows.length+' shown'+(rows.length>200?' (first 200)':'')+' · click one to see what it did',body,'wide');
+(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+esc(r.country||'–')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
+'<div class="us-pg"><span>'+(rows.length?'Showing '+(from+1)+'–'+Math.min(rows.length,from+USN)+' of '+fmt(rows.length):'0 results')+'</span><span class="us-pgb"><button id="us-prev"'+(USPG<=1?' disabled':'')+'>← Prev</button><span>Page '+USPG+' of '+pages+'</span><button id="us-next"'+(USPG>=pages?' disabled':'')+'>Next →</button></span></div>';
+out+=card('Installs',fmt(rows.length)+' match · click one to see what it did',body,'wide');
 el.innerHTML=out;
-var qi=document.getElementById('us-q');qi.oninput=function(){USQ=qi.value;var pos=qi.selectionStart;usList();var n=document.getElementById('us-q');n.focus();n.setSelectionRange(pos,pos)};
-document.getElementById('us-p').onchange=function(){USP=this.value;usList()};
+var qi=document.getElementById('us-q');qi.oninput=function(){USQ=qi.value;USPG=1;usKeep()};
+var on=function(id,fn){var n=document.getElementById(id);if(n)n.onchange=fn};
+on('us-p',function(){USP=this.value;USPG=1;usList()});on('us-b',function(){USB=this.value;USPG=1;usList()});
+on('us-r',function(){USR=this.value;USPG=1;usList()});on('us-f',function(){USF=this.value;USPG=1;usList()});on('us-t',function(){UST=this.value;USPG=1;usList()});
+document.getElementById('us-prev').onclick=function(){USPG--;usList()};document.getElementById('us-next').onclick=function(){USPG++;usList()};
 el.querySelectorAll('.tl-row').forEach(function(r){var go=function(){usOpen(r.dataset.id)};r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter')go()}})}
 function usLabel(e){var d=e.detail,n=e.event;
 if(n==='$screen')return 'Viewed '+(d||'a screen');if(n==='Application Opened')return 'Opened the app';if(n==='Application Installed')return 'Installed the app';

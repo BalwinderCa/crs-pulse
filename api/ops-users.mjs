@@ -35,7 +35,7 @@ async function list(key) {
       count(DISTINCT $session_id) sessions,
       countIf(event = 'ad_shown') ads
     FROM events WHERE ${APP} AND timestamp > now() - INTERVAL 180 DAY
-    GROUP BY person_id ORDER BY last_seen DESC LIMIT 400`);
+    GROUP BY person_id ORDER BY last_seen DESC LIMIT 1000`);
   return {
     generatedAt: new Date().toISOString(),
     installs: rows.map((r) => ({
