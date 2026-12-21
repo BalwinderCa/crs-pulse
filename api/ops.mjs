@@ -312,7 +312,8 @@ th.sortable[aria-sort=ascending]::after{content:' ↑'}th.sortable[aria-sort=des
 .us-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
 .us-bar input,.us-bar select{height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit;font-size:13px}
 .us-bar input{flex:1 1 220px;min-width:160px}
-.us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(200px,2.2fr) 90px minmax(110px,1fr) minmax(110px,1fr) 70px 80px minmax(110px,.9fr)}
+.us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(190px,2fr) 80px 90px minmax(100px,1fr) minmax(100px,1fr) 60px 70px minmax(100px,.9fr)}
+.us-no{color:var(--ink3)}
 .pill.paid{background:color-mix(in srgb,var(--s1) 22%,transparent);color:var(--s1)}.pill.free{background:var(--raise);color:var(--ink3);font-weight:500}
 .us-t .tl-row b{font-weight:600}
 .us-mapw{margin-top:8px}
@@ -1327,12 +1328,12 @@ var svg;if(USM){svg='<svg class="us-svg" viewBox="'+USM.viewBox+'" role="img" ar
 return n?'<path d="'+USM.paths[k]+'" class="us-c on" style="fill-opacity:'+(0.25+0.75*Math.sqrt(n/max)).toFixed(2)+'" data-tip="'+tip+'"><title>'+tip+'</title></path>':'<path d="'+USM.paths[k]+'" class="us-c"/>'}).join('')+'</svg>'}
 else svg='<div class="msg">'+(USMERR?'Could not load the map: '+esc(USMERR):'Loading map…')+'</div>';
 return card('Where installs are','Darker means more installs · hover a country for its count · map by Simple Maps (CC BY 4.0)','<div class="us-mapw"><div class="us-mp">'+svg+'</div></div>','wide us-mc')}
-var USPL='all',USB='installed',USR='lifetime',USF='',UST='',USPG=1,USN=25;
+var USPL='all',USCM='all',USB='installed',USR='lifetime',USF='',UST='',USPG=1,USN=25;
 function usKeep(){var q=document.getElementById('us-q');if(!q)return;var pos=q.selectionStart;usList();var n=document.getElementById('us-q');n.focus();n.setSelectionRange(pos,pos)}
 function usList(){var el=document.getElementById('us');if(!el||!USD)return;
 var q=USQ.trim().toLowerCase(),lo=0,hi=Infinity;
 if(USR==='custom'){lo=USF?new Date(USF+'T00:00:00').getTime():0;hi=UST?new Date(UST+'T00:00:00').getTime()+864e5:Infinity}else{var rg=wkRange(USR);lo=rg[0];hi=rg[1]}
-var rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';if(USP!=='all'&&USP!==plat)return false;if(USPL==='paid'&&!r.paid)return false;if(USPL==='free'&&r.paid)return false;if(q&&r.name.toLowerCase().indexOf(q)<0)return false;
+var rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';if(USP!=='all'&&USP!==plat)return false;if(USPL==='paid'&&!r.paid)return false;if(USPL==='free'&&r.paid)return false;if(USCM==='shared'&&!r.shared)return false;if(USCM==='none'&&r.shared)return false;if(q&&r.name.toLowerCase().indexOf(q)<0)return false;
 var t=(USB==='seen'?usDate(r.lastSeen):usDate(r.installed||r.firstSeen)).getTime();return t>=lo&&t<hi});
 var week=Date.now()-7*864e5,fresh=USD.installs.filter(function(r){return usDate(r.installed||r.firstSeen).getTime()>=week}).length,
 active=USD.installs.filter(function(r){return usDate(r.lastSeen).getTime()>=Date.now()-864e5}).length,
@@ -1340,25 +1341,25 @@ ret=USD.installs.filter(function(r){return r.days>1}).length;
 var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=1000?'the 1,000 most recently active, ':'')+'last 180 days</span>')+
 kpi('target','New this week',fmt(fresh),'<span class="d">first seen in the last 7 days</span>')+
 kpi('chat','Active today',fmt(active),'<span class="d">seen in the last 24 hours</span>')+
-kpi('dollar','Est. ad earnings',(function(){var t=0,k=false;USD.installs.forEach(function(r){if(r.earn!=null){t+=r.earn;k=true}});return k?usAmt(t,USD.currency):'–'})(),'<span class="d">all listed installs, estimated</span>')+kpi('key','Paid',fmt(USD.installs.filter(function(r){return r.paid}).length),'<span class="d">bought or restored Pro</span>')+kpi('key','Came back',USD.installs.length?Math.round(ret/USD.installs.length*100)+'%':'–','<span class="d">opened on more than one day</span>')+'</div>';
+kpi('dollar','Est. ad earnings',(function(){var t=0,k=false;USD.installs.forEach(function(r){if(r.earn!=null){t+=r.earn;k=true}});return k?usAmt(t,USD.currency):'–'})(),'<span class="d">all listed installs, estimated</span>')+kpi('chat','Shared a timeline',fmt(USD.installs.filter(function(r){return r.shared}).length),'<span class="d">in Community</span>')+kpi('key','Paid',fmt(USD.installs.filter(function(r){return r.paid}).length),'<span class="d">bought or restored Pro</span>')+kpi('key','Came back',USD.installs.length?Math.round(ret/USD.installs.length*100)+'%':'–','<span class="d">opened on more than one day</span>')+'</div>';
 out+=usMapCard(USD.installs);
-if(USS){var kf={name:function(r){return r.name.toLowerCase()},paid:function(r){return r.paid?1:0},installed:function(r){return usDate(r.installed||r.firstSeen).getTime()},seen:function(r){return usDate(r.lastSeen).getTime()},days:function(r){return r.days},events:function(r){return r.events},earn:function(r){return r.earn==null?-1:r.earn}}[USS.k],sg=USS.d==='asc'?1:-1;
+if(USS){var kf={name:function(r){return r.name.toLowerCase()},paid:function(r){return r.paid?1:0},shared:function(r){return r.shared?1:0},installed:function(r){return usDate(r.installed||r.firstSeen).getTime()},seen:function(r){return usDate(r.lastSeen).getTime()},days:function(r){return r.days},events:function(r){return r.events},earn:function(r){return r.earn==null?-1:r.earn}}[USS.k],sg=USS.d==='asc'?1:-1;
 rows=rows.slice().sort(function(a,b){var x=kf(a),y=kf(b);return (x<y?-1:x>y?1:0)*sg})}
 var pages=Math.max(1,Math.ceil(rows.length/USN));if(USPG>pages)USPG=pages;var from=(USPG-1)*USN;
 var opt=function(v,l,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>'};
 var bar='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'">'+
 '<select id="us-p">'+opt('all','All platforms',USP)+opt('ios','iPhone / iPad',USP)+opt('android','Android',USP)+'</select>'+
-'<select id="us-pl">'+opt('all','Paid and free',USPL)+opt('paid','Paid',USPL)+opt('free','Free',USPL)+'</select><select id="us-b">'+opt('installed','Installed',USB)+opt('seen','Last seen',USB)+'</select>'+
+'<select id="us-pl">'+opt('all','Paid and free',USPL)+opt('paid','Paid',USPL)+opt('free','Free',USPL)+'</select><select id="us-cm">'+opt('all','Shared or not',USCM)+opt('shared','Shared a timeline',USCM)+opt('none','Has not shared',USCM)+'</select><select id="us-b">'+opt('installed','Installed',USB)+opt('seen','Last seen',USB)+'</select>'+
 '<select id="us-r">'+WOPTS.map(function(x){return opt(x[0],x[0]==='lifetime'?'Any date':x[1],USR)}).join('')+opt('custom','Custom range…',USR)+'</select>'+
 (USR==='custom'?'<input id="us-f" type="date" value="'+esc(USF)+'" aria-label="From"><input id="us-t" type="date" value="'+esc(UST)+'" aria-label="To">':'')+'</div>';
-var body=bar+'<div class="us-t"><div class="tl-head">'+thS('Install','name',USS)+thS('Plan','paid',USS)+thS('Installed','installed',USS)+thS('Last seen','seen',USS)+thS('Days','days',USS)+thS('Events','events',USS)+thS('Est. ad earnings','earn',USS)+'</div><div class="tl-list">'+
-(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+(r.paid?'<span class="pill paid">Paid</span>':'<span class="pill free">Free</span>')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span><span>'+(r.earn==null?'–':usAmt(r.earn,USD.currency))+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
+var body=bar+'<div class="us-t"><div class="tl-head">'+thS('Install','name',USS)+thS('Plan','paid',USS)+thS('Community','shared',USS)+thS('Installed','installed',USS)+thS('Last seen','seen',USS)+thS('Days','days',USS)+thS('Events','events',USS)+thS('Est. ad earnings','earn',USS)+'</div><div class="tl-list">'+
+(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+(r.paid?'<span class="pill paid">Paid</span>':'<span class="pill free">Free</span>')+'</span><span>'+(r.shared?'<span class="pill paid">Shared</span>':'<span class="us-no">–</span>')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span><span>'+(r.earn==null?'–':usAmt(r.earn,USD.currency))+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
 '<div class="us-pg"><span>'+(rows.length?'Showing '+(from+1)+'–'+Math.min(rows.length,from+USN)+' of '+fmt(rows.length):'0 results')+'</span><span class="us-pgb"><button id="us-prev"'+(USPG<=1?' disabled':'')+'>← Prev</button><span>Page '+USPG+' of '+pages+'</span><button id="us-next"'+(USPG>=pages?' disabled':'')+'>Next →</button></span></div>';
 out+=card('Installs',fmt(rows.length)+' match · click one to see what it did',body,'wide');
 el.innerHTML=out;
 var qi=document.getElementById('us-q');qi.oninput=function(){USQ=qi.value;USPG=1;usKeep()};
 var on=function(id,fn){var n=document.getElementById(id);if(n)n.onchange=fn};
-on('us-p',function(){USP=this.value;USPG=1;usList()});on('us-pl',function(){USPL=this.value;USPG=1;usList()});on('us-b',function(){USB=this.value;USPG=1;usList()});
+on('us-p',function(){USP=this.value;USPG=1;usList()});on('us-pl',function(){USPL=this.value;USPG=1;usList()});on('us-cm',function(){USCM=this.value;USPG=1;usList()});on('us-b',function(){USB=this.value;USPG=1;usList()});
 on('us-r',function(){USR=this.value;USPG=1;usList()});on('us-f',function(){USF=this.value;USPG=1;usList()});on('us-t',function(){UST=this.value;USPG=1;usList()});
 document.getElementById('us-prev').onclick=function(){USPG--;usList()};document.getElementById('us-next').onclick=function(){USPG++;usList()};
 el.querySelectorAll('.tl-row').forEach(function(r){var go=function(){usOpen(r.dataset.id)};r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter')go()}})}
@@ -1382,6 +1383,10 @@ out+='<div class="grid">'+card('Device','What this install runs on · no IP or c
 var per={},i,now=new Date();for(i=29;i>=0;i--)per[new Date(now.getTime()-i*864e5).toISOString().slice(0,10)]=0;
 d.daily.forEach(function(r){if(r.d in per)per[r.d]=r.n});
 var dly=Object.keys(per).map(function(k){return {d:k,events:per[k]}});
+var st=d.settings,yn=function(v){return v===true?'Yes':v===false?'No':'–'},cm=d.community.filter(function(c){return c.outcome==='ok'}),cmN=function(a){return cm.filter(function(c){return c.action===a}).reduce(function(x,c){return x+c.n},0)};
+var setRows=st?usRow('Theme',st.theme)+usRow('Accent colour',st.accent)+usRow('Font',st.font)+usRow('Language',st.language)+usRow('Push alerts on',yn(st.pushOn))+usRow('Tracking an application',yn(st.hasApplication))+usRow('Has timeline milestones',yn(st.hasMilestone))+usRow('Shared a timeline now',yn(st.sharedTimeline)):'<div class="msg">This install has not reported its settings yet. It will once it opens the latest update.</div>';
+var cmRows=usRow('Shared a timeline',cmN('share')?cmN('share')+(cmN('share')===1?' time':' times'):'No')+usRow('Edited sharing',fmt(cmN('edit')))+usRow('Stopped sharing',fmt(cmN('stop')))+usRow('Share attempts that failed',fmt(d.community.filter(function(c){return c.outcome!=='ok'}).reduce(function(x,c){return x+c.n},0)));
+out+='<div class="grid">'+card('Settings and progress','Look and progress flags the app reports · no content',setRows)+card('Community','What this install did with timeline sharing · the timeline itself is on the Timelines page, not linked here',cmRows)+'</div>';
 var rt=RC.data&&RC.data.rate?RC.data.rate:1.37,ad=d.ads,tot=0,known=false;
 var amt=function(v){var x=ad.currency==='USD'?(RC.cur==='USD'?v:v*rt):(RC.cur==='USD'?v/rt:v);return (RC.cur==='USD'?'US$':'CA$')+x.toFixed(Math.abs(x)<0.1?4:2)};
 var AF={native:'Native ads (lists)',app_open:'App open ads',interstitial:'Full-screen ads',banner:'Banner ads'};

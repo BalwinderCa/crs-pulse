@@ -39,6 +39,7 @@ async function list(key) {
       countIf(event = 'ad_shown' AND properties.format = 'native') ads_native,
       countIf(event = 'ad_shown' AND properties.format = 'app_open') ads_app_open,
       countIf(event = 'ad_shown' AND properties.format = 'interstitial') ads_interstitial,
+      countIf((event = 'community_share_result' AND properties.action = 'share' AND properties.outcome = 'ok') OR toString(properties.shared_timeline) = 'true') shared,
       countIf((event = 'purchase_result' AND properties.outcome = 'success') OR (event = 'restore_result' AND properties.outcome = 'restored') OR toString(properties.pro_active) = 'true') paid
     FROM events WHERE ${APP} AND timestamp > now() - INTERVAL 180 DAY
     GROUP BY person_id ORDER BY last_seen DESC LIMIT 1000`)]);
@@ -52,7 +53,7 @@ async function list(key) {
       installed: r.installed && !String(r.installed).startsWith('1970') ? r.installed : null,
       firstSeen: r.first_seen, lastSeen: r.last_seen,
       os: r.os || '', version: r.version || '', country: r.country || '',
-      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, earn: earn(r),
+      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, shared: r.shared > 0, earn: earn(r),
     })),
   };
 }
@@ -80,7 +81,7 @@ const clean = (v) => (v == null || v === 'null' || v === '\\N' ? '' : String(v))
 
 async function detail(key, id) {
   const W = `${APP} AND toString(person_id) = '${id}'`;
-  const [about, versions, events, screens, daily, sessions, timeline, adRows, buyRows, rates] = await Promise.all([
+  const [about, versions, events, screens, daily, sessions, timeline, adRows, buyRows, rates, flags, shareRows] = await Promise.all([
     hogql(key, `SELECT min(timestamp) first_seen, max(timestamp) last_seen,
         argMax(toString(properties.$os), timestamp) os, argMax(toString(properties.$os_version), timestamp) os_version,
         argMax(toString(properties.$device_name), timestamp) device, argMax(toString(properties.$app_version), timestamp) version,
@@ -105,6 +106,19 @@ async function detail(key, id) {
     hogql(key, `SELECT event, toString(properties.outcome) outcome, toString(properties.plan) plan, count() n FROM events
       WHERE ${W} AND event IN ('paywall_viewed', 'purchase_started', 'purchase_result', 'restore_result') GROUP BY event, outcome, plan`),
     adRates(),
+    hogql(key, `SELECT
+        argMaxIf(toString(properties.theme), timestamp, isNotNull(properties.theme)) theme,
+        argMaxIf(toString(properties.accent), timestamp, isNotNull(properties.accent)) accent,
+        argMaxIf(toString(properties.font), timestamp, isNotNull(properties.font)) font,
+        argMaxIf(toString(properties.language), timestamp, isNotNull(properties.language)) language,
+        argMaxIf(toString(properties.push_on), timestamp, isNotNull(properties.push_on)) push_on,
+        argMaxIf(toString(properties.has_application), timestamp, isNotNull(properties.has_application)) has_application,
+        argMaxIf(toString(properties.has_milestone), timestamp, isNotNull(properties.has_milestone)) has_milestone,
+        argMaxIf(toString(properties.shared_timeline), timestamp, isNotNull(properties.shared_timeline)) shared_timeline,
+        countIf(isNotNull(properties.theme)) flagged
+      FROM events WHERE ${W}`),
+    hogql(key, `SELECT toString(properties.action) action, toString(properties.outcome) outcome, count() n, max(timestamp) last_at
+      FROM events WHERE ${W} AND event = 'community_share_result' GROUP BY action, outcome`),
   ]);
   const a = about[0] ?? {};
   const installed = clean(a.installed) && !String(a.installed).startsWith('1970') ? a.installed : null;
@@ -123,6 +137,14 @@ async function detail(key, id) {
         return { format: f, loaded: r.n, estimate: per == null ? null : per * r.n };
       }),
     },
+    settings: (() => {
+      const f = flags[0] ?? {};
+      if (!Number(f.flagged)) return null; // an install that has not run the update that reports these
+      const yn = (v) => (clean(v) === 'true' ? true : clean(v) === 'false' ? false : null);
+      return { theme: clean(f.theme), accent: clean(f.accent), font: clean(f.font), language: clean(f.language),
+        pushOn: yn(f.push_on), hasApplication: yn(f.has_application), hasMilestone: yn(f.has_milestone), sharedTimeline: yn(f.shared_timeline) };
+    })(),
+    community: shareRows.map((r) => ({ action: clean(r.action), outcome: clean(r.outcome), n: r.n, last: r.last_at })),
     purchases: buyRows.map((r) => ({ event: r.event, outcome: clean(r.outcome), plan: clean(r.plan), n: r.n })),
     versions: versions.map((r) => ({ version: clean(r.v), first: r.first_at, last: r.last_at, events: r.n })),
     eventCounts: events.map((r) => ({ key: r.event, n: r.n })),

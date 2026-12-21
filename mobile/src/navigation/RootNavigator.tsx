@@ -30,6 +30,7 @@ import NotificationsScreen from '@/features/notifications/screens/NotificationsS
 import ProcessingTimesScreen from '@/features/tracker/screens/ProcessingTimesScreen';
 import CommunityTimelineScreen from '@/features/community/screens/CommunityTimelineScreen';
 import { initAds, showAppOpenAd, takeAppOpenAdTurn } from '@/services/adsService';
+import { startAppFlags } from '@/services/appFlags';
 import { useAdFreeStore } from '@/store/adFreeStore';
 import { isProAdFree, useProStore } from '@/store/proStore';
 import { trackScreen } from '@/services/analyticsService';
@@ -66,6 +67,7 @@ export default function RootNavigator() {
   const syncedLang = useRef<string | null>(null);
 
   useEffect(() => {
+    startAppFlags();
     loadDraws().catch(() => {});
     useApplicationStore.getState().load().catch(() => {});
     // Home reads milestones (last milestone, logged final decision) before the

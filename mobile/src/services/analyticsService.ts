@@ -11,7 +11,9 @@ import type { PushRegisterFailure } from '@/services/pushService';
  * install gets a random PostHog ID, so DAU, retention and funnels work without
  * any account.
  *
- * Every event also carries `pro_active`, a yes/no flag for an active Pro subscription (see setProFlag).
+ * Every event also carries `pro_active` (yes/no, see setProFlag) and a few app settings and progress
+ * flags (theme, accent, language, font, notifications on, tracking an application, has milestones, has
+ * shared a timeline) from services/appFlags. All are enums or yes/no, never content.
  *
  * What is never sent: calculator inputs, CRS scores, timeline or checklist
  * contents. There is no `identify()`, no person properties and no session
@@ -137,6 +139,20 @@ export function setProFlag(active: boolean): void {
   if (!analytics || active === lastPro) return;
   lastPro = active;
   void Promise.resolve(analytics.register({ pro_active: active })).catch(() => {});
+}
+
+/** Plain settings and progress flags attached to every event (see services/appFlags). Values are enums or yes/no. */
+export type AppFlags = Record<string, string | boolean>;
+const flagState: AppFlags = {};
+
+/** Merges `flags` into the properties every later event carries; sends nothing when none changed. */
+export function setAppFlags(flags: AppFlags): void {
+  if (!analytics) return;
+  let changed = false;
+  for (const [k, v] of Object.entries(flags)) {
+    if (flagState[k] !== v) { flagState[k] = v; changed = true; }
+  }
+  if (changed) void Promise.resolve(analytics.register({ ...flagState })).catch(() => {});
 }
 
 let lastScreen: string | null = null;
