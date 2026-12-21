@@ -305,6 +305,15 @@ td.gr{color:var(--good);font-weight:600}
 /* Worker page */
 .wk-note{color:var(--ink3);font-size:12.5px;margin:2px 4px 14px}
 
+/* Expenses */
+.ex-list{display:flex;flex-direction:column;margin:6px -8px -6px}
+.ex-row{display:grid;grid-template-columns:minmax(200px,2fr) minmax(180px,2fr) 130px;gap:16px;align-items:center;padding:13px 14px;border-radius:14px}
+.ex-row:hover{background:var(--raise)}.ex-row b{font-weight:500;font-size:14px}
+.ex-row small{display:block;color:var(--ink3);font-size:12px;margin-top:2px}
+.ex-b{color:var(--ink2);font-size:13px}.ex-a{text-align:right;font:500 14px var(--mono)}.ex-a small{font:400 11.5px var(--mono)}
+.ex-tot{border-top:1px solid var(--line);border-radius:0;margin-top:4px}.ex-tot:hover{background:none}
+@media (max-width:760px){.ex-row{grid-template-columns:minmax(0,1fr) auto}.ex-b{grid-column:1;order:3}}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .nbadge[hidden]{display:none}
@@ -427,6 +436,7 @@ const ICONS = {
   dash: '<rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/>',
   forget: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 9.5l4 4M14 9.5l-4 4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1 0 8.5z"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -474,6 +484,7 @@ const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<
 <a class="navi" href="#admob" data-view="admob">${icon('dollar')}<span class="nl">Revenue</span></a>
 <a class="navi" href="#subs" data-view="subs">${icon('users')}<span class="nl">Subscriptions</span></a>
 <a class="navi" href="#push" data-view="worker">${icon('bell')}<span class="nl">Push notifications</span></a>
+<a class="navi" href="#expenses" data-view="expenses">${icon('receipt')}<span class="nl">Expenses</span></a>
 <details class="navgroup" open><summary class="navi">${icon('chat')}<span class="nl">Community</span><span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">${icon('chev')}</span></summary>
 <a class="navi sub" href="#community" data-view="cdash">Dashboard</a>
 <a class="navi sub" href="#community-timelines" data-view="community">Timelines</a></details></nav>
@@ -678,8 +689,32 @@ kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_c
 function admobIn(a){if(!a||RC.cur==='CAD'||!RC.data||!RC.data.rate)return a;const r=RC.data.rate;
 const sc=o=>Array.isArray(o)?o.map(sc):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,(k==='earnings'||k==='ios'||k==='android'||k==='ecpm')&&typeof v==='number'?v/r:(k==='cur'||k==='prev')&&Array.isArray(v)?v.map(x=>x/r):sc(v)])):o;
 const c=sc(a);c.currency='USD';return c}
+// Running costs, from the receipts in your email. usd and cad are what was charged, when the receipt shows it;
+// the other currency is converted at today's rate.
+var EXPENSES=[
+{name:'Apple Developer Program',note:'App Store account · auto-renews · order W1415137420 (C$119 + C$13.09 tax)',cad:132.09,every:'year',paid:'2026-06-26'},
+{name:'Google Play Console',note:'Play developer account · one-time registration fee, tax included',usd:25,every:'once',paid:'2026-06-09'},
+{name:'crspulse.com',note:'Domain · Cloudflare Registrar · auto-renew is OFF · renews at US$11.17 plus tax',usd:12.4,cad:17.7,every:'year',paid:'2026-06-19'}];
+function expensesSection(a){var d=LAST,rate=RC.data&&RC.data.rate?RC.data.rate:null,usd=RC.cur==='USD',fb=!rate,rt=rate||1.37;
+var amt=function(e){return usd?(e.usd!=null?e.usd:e.cad/rt):(e.cad!=null?e.cad:e.usd*rt)},mny=function(v){return money(v,RC.cur)};
+var yearly=EXPENSES.filter(function(e){return e.every==='year'}).reduce(function(x,e){return x+amt(e)},0),once=EXPENSES.filter(function(e){return e.every==='once'}).reduce(function(x,e){return x+amt(e)},0);
+var first=yearly+once,rcBy=RC.data&&RC.data.periods?RC.data.periods[RC.cur]:null,earned=(a&&a.lifetime?a.lifetime.earnings:0)+(rcBy?rcBy.lifetime:0),net=earned-first;
+var dt=function(y,m,dd){return new Date(y,m-1,dd).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'})};
+var parts=function(e){var p=e.paid.split('-');return [+p[0],+p[1],+p[2]]};
+var bill=function(e){var p=parts(e);if(e.every==='once')return 'One time · paid '+dt(p[0],p[1],p[2]);return 'Every year · paid '+dt(p[0],p[1],p[2])+', renews '+dt(p[0]+1,p[1],p[2])};
+var conv=function(e){return (usd?e.usd==null:e.cad==null)?'<small>converted</small>':''};
+var rows='<div class="ex-list">'+EXPENSES.map(function(e){return '<div class="ex-row"><div><b>'+esc(e.name)+'</b><small>'+esc(e.note)+'</small></div><div class="ex-b">'+esc(bill(e))+'</div><div class="ex-a">'+mny(amt(e))+conv(e)+'</div></div>'}).join('')+
+'<div class="ex-row ex-tot"><div><b>First year in total</b></div><div class="ex-b">then about '+mny(yearly)+' a year</div><div class="ex-a">'+mny(first)+'</div></div></div>';
+var next=EXPENSES.filter(function(e){return e.every==='year'}).map(function(e){var p=parts(e);return {e:e,t:new Date(p[0]+1,p[1]-1,p[2]).getTime()}}).sort(function(x,y){return x.t-y.t})[0];
+var nd=next?new Date(next.t):null,days=next?Math.max(0,Math.ceil((next.t-Date.now())/864e5)):0;
+var foot='Amounts come from your receipts: Apple order W1415137420 (C$119 plus C$13.09 tax), the Google Play receipt (US$25.00, tax included; the CAD charge on your Visa is not in the email, so it is converted) and the Cloudflare receipt (US$11.61, charged as C$17.11 in June). The domain line shows the estimate for next year: the Cloudflare renewal price US$11.17 plus about 11% tax. Renewal dates are one year after the purchase. Apple auto-renewal is on at C$119 plus tax, but Apple shows the exact date in your developer account, and Cloudflare shows the domain expiring Jun 19, 2027 with auto-renew off.'+(fb?' No USD rate yet, so converted amounts use an estimated 1.37.':'');
+return '<div class="kpis">'+kpi('dollar','First year',mny(first),'<span class="d">accounts + domain</span>')+kpi('chat','Every year after',mny(yearly),'<span class="d">Apple + domain</span>')+
+kpi('target','Next renewal',nd?dt(nd.getFullYear(),nd.getMonth()+1,nd.getDate()):'–','<span class="d">'+(next?esc(next.e.name)+' · in '+days+' days':'')+'</span>')+
+kpi('users','Earned so far',mny(earned),'<span class="d">ads + subscriptions, lifetime</span>')+kpi('key','Net so far',(net<0?'−':'')+mny(Math.abs(net)),'<span class="d">'+(net<0?'still to earn back':'earned above costs')+'</span>')+'</div>'+
+'<div class="grid">'+card('Costs','Developer accounts and domain',rows,'wide')+'</div><div class="wk-note">'+esc(foot)+'</div>'}
 function buildMoney(){const d=LAST;if(!d)return;const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
 const a=admobIn(d.admob),note=d.admob&&RC.cur==='USD'&&!(RC.data&&RC.data.rate)?' · CAD (no USD rate yet)':'';
+views.expenses={title:'Expenses',meta:'Developer accounts and domain · '+RC.cur+' · from your receipts',html:expensesSection(a)};
 views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError)};
 views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(a?' · '+a.currency+(a.currency!==d.admob.currency?' (converted from '+d.admob.currency+' at '+RC.data.rate.toFixed(3)+')':'')+' · days in '+a.timeZone:'')+note+' · '+upd,html:admobSection(a,d.admobError,d.summary.users_7)};
 buildOverview(a,d)}
@@ -803,7 +838,7 @@ function render(d){
 if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(admobIn(LAST.admob),LAST);if(current()==='summary')show()}}).catch(function(){});
 LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildUsage();buildMoney();setCur(RC.cur);if(typeof bellUpdate==='function')bellUpdate();}
 const views={};let statsErr='';
-const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#push':'worker','#worker':'worker','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
+const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#expenses':'expenses','#push':'worker','#worker':'worker','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
 function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=['summary','posthog','admob','subs','worker'].indexOf(k)<0;wkFill();
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
