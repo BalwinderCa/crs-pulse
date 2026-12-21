@@ -304,6 +304,19 @@ td.gr{color:var(--good);font-weight:600}
 
 /* Worker page */
 .wk-note{color:var(--ink3);font-size:12.5px;margin:2px 4px 14px}
+.us-bar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.us-bar input,.us-bar select{height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit;font-size:13px}
+.us-bar input{flex:1 1 220px;min-width:160px}
+.us-h,.us-r{display:grid;grid-template-columns:minmax(150px,2fr) 80px 70px 60px minmax(90px,1fr) minmax(90px,1fr) 60px 70px;gap:12px;align-items:center;padding:12px 14px}
+.us-h{color:var(--ink3);font-size:12px}
+.us-r{border-radius:14px;cursor:pointer;font-size:13px}
+.us-r:hover,.us-r:focus-visible{background:var(--raise);outline:0}
+.us-r b{font-weight:600}.us-r small{display:block;color:var(--ink3);font-size:11.5px}
+.us-back{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;height:34px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer;margin:0 0 14px}
+.us-s{color:var(--ink3);font-size:12px;margin:16px 4px 6px}
+.us-e{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:7px 14px;font-size:13px;border-radius:10px}
+.us-e:hover{background:var(--raise)}.us-e time{color:var(--ink3)}.us-e small{color:var(--ink3);margin-left:8px}
+@media (max-width:900px){.us-h{display:none}.us-r{grid-template-columns:minmax(0,1fr) auto}.us-r>:nth-child(n+3){display:none}}
 
 /* Expenses */
 .ex-list{display:flex;flex-direction:column;margin:6px -8px -6px}
@@ -436,6 +449,7 @@ const ICONS = {
   dash: '<rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/>',
   forget: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 9.5l4 4M14 9.5l-4 4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1 0 8.5z"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
@@ -481,6 +495,7 @@ const LOGIN_CODE = `<main class="login"><div class="card">${LOGIN_HEAD('This dev
 const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span class="bn">CRS Pulse</span><button type="button" class="sidetoggle" id="sidetoggle" aria-label="Collapse sidebar" aria-expanded="true">${icon('panel')}</button></div>
 <nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('dash')}<span class="nl">Dashboard</span></a>
 <a class="navi" href="#posthog" data-view="posthog">${icon('users')}<span class="nl">App usage</span></a>
+<a class="navi" href="#users" data-view="users">${icon('person')}<span class="nl">Users</span></a>
 <a class="navi" href="#admob" data-view="admob">${icon('dollar')}<span class="nl">Revenue</span></a>
 <a class="navi" href="#subs" data-view="subs">${icon('users')}<span class="nl">Subscriptions</span></a>
 <a class="navi" href="#push" data-view="worker">${icon('bell')}<span class="nl">Push notifications</span></a>
@@ -838,11 +853,12 @@ function render(d){
 if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(admobIn(LAST.admob),LAST);if(current()==='summary')show()}}).catch(function(){});
 LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildUsage();buildMoney();setCur(RC.cur);if(typeof bellUpdate==='function')bellUpdate();}
 const views={};let statsErr='';
-const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#expenses':'expenses','#push':'worker','#worker':'worker','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
+const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#expenses':'expenses','#users':'users','#push':'worker','#worker':'worker','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
 function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=['summary','posthog','admob','subs','worker'].indexOf(k)<0;wkFill();
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
 if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · CRS Pulse';if(!document.getElementById('cm'))setTimeout(cmMount);return}
+if(k==='users'){$('#title').textContent='Users';document.title='Users · CRS Pulse';if(!document.getElementById('us'))setTimeout(usMount);return}
 if(k==='worker'){$('#title').textContent='Push notifications';document.title='Push notifications · CRS Pulse';if(!document.getElementById('wk'))setTimeout(wkMount);else if(WKD)wkRender(WKD);return}
 if(k==='cdash'){$('#title').textContent='Community';document.title='Community · CRS Pulse';if(!document.getElementById('cd'))setTimeout(cdMount);return}
 $('#title').textContent=v?v.title:({summary:'Dashboard',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'CRS Pulse')+' · CRS Pulse';
@@ -1257,6 +1273,38 @@ if(t){body.avatar=av||null;body.aorMonth=aor||null;body.hidden=f.hidden.checked}
 sb.disabled=true;fe.textContent='';
 (t?cmApi('PATCH','id='+t.id,body):cmApi('POST','',body)).then(function(){document.getElementById('cm-dlg').close();return cmLoad()})
 .catch(function(e){fe.textContent=e.message}).then(function(){sb.disabled=false})}
+// ---- Users: anonymous installs from PostHog (via /api/ops-users) ----
+var USD=null,USQ='',USP='all';
+function usGet(q){return fetch('/api/ops-users'+q,{credentials:'same-origin'}).then(function(r){if(r.status===401){location.reload();throw new Error('Signed out')}return r.json().then(function(b){if(!r.ok)throw new Error(b.error||('Error '+r.status));return b})})}
+function usDate(v){var t=String(v).replace(' ','T');if(t.indexOf('Z')<0&&t.indexOf('+')<0&&t.length<=19)t+='Z';return new Date(t)}
+function usDay(v){if(!v)return '–';var d=usDate(v);return isNaN(d)?'–':d.toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'})}
+function usTime(v){var d=usDate(v);return isNaN(d)?'':d.toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function usAgo(v){var d=usDate(v),m=Math.round((Date.now()-d.getTime())/6e4);if(isNaN(m))return '–';if(m<2)return 'just now';if(m<60)return m+' min ago';if(m<1440)return Math.round(m/60)+' h ago';return Math.round(m/1440)+' d ago'}
+function usMount(){$('#meta').textContent='Anonymous installs · each has a random analytics ID, never a name or contact detail';$('#app').innerHTML='<div id="us"><div class="msg">Loading…</div></div>';
+usGet('').then(function(d){USD=d;usList()}).catch(function(e){var el=document.getElementById('us');if(el)el.innerHTML='<div class="msg">Could not load users: '+esc(e.message)+'</div>'})}
+function usList(){var el=document.getElementById('us');if(!el||!USD)return;
+var q=USQ.trim().toLowerCase(),rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';return (USP==='all'||USP===plat)&&(!q||r.name.toLowerCase().indexOf(q)>=0)});
+var week=Date.now()-7*864e5,fresh=USD.installs.filter(function(r){var t=usDate(r.installed||r.firstSeen).getTime();return t>=week}).length;
+var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=400?'the 400 most recently active, ':'')+'last 180 days</span>')+kpi('target','New this week',fmt(fresh),'<span class="d">first seen in 7 days</span>')+'</div>';
+out+='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'"><select id="us-p"><option value="all">All platforms</option><option value="ios"'+(USP==='ios'?' selected':'')+'>iPhone / iPad</option><option value="android"'+(USP==='android'?' selected':'')+'>Android</option></select></div>';
+var body='<div class="us-h"><span>Install</span><span>Platform</span><span>Version</span><span>Country</span><span>Installed</span><span>Last seen</span><span>Days</span><span>Events</span></div>';
+body+=rows.length?rows.slice(0,200).map(function(r){return '<div class="us-r" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b></span><span>'+esc(/android/i.test(r.os)?'Android':r.os||'–')+'</span><span>'+esc(r.version||'–')+'</span><span>'+esc(r.country||'–')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>';
+out+=card('Installs',rows.length+' shown'+(rows.length>200?' (first 200)':''),body,'wide');
+el.innerHTML=out;
+var qi=document.getElementById('us-q');qi.oninput=function(){USQ=qi.value;var pos=qi.selectionStart;usList();var n=document.getElementById('us-q');n.focus();n.setSelectionRange(pos,pos)};
+document.getElementById('us-p').onchange=function(){USP=this.value;usList()};
+el.querySelectorAll('.us-r').forEach(function(r){var go=function(){usOpen(r.dataset.id)};r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter')go()}})}
+function usLabel(e){var d=e.detail,n=e.event;
+if(n==='$screen')return 'Viewed '+(d||'a screen');if(n==='Application Opened')return 'Opened the app';if(n==='Application Installed')return 'Installed the app';
+if(n==='$autocapture')return 'Tapped'+(d?' on '+d:'');if(n==='Application Backgrounded')return 'Left the app';if(n==='Application Updated')return 'Updated the app';if(n==='ad_shown')return 'Ad loaded'+(d?' ('+d+')':'');
+return n+(d?' ('+d+')':'')}
+function usOpen(id){var el=document.getElementById('us');if(!el)return;el.innerHTML='<div class="msg">Loading…</div>';
+usGet('?id='+encodeURIComponent(id)).then(function(d){var inst=USD&&USD.installs.find(function(r){return r.id===id});
+var out='<button class="us-back" id="us-back">← All users</button>';
+if(inst)out+='<div class="kpis">'+kpi('person','Install',esc(d.name),'<span class="d">'+esc((/android/i.test(inst.os)?'Android':inst.os||'')+' · '+(inst.version||'?')+' · '+(inst.country||'?'))+'</span>')+kpi('target','Installed',inst.installed?usDay(inst.installed):usDay(inst.firstSeen),'<span class="d">'+(inst.installed?'install event':'first seen')+'</span>')+kpi('users','Active days',fmt(inst.days),'<span class="d">'+fmt(inst.sessions)+(inst.sessions===1?' session':' sessions')+'</span>')+kpi('chat','Events',fmt(inst.events),'<span class="d">'+fmt(inst.ads)+' ads loaded</span>')+'</div>';
+var list='',last='';d.events.forEach(function(e){if(e.session!==last){last=e.session;list+='<div class="us-s">Session · '+usTime(e.at)+'</div>'}list+='<div class="us-e"><time>'+usTime(e.at)+'</time><span>'+esc(usLabel(e))+'</span></div>'});
+out+=card('Activity','Newest first · latest '+d.events.length+' events, no inputs, scores or text',list||'<div class="msg">No events.</div>','wide');
+el.innerHTML=out;document.getElementById('us-back').onclick=usList}).catch(function(e){el.innerHTML='<button class="us-back" id="us-back">← All users</button><div class="msg">Could not load this install: '+esc(e.message)+'</div>';document.getElementById('us-back').onclick=usList})}
 `;
 
 export default function handler(req, res) {

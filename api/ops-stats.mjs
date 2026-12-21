@@ -98,7 +98,7 @@ export const QUERIES = {
         GROUP BY person_id)`,
 };
 
-async function hogql(key, query) {
+export async function hogql(key, query) {
   const r = await fetch(`https://us.posthog.com/api/projects/${PROJECT}/query/`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
