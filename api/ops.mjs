@@ -282,6 +282,20 @@ td.gr{color:var(--good);font-weight:600}
 .top .hdot{border-color:var(--canvas)}
 @media (max-width:760px){.top,.top.top{padding:14px 16px 2px;position:static}.top h1,.top.top h1{font-size:22px}}
 
+/* Community dashboard: Needs review list */
+.rv-list{display:flex;flex-direction:column;gap:2px;margin:2px -8px -6px}
+.rv-row{display:grid;grid-template-columns:minmax(180px,2fr) minmax(110px,1fr) 120px 110px 28px;gap:16px;align-items:center;padding:11px 14px;border-radius:14px;cursor:pointer;transition:background .12s}
+.rv-row:hover,.rv-row:focus-visible{background:var(--raise);outline:none}
+.rv-row.is-hidden .c-who,.rv-row.is-hidden .c-prog{opacity:.55}
+.rv-row small{display:block;color:var(--ink3);font-size:12px;margin-top:1px}
+.rv-chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--raise);color:var(--ink2)}
+.rv-chip.hot{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.rv-go{color:var(--ink3);display:grid;place-items:center}.rv-go svg{width:18px;height:18px}.rv-row:hover .rv-go{color:var(--ink)}
+.rv-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:30px 12px;text-align:center}
+.rv-empty b{font-weight:500;font-size:14px}.rv-empty small{color:var(--ink3);font-size:12.5px}
+.rv-ok{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--s1) 16%,transparent);color:var(--s1);margin-bottom:6px}.rv-ok svg{width:20px;height:20px}
+@media (max-width:760px){.rv-row{grid-template-columns:minmax(0,1fr) auto 20px;gap:8px 12px}.rv-row .c-prog,.rv-row .c-state{display:none}}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .nbadge[hidden]{display:none}
@@ -816,10 +830,14 @@ function cdRender(d){var el=document.getElementById('cd');if(!el)return;
 var pct=function(a,b){return b?Math.round(a/b*100)+'%':'–'};
 var none='<div class="msg">Nothing yet.</div>';
 var bars=function(list,map){return list.length?hbars(list.map(function(x){return {key:map?(map[x.key]||x.key):String(x.key).toUpperCase(),n:x.n}}),8,'timelines'):none};
-var review=d.review.length?'<table><thead><tr><th>Name</th><th>Program</th><th class="num">Reports</th><th>Status</th><th></th></tr></thead><tbody>'+
-d.review.map(function(t){return '<tr><td><div class="who">'+buddySvg(t.avatar,t.alias||'Anonymous',28)+'<div><b>'+esc(t.alias||'Anonymous')+'</b><small>'+esc(t.id.slice(0,8))+'</small></div></div></td><td>'+esc(t.program.toUpperCase())+'</td><td class="num">'+t.reports+'</td><td>'+
-(t.hidden?'<span class="pill hid">Hidden</span>':'<span class="pill">Visible</span>')+'</td><td><div class="acts"><button class="btn" data-cd-open="'+esc(t.id)+'">Open</button></div></td></tr>'}).join('')+'</tbody></table>'
-:'<div class="msg">No reports. Nothing to review.</div>';
+var review=d.review.length?'<div class="rv-list">'+d.review.map(function(t){var n=t.reports||0,name=t.alias||'Anonymous',sev=n>=3?' hot':'';
+return '<div class="rv-row'+(t.hidden?' is-hidden':'')+'" data-cd-open="'+esc(t.id)+'" role="button" tabindex="0">'+
+'<div class="c-who">'+buddySvg(t.avatar,name,38)+'<div><b>'+esc(name)+'</b><small>'+esc(t.id.slice(0,8))+'</small></div></div>'+
+'<div class="c-prog"><span class="tl-prog">'+esc(String(t.program||'').replace('_',' ').toUpperCase())+'</span><small>'+(t.aorMonth?'AOR '+esc(cvMonth(t.aorMonth)):'No AOR month')+'</small></div>'+
+'<div class="rv-n"><span class="rv-chip'+sev+'">'+n+' report'+(n===1?'':'s')+'</span></div>'+
+'<div class="c-state"><span class="tl-dot'+(t.hidden?' off':'')+'"></span>'+(t.hidden?'Hidden':'Visible')+'</div>'+
+'<div class="rv-go" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>'}).join('')+'</div>'
+:'<div class="rv-empty"><span class="rv-ok"><svg viewBox="0 0 20 20"><path d="m5 10.5 3.2 3.2L15 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>All clear</b><small>No reported timelines to review.</small></div>';
 el.innerHTML='<div class="kpis">'+kpi('chat','Shared timelines',fmt(d.total),'<span class="d">'+fmt(d.active7)+' updated in the last 7 days</span>')+
 kpi('users','Visible in the app',fmt(d.visible),'<span class="d">'+pct(d.visible,d.total)+' of all</span>')+
 kpi('key','Hidden',fmt(d.hidden),'<span class="d">by reports or by you</span>')+
@@ -829,6 +847,7 @@ kpi('target','Reported',fmt(d.reported),'<span class="d">'+fmt(d.reports7)+' new
 card('By stage','Furthest step reached',bars(d.byStage,CD_STAGE))+
 card('Report reasons',fmt(d.reportsTotal)+' reports in total',d.byReason.length?hbars(d.byReason.map(function(x){return {key:CD_REASON[x.key]||x.key,n:x.n}}),4,'reports'):none)+'</div>'+
 '<div style="margin-top:12px"><a class="btn pri" href="#community-timelines" style="text-decoration:none;display:inline-block">Manage timelines</a></div>';
+el.addEventListener('keydown',function(ev){if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('[data-cd-open]')){ev.preventDefault();ev.target.click()}});
 el.addEventListener('click',function(ev){var b=ev.target.closest('[data-cd-open]');if(!b)return;
 CM.q=b.dataset.cdOpen;CM.status='all';CM.offset=0;CM.f={program:'',aor:'',stage:'',sort:''};var old=document.getElementById('cm');if(old)old.remove();location.hash='#community-timelines'})}
 
