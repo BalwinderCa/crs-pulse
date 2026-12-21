@@ -182,6 +182,21 @@ td.gr{color:var(--good);font-weight:600}
 .side{position:sticky;top:0;height:auto;border-radius:0;flex-direction:row;align-items:center;padding:10px 14px}
 .panel{border-radius:0}.top{padding:14px 16px 2px}.top h1{font-size:22px}.main{padding:8px 16px 40px}}
 
+/* CRS Pulse mark + collapsible sidebar */
+.mark{background:none;overflow:hidden;color:inherit}.mark img{display:block;width:100%;height:100%;border-radius:9px}
+.sidetoggle{margin-left:auto;border:0;background:none;color:var(--ink3);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;padding:0}
+.sidetoggle:hover{background:var(--raise);color:var(--ink)}
+.shell{transition:grid-template-columns .2s ease}
+@media (min-width:761px){
+.shell.collapsed{grid-template-columns:76px minmax(0,1fr)}
+.collapsed .side{padding:18px 10px}
+.collapsed .brand{flex-direction:column;gap:10px;padding:0;align-items:center}
+.collapsed .sidetoggle{margin:0}
+.collapsed .brand .bn,.collapsed .nl,.collapsed .navi small,.collapsed .caret,.collapsed .nbadge,.collapsed .navi.sub{display:none}
+.collapsed .navi{justify-content:center;padding:11px 0}
+.collapsed .navgroup summary{justify-content:center}}
+@media (max-width:760px){.sidetoggle{display:none}}
+
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
 .navgroup .caret{margin-left:auto;color:var(--ink3);font-size:11px;transition:transform .15s}
@@ -287,6 +302,7 @@ dialog.cv{width:min(620px,calc(100vw - 32px));max-height:min(86vh,900px);overflo
 // Lucide-style 24px stroke icons, inlined (the CSP allows no external images).
 const ICONS = {
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   dollar: '<circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.8 0-3 .9-3 2.2 0 3.2 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.7-3.1-1.8M12 6v1.6M12 16.6V18"/>',
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>',
@@ -304,11 +320,14 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 };
 const icon = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
-const MARK = `<span class="mark">${icon('pulse')}</span>`;
+// The app's leaf-only mark (web/assets/logo-mark-64.png, favicon.png), inlined: this host redirects other paths to crspulse.com.
+const LOGO = 'data:image/png;base64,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';
+const FAVICON = 'data:image/png;base64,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';
+const MARK = `<span class="mark"><img src="${LOGO}" alt="" width="28" height="28"></span>`;
 
 const page = (nonce, body, script) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Pulse HQ</title><style>${CSS}</style>
+<title>CRS Pulse</title><link rel="icon" type="image/png" href="${FAVICON}"><link rel="apple-touch-icon" href="${LOGO}"><style>${CSS}</style>
 <script nonce="${nonce}">try{var t=localStorage.getItem('ops-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head><body>${body}
 <script nonce="${nonce}">${script}</script></body></html>`;
@@ -324,7 +343,7 @@ e.textContent=r.status===401?(f.passphrase?'Passphrase or code is wrong.':'That 
 catch{e.textContent='Network error.'}f.code.value='';b.disabled=false;b.textContent='Sign in';f.code.focus();});`;
 
 const CODE_FIELD = (autofocus) => `<label>Authenticator code<input name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required${autofocus ? ' autofocus' : ''}></label>`;
-const LOGIN_HEAD = (sub) => `<div class="brand">${MARK}<span>Pulse HQ<small>CRS Pulse</small></span></div><div class="sub">${sub}</div>`;
+const LOGIN_HEAD = (sub) => `<div class="brand">${MARK}<span>CRS Pulse<small>Admin</small></span></div><div class="sub">${sub}</div>`;
 
 // Full login: passphrase + code, with the option to remember this browser for 90 days.
 const LOGIN_FULL = `<main class="login"><div class="card">${LOGIN_HEAD('App stats. Private.')}
@@ -337,16 +356,16 @@ const LOGIN_CODE = `<main class="login"><div class="card">${LOGIN_HEAD('This dev
 <form id="f" autocomplete="on">${CODE_FIELD(true)}
 <div class="err" id="e" role="alert"></div><button type="submit">Sign in</button></form></div></main>`;
 
-const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span>Pulse HQ</span></div>
-<nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('dash')}Dashboard</a>
-<a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage</a>
-<a class="navi" href="#admob" data-view="admob">${icon('dollar')}Revenue</a>
-<a class="navi" href="#subs" data-view="subs">${icon('users')}Subscriptions</a>
-<details class="navgroup" open><summary class="navi">${icon('chat')}Community<span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">▾</span></summary>
+const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span class="bn">CRS Pulse</span><button type="button" class="sidetoggle" id="sidetoggle" aria-label="Collapse sidebar" aria-expanded="true">${icon('panel')}</button></div>
+<nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('dash')}<span class="nl">Dashboard</span></a>
+<a class="navi" href="#posthog" data-view="posthog">${icon('users')}<span class="nl">App usage</span></a>
+<a class="navi" href="#admob" data-view="admob">${icon('dollar')}<span class="nl">Revenue</span></a>
+<a class="navi" href="#subs" data-view="subs">${icon('users')}<span class="nl">Subscriptions</span></a>
+<details class="navgroup" open><summary class="navi">${icon('chat')}<span class="nl">Community</span><span class="nbadge" id="cm-badge" hidden></span><span class="caret" aria-hidden="true">▾</span></summary>
 <a class="navi sub" href="#community" data-view="cdash">Dashboard</a>
 <a class="navi sub" href="#community-timelines" data-view="community">Timelines</a></details></nav>
-<div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('forget')}<span>Forget this device</span></button>
-<button class="navi" id="out">${icon('logout')}<span>Sign out</span></button></div></aside>
+<div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('forget')}<span class="nl">Forget this device</span></button>
+<button class="navi" id="out">${icon('logout')}<span class="nl">Sign out</span></button></div></aside>
 <div class="panel"><div class="top"><h1 id="title">App usage</h1>
 <label class="selpill" id="perwrap" hidden>${icon('calendar')}<select id="persel" aria-label="Period"></select></label>
 <div class="seg" id="cur" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="false">🇺🇸 USD</button><button data-cur="CAD" aria-pressed="false">🇨🇦 CAD</button></div>
@@ -487,6 +506,9 @@ const best=a.days.reduce((b,x)=>x.earnings>b.earnings?x:b,a.days[0]);
 const daily='<details class="card wide"><summary><h2>Daily detail</h2><span class="sub">Every day of the last 30, newest first</span></summary><table><thead><tr><th>Day</th><th class="num">Earnings</th><th class="num">iOS</th><th class="num">Android</th><th class="num">Requests</th><th class="num">Impr.</th><th class="num">Match</th><th class="num">Show</th><th class="num">eCPM</th><th class="num">Clicks</th></tr></thead><tbody>'+
 a.days.slice().reverse().map(x=>'<tr><td>'+day(x.d)+'</td><td class="num">'+m(x.earnings)+'</td><td class="num">'+m(x.ios)+'</td><td class="num">'+m(x.android)+'</td><td class="num">'+fmt(x.requests)+'</td><td class="num">'+fmt(x.impressions)+'</td><td class="num">'+(x.requests?pc(x.matched/x.requests):'–')+'</td><td class="num">'+(x.matched?pc(x.impressions/x.matched):'–')+'</td><td class="num">'+m(x.ecpm)+'</td><td class="num">'+fmt(x.clicks)+'</td></tr>').join('')+'</tbody></table></details>';
 const l7=a.last7,p7=a.prev7;
+const adBy={today:a.today,d7:a.last7,d30:a.last30,month:a.monthToDate,lastMonth:a.lastMonth,lifetime:a.lifetime||a.last30};
+const cur=adBy[PER]||l7,prv=PER==='today'?a.yesterday:PER==='d7'?a.prev7:null,pl=PLOW[PER]||'7 days',vsT=PER==='today'?'vs yesterday':'vs prior 7 days';
+const dd=(c,p,f)=>prv&&p>0?delta(c,p,{prev:f(p),vs:vsT}):'<span class="d">'+pl+'</span>';
 // Revenue growth: daily (30 days), weekly (last four full 7-day blocks), monthly (6 months).
 const wk=[];for(let s=a.days.length-28;s<a.days.length;s+=7){const ch=a.days.slice(Math.max(0,s),s+7);if(ch.length)wk.push({lab:day(ch[0].d),full:'Week of '+day(ch[0].d),v:Math.round(ch.reduce((x,y)=>x+y.earnings,0)*100)/100})}
 const growth=areaCard('rev','Revenue growth','Estimated earnings · best day '+day(best.d)+' ('+m(best.earnings)+')',{cur:'Days',money:true,fv:m,label:'Earnings',sets:{
@@ -494,17 +516,17 @@ Days:a.days.map(x=>({lab:day(x.d),full:dayLong(x.d),v:x.earnings})),Week:wk,
 Month:a.months?a.months.map(x=>({lab:monthLab(x.key),full:monthLong(x.key),v:x.earnings})):[]}});
 const src=gaugeCard('Revenue by source','By ad format, last 7 days',a.formats.map(f=>({key:label(f.key),n:f.earnings})),m,m(l7.earnings),
 '<div class="d" style="margin-top:2px">'+delta(l7.earnings,p7.earnings,{prev:m(p7.earnings)})+'</div>');
-return '<div class="kpis">'+kpi('dollar','Earnings, 7 days',m(l7.earnings),delta(l7.earnings,p7.earnings,{prev:m(p7.earnings)}))+
-kpi('calendar','This month so far',m(a.monthToDate.earnings),'<span class="d">last month '+m(a.lastMonth.earnings)+'</span>')+
-kpi('trend','eCPM, 7 days',m(l7.ecpm),delta(l7.ecpm,p7.ecpm,{prev:m(p7.ecpm)}))+
-kpi('target','Match rate, 7 days',pc(l7.matchRate),delta(l7.matchRate,p7.matchRate,{prev:pc(p7.matchRate)}))+'</div>'+
+return '<div class="kpis">'+kpi('dollar','Earnings, '+pl,m(cur.earnings),dd(cur.earnings,prv?prv.earnings:0,m))+
+kpi('calendar','Impressions, '+pl,fmt(cur.impressions),dd(cur.impressions,prv?prv.impressions:0,fmt))+
+kpi('trend','eCPM, '+pl,m(cur.ecpm),dd(cur.ecpm,prv?prv.ecpm:0,m))+
+kpi('target','Match rate, '+pl,pc(cur.matchRate),dd(cur.matchRate,prv?prv.matchRate:0,pc))+'</div>'+
 '<div class="grid hero">'+src+growth+'</div>'+
 '<div class="minis">'+mini('Today so far',m(a.today.earnings),fmt(a.today.impressions)+' impressions')+
 mini('Yesterday',m(a.yesterday.earnings),fmt(a.yesterday.impressions)+' impr. · '+fmt(a.yesterday.clicks)+' clicks')+
 mini('Last 30 days',m(a.last30.earnings),fmt(a.last30.impressions)+' impressions')+
-mini('Show rate, 7 days',pc(l7.showRate),fmt(l7.impressions)+' of '+fmt(l7.matched)+' filled ads seen')+
-mini('Click rate, 7 days',pc(l7.ctr),fmt(l7.clicks)+' clicks')+
-mini('Per 100 users',users7?m(l7.earnings/users7*100):'–',users7?fmt(users7)+' active users (PostHog)':'no PostHog users')+'</div>'+
+mini('Show rate, '+pl,pc(cur.showRate),fmt(cur.impressions)+' of '+fmt(cur.matched)+' filled ads seen')+
+mini('Click rate, '+pl,pc(cur.ctr),fmt(cur.clicks)+' clicks')+
+mini('Per 100 users, 7 days',users7?m(l7.earnings/users7*100):'–',users7?fmt(users7)+' active users (PostHog)':'no PostHog users')+'</div>'+
 '<div class="grid">'+card('Earnings per day','Last 30 days by platform',columns(a.days,['ios','android'],['iOS','Android'],{fv:m,money:true,wide:true}),'wide')+'</div>'+
 '<div class="grid two">'+card('Impressions per day','Last 30 days',columns(a.days,['impressions'],['Impressions']))+
 card('eCPM per day','Earnings per 1,000 impressions; small days swing a lot',columns(a.days,['ecpm'],['eCPM'],{fv:m,money:true}))+'</div>'+
@@ -528,6 +550,7 @@ const tiles=cu.order.map(k=>mini(M[k].name,val(k),sub(k)+asof(k))).join('');
 return '<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
 kpi('users','Active subscriptions',val('active_subscriptions'),'<span class="d">paying now</span>')+
 kpi('calendar','Active trials',val('active_trials'),'<span class="d">in a free period</span>')+
+kpi('dollar','Revenue, '+(PLOW[PER]||'7 days'),rc.periods&&rc.periods[RC.cur]?m(rc.periods[RC.cur][PER]):'–','<span class="d">selected period</span>')+
 kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_customers?M.new_customers.description:'')+'</span>')+'</div>'+
 '<div class="minis">'+tiles+'</div>'+
 '<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Amounts are RevenueCat\u2019s own conversion; Apple and Google payouts differ (fees, taxes).</div>'}
@@ -612,53 +635,75 @@ kpi('calendar','MRR',m(mrr),'<span class="d">'+fmt(subs)+' paying · '+fmt(trial
 const na0='<div class="msg">Not available right now.</div>';
 function setCur(c,keep){RC.cur=c;if(keep)localStorage.setItem('curPick',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur,true)});
-document.addEventListener('change',e=>{if(e.target.id!=='persel'||!LAST)return;PER=e.target.value;localStorage.setItem('per',PER);buildOverview(admobIn(LAST.admob),LAST);show()});
+document.addEventListener('change',e=>{if(e.target.id!=='persel'||!LAST)return;PER=e.target.value;localStorage.setItem('per',PER);buildUsage();buildMoney();show()});
 var LAST=null;
 
 
-function render(d){const s=d.summary,r=d.retention,ss=d.sessions,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+var USAGE={},USAGE_LOADING={};
+var PLOW={today:'today',d7:'7 days',d30:'30 days',month:'this month',lastMonth:'last month',lifetime:'lifetime'};
+function buildUsage(){const d=LAST;if(!d)return;
+const u=PER==='d7'?d:USAGE[PER];
 const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
+if(!u){views.posthog={title:'App usage',meta:'PostHog · '+upd,html:'<div class="msg">Loading…</div>'};
+if(!USAGE_LOADING[PER]){const want=PER;USAGE_LOADING[want]=1;
+fetch('/api/ops-stats?range='+want,{credentials:'same-origin'}).then(async r=>{if(r.status===401){location.reload();return}
+if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);USAGE[want]=await r.json();delete USAGE_LOADING[want];buildUsage();show()})
+.catch(e=>{delete USAGE_LOADING[want];views.posthog.html='<div class="msg">Could not load this period: '+esc(e.message)+'</div>';show()})}
+return}
+const s=u.summary,r=d.retention,ss=u.sessions,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–',pl=PLOW[PER]||'7 days';
+const dl=(c,p)=>PER==='lifetime'?'<span class="d">all time</span>':delta(c,p,{prev:fmt(p),vs:PER==='d7'?undefined:'vs previous period'});
 const evs='<table><thead><tr><th>Event</th><th class="num">Count</th><th class="num">Users</th></tr></thead><tbody>'+
-d.events.map(e=>'<tr><td>'+esc(e.key)+'</td><td class="num">'+fmt(e.n)+'</td><td class="num">'+fmt(e.users)+'</td></tr>').join('')+'</tbody></table>';
+u.events.map(e=>'<tr><td>'+esc(e.key)+'</td><td class="num">'+fmt(e.n)+'</td><td class="num">'+fmt(e.users)+'</td></tr>').join('')+'</tbody></table>';
 const ser=k=>d.daily.map(x=>({lab:day(x.d),full:dayLong(x.d),v:x[k]}));
 const growth=areaCard('dau','Daily activity','Last 30 days, UTC days · hover for a day',{cur:'Users',fv:fmt,label:'Daily activity',sets:{Users:ser('users'),Opens:ser('opens'),Installs:ser('installs')}});
-const plat=gaugeCard('Users by platform','Last 7 days',d.os.map(o=>({key:o.key,n:o.n})),fmt,fmt(s.users_7),
+const plat=gaugeCard('Users by platform',pl.charAt(0).toUpperCase()+pl.slice(1),u.os.map(o=>({key:o.key,n:o.n})),fmt,fmt(s.users_7),
 '<div class="d" style="margin-top:2px">active users · '+fmt(s.users_30)+' in 30 days</div>');
-views.posthog={title:'App usage',meta:'PostHog · excludes Apple review and Play pre-launch devices · '+upd,html:'<div class="kpis">'+
-kpi('users','Active users, 7 days',fmt(s.users_7),delta(s.users_7,s.users_prev,{prev:fmt(s.users_prev)}))+
-kpi('phone','App opens',fmt(s.opens_7),delta(s.opens_7,s.opens_prev,{prev:fmt(s.opens_prev)}))+
-kpi('download','Installs',fmt(s.installs_7),delta(s.installs_7,s.installs_prev,{prev:fmt(s.installs_prev)}))+
-kpi('activity','Sessions',fmt(s.sessions_7),delta(s.sessions_7,s.sessions_prev,{prev:fmt(s.sessions_prev)}))+'</div>'+
+views.posthog={title:'App usage',meta:'PostHog · '+pl+' · excludes Apple review and Play pre-launch devices · '+upd,html:'<div class="kpis">'+
+kpi('users','Active users, '+pl,fmt(s.users_7),dl(s.users_7,s.users_prev))+
+kpi('phone','App opens',fmt(s.opens_7),dl(s.opens_7,s.opens_prev))+
+kpi('download','Installs',fmt(s.installs_7),dl(s.installs_7,s.installs_prev))+
+kpi('activity','Sessions',fmt(s.sessions_7),dl(s.sessions_7,s.sessions_prev))+'</div>'+
 '<div class="grid hero">'+plat+growth+'</div>'+
-'<div class="minis">'+mini('Users, 30 days',fmt(s.users_30))+mini('Median session',dur(ss.median_s),fmt(ss.n)+' sessions in 7 days')+
+'<div class="minis">'+mini('Users, 30 days',fmt(s.users_30))+mini('Median session',dur(ss.median_s),fmt(ss.n)+' sessions, '+pl)+
 mini('Back in week 1',pct(r.week1,r.cohort),fmt(r.week1)+' of '+fmt(r.cohort)+' installed 8–30 days ago')+
 mini('Active after day 7',pct(r.later,r.cohort),fmt(r.later)+' users')+'</div>'+
-'<div class="grid">'+card('Installs per day','First launch after install',columns(d.daily,['installs'],['Installs']))+
-card('Ads loaded per day','ad_shown fires on load, not on an impression',columns(d.daily,['ads_native','ads_app_open'],['Native','App open']))+
-card('Milestones added per day','The action most tied to coming back',columns(d.daily,['milestones'],['Milestones']))+
-card('Pushes opened per day','Taps on any push; spikes follow a new-draw push',columns(d.daily,['push_opened'],['Push opens']))+'</div>'+
-'<h2 class="sec">Engagement</h2><div class="sub sec-sub">PostHog, last 7 days.</div>'+
-'<div class="grid">'+card('Screens','Users who viewed each screen, 7 days',hbars(d.screen,12,'users'))+
-card('Custom events','7 days',evs)+'</div>'+
-'<div class="grid">'+card('Countries','Users, 7 days',hbars(d.country,10,'users'))+
-card('App version','Version each user was last seen on',hbars(d.version,6,'users'))+
-card('Days active in the week','How many of the last 7 days each user opened the app',hbars(d.daysActive.map(x=>({key:x.key+(x.key==='1'?' day':' days'),n:x.n})),7,'users'))+'</div>'};
+'<div class="grid">'+card('Installs per day','First launch after install · last 30 days',columns(d.daily,['installs'],['Installs']))+
+card('Ads loaded per day','ad_shown fires on load, not on an impression · last 30 days',columns(d.daily,['ads_native','ads_app_open'],['Native','App open']))+
+card('Milestones added per day','The action most tied to coming back · last 30 days',columns(d.daily,['milestones'],['Milestones']))+
+card('Pushes opened per day','Taps on any push; spikes follow a new-draw push · last 30 days',columns(d.daily,['push_opened'],['Push opens']))+'</div>'+
+'<h2 class="sec">Engagement</h2><div class="sub sec-sub">PostHog, '+pl+'.</div>'+
+'<div class="grid">'+card('Screens','Users who viewed each screen, '+pl,hbars(u.screen,12,'users'))+
+card('Custom events',pl,evs)+'</div>'+
+'<div class="grid">'+card('Countries','Users, '+pl,hbars(u.country,10,'users'))+
+card('App version','Version each user was last seen on',hbars(u.version,6,'users'))+
+card('Days active','How many days each user opened the app, '+pl,hbars(u.daysActive.map(x=>({key:x.key+(x.key==='1'?' day':' days'),n:x.n})),7,'users'))+'</div>'}}
+
+
+function render(d){
 if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(admobIn(LAST.admob),LAST);if(current()==='summary')show()}}).catch(function(){});
-LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildMoney();setCur(RC.cur);}
+LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildUsage();buildMoney();setCur(RC.cur);}
 const views={};let statsErr='';
 const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
-function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=k!=='summary';
+function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=['summary','posthog','admob','subs'].indexOf(k)<0;
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
-if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · Pulse HQ';if(!document.getElementById('cm'))setTimeout(cmMount);return}
-if(k==='cdash'){$('#title').textContent='Community';document.title='Community · Pulse HQ';if(!document.getElementById('cd'))setTimeout(cdMount);return}
-$('#title').textContent=v?v.title:({summary:'Dashboard',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'Pulse HQ')+' · Pulse HQ';
+if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · CRS Pulse';if(!document.getElementById('cm'))setTimeout(cmMount);return}
+if(k==='cdash'){$('#title').textContent='Community';document.title='Community · CRS Pulse';if(!document.getElementById('cd'))setTimeout(cdMount);return}
+$('#title').textContent=v?v.title:({summary:'Dashboard',admob:'Revenue',subs:'Subscriptions'})[k]||'App usage';document.title=(v?v.title:'CRS Pulse')+' · CRS Pulse';
 if(!v){$('#meta').textContent='';$('#app').innerHTML='<div class="msg">'+esc(statsErr||'Loading…')+'</div>';return}
 if(v){$('#meta').textContent=v.meta;$('#app').innerHTML=v.html;
 // The cached view HTML holds the default range; redraw from the chart's current one.
 document.querySelectorAll('.area-wrap').forEach(w=>{const id=w.dataset.chart;w.innerHTML=areaSvg(id);
 document.querySelectorAll('button[data-chart="'+id+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===charts[id].cur)));restGuide(w)})}}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});show();
+
+// Collapsible sidebar (state kept in this browser)
+(function(){const sh=document.querySelector('.shell'),bt=document.getElementById('sidetoggle');if(!sh||!bt)return;
+const set=c=>{sh.classList.toggle('collapsed',c);bt.setAttribute('aria-expanded',String(!c));bt.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar');bt.title=c?'Expand sidebar':'Collapse sidebar';try{localStorage.setItem('ops-side',c?'1':'0')}catch(e){}};
+let c0=false;try{c0=localStorage.getItem('ops-side')==='1'}catch(e){}set(c0);
+bt.addEventListener('click',()=>set(!sh.classList.contains('collapsed')));
+document.querySelectorAll('.side .navi').forEach(a=>{const n=a.querySelector('.nl');if(n&&!a.title)a.title=n.textContent});
+const cs=document.querySelector('.navgroup>summary');if(cs)cs.addEventListener('click',e=>{if(sh.classList.contains('collapsed')){e.preventDefault();location.hash='#community'}})})();
 
 fetch('/api/ops-stats',{credentials:'same-origin'}).then(async r=>{if(r.status===401){location.reload();return}
 if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);render(await r.json())})
