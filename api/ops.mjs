@@ -6,12 +6,12 @@
 import { randomBytes } from 'node:crypto';
 import { isAuthed, isTrustedDevice, privateHeaders } from './_ops-auth.mjs';
 
-const LIGHT = `color-scheme:light;--bg:#f3f3f1;--side:#f3f3f1;--surface:#ffffff;--raise:#f7f7f5;--ink:#111110;--ink2:#55544f;--ink3:#86857f;
---line:#ebeae6;--track:#ecebe7;--shadow:0 1px 2px rgba(17,17,16,.04),0 4px 14px rgba(17,17,16,.04);
---s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--good:#0a7a3a;--bad:#c2312f;--focus:#2a78d6`;
-const DARK = `color-scheme:dark;--bg:#0e0e0d;--side:#0e0e0d;--surface:#1a1a19;--raise:#232321;--ink:#f0efec;--ink2:#c3c2b7;--ink3:#8f8e86;
---line:#2a2a28;--track:#2c2c2a;--shadow:0 1px 2px rgba(0,0,0,.3);
---s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--good:#3fbf6f;--bad:#e66767;--focus:#3987e5`;
+const LIGHT = `color-scheme:light;--bg:#e7e7e7;--canvas:#f4f4f4;--surface:#ffffff;--raise:#f3f3f3;--ink:#151515;--ink2:#5b5b5b;--ink3:#8c8c8c;
+--line:#ececec;--track:#e6e6e6;--shadow:0 1px 2px rgba(0,0,0,.03);
+--s1:#2eb872;--s2:#f2a900;--s3:#6c5ce7;--s4:#2f8fe0;--s5:#e8618c;--good:#1f9d55;--bad:#d64545;--focus:#2eb872`;
+const DARK = `color-scheme:dark;--bg:#0b0b0b;--canvas:#141414;--surface:#1e1e1e;--raise:#272727;--ink:#f2f2f2;--ink2:#bcbcbc;--ink3:#868686;
+--line:#2b2b2b;--track:#303030;--shadow:none;
+--s1:#3ccf86;--s2:#e0a000;--s3:#8a7cf0;--s4:#4aa3ee;--s5:#e5739a;--good:#46c67f;--bad:#ee6b6b;--focus:#3ccf86`;
 
 const CSS = `
 :root{${LIGHT}}
@@ -118,45 +118,69 @@ details.card summary h2::before{content:'▸ ';color:var(--ink3)}details.card[op
 .panel{margin:0;border-radius:0;box-shadow:none}.top{padding:12px 16px}.main{padding:16px 16px 40px}}
 
 
-/* Summary page: soft grey cards, big headline number, segmented stats, tick gauge (after the Shopeers dashboard shot) */
-.card.sf{box-shadow:none}
-.hero2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
-@media (max-width:1060px){.hero2{grid-template-columns:minmax(0,1fr)}}
-.big{font-size:46px;font-weight:650;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:10px}
-.pill-d{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
-.pill-d.u{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
-.pill-d.dn{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
-.segwrap{background:var(--surface);border-radius:18px;padding:16px;margin-top:14px}
-.segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.sg{border-left:2px solid var(--c);padding:2px 0 0 12px;min-width:0}
-.sv{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sv .ico{color:var(--c)}
-.sl{color:var(--ink3);font-size:12.5px;margin-top:2px}
-.sb{height:6px;border-radius:99px;background:var(--track);margin-top:12px;overflow:hidden}.sb i{display:block;height:100%;background:var(--c);border-radius:99px}
-.card.sf .gauge{max-width:320px}
-.card.sf .gauge .c b{font-size:34px}
-.wd{display:flex;gap:10px;align-items:flex-end;height:150px;margin-top:16px}
-.wc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
-.wb{width:100%;border-radius:12px;background:var(--track)}.wb.hi{background:var(--s1)}
-.wl{font-size:12px;color:var(--ink3)}.wl.hi{color:var(--s1);font-weight:600}
-.kl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.kl b{font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* Look after Zajno's "Skymetrics" Shopify dashboard shot: grey canvas, floating white sidebar and cards, one green accent, mono numerals */
+:root{--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+body{background:var(--bg)}
+.shell{grid-template-columns:240px minmax(0,1fr);gap:12px;padding:12px}
+.side{position:sticky;top:12px;height:calc(100vh - 24px);background:var(--surface);border-radius:22px;padding:18px 12px;gap:18px}
+.brand{padding:2px 8px;font-weight:600;font-size:15px}.mark{width:28px;height:28px;border-radius:9px}
+.navi{gap:11px;padding:9px 10px;border-radius:11px;color:var(--ink2);font-size:13.5px}
+.navi .ico{width:17px;height:17px;padding:0;background:none;color:inherit;border-radius:0;box-sizing:border-box;stroke-width:1.6}
+.navi:hover{background:var(--raise)}
+.navi[aria-current="page"]{background:var(--raise);color:var(--ink);font-weight:500;box-shadow:none}
+.navi[aria-current="page"] .ico{background:none;color:var(--ink)}
+.panel{margin:0;background:var(--canvas);border-radius:22px;box-shadow:none}
+.top{border-bottom:0;padding:22px 28px 4px}
+.top h1{font-size:28px;font-weight:500;letter-spacing:-.025em}
+.main{padding:8px 28px 40px;width:100%;min-width:0}
+.ovr{margin-bottom:12px}.ovr h2{display:none}
+.card{background:var(--surface);border:0;border-radius:18px;padding:20px;box-shadow:none}
+.card h2,.card-h h2{font-weight:500;font-size:14.5px}
+.kpis{background:none;padding:0;gap:12px;border-radius:0}
+.kpi{position:relative;background:var(--surface);border-radius:18px;padding:16px 18px;box-shadow:none}
+.kpi .l{font-size:12.5px;font-weight:400;color:var(--ink2)}.kpi .l .ico{display:none}
+.kpi .v{font:500 25px/1.15 var(--mono);letter-spacing:-.03em;margin:14px 0 8px}
+.kpi .d .up,.kpi .d .down{position:absolute;top:14px;right:14px}
+.up,.down{display:inline-block;padding:2px 7px;border-radius:7px;font-weight:600;font-size:11.5px}
+.up{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.mini{background:var(--surface);border:0;border-radius:16px}.mini .v{font-family:var(--mono);font-weight:500}
+.seg button{background:var(--surface);border:0;color:var(--ink2);border-radius:12px;padding:7px 13px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.seg.icons button{padding:8px 9px}
+.selpill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border-radius:12px;padding:0 10px;height:34px;color:var(--ink)}
+.selpill select{border:0;background:none;font:inherit;font-size:12.5px;color:inherit;outline:0;cursor:pointer;padding-right:4px}
+.selpill[hidden]{display:none}
+.gauge .c b,.bub b,.axis.big{font-family:var(--mono)}
 td.gr{color:var(--good);font-weight:600}
-@media (max-width:560px){.segs{grid-template-columns:1fr}}
-
-
-/* Sidebar icon tiles and a roomier header (matches the Summary look) */
-.navi{gap:10px;padding:6px 10px;border-radius:14px}
-.navi small{white-space:nowrap}
-.navi .ico{box-sizing:content-box;width:16px;height:16px;padding:7px;border-radius:11px;background:color-mix(in srgb,var(--c,var(--ink2)) 14%,transparent);color:var(--c,var(--ink2))}
-.navi[aria-current="page"] .ico{background:var(--c,var(--ink));color:#fff}
-.navi[data-view="summary"]{--c:var(--ink)}.navi[data-view="summary"][aria-current="page"] .ico{color:var(--surface)}
-.navi[data-view="posthog"]{--c:var(--s1)}.navi[data-view="admob"]{--c:var(--s3)}.navi[data-view="subs"]{--c:var(--s2)}
-.navgroup>summary.navi{--c:var(--s5)}
-.mark{border-radius:12px}
-.top{border-bottom:0;padding:24px 28px 4px}
-.top h1{font-size:26px;font-weight:650;letter-spacing:-.03em}
-.main{padding:14px 28px 40px}
-@media (max-width:760px){.navi{padding:4px 6px}.top{padding:14px 16px 2px}.top h1{font-size:20px}.main{padding:12px 16px 40px}}
+/* Dashboard page */
+.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.pairs{display:flex;gap:28px;flex-wrap:wrap}
+.pl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}.pl i{width:7px;height:7px;border-radius:50%}
+.pv{font:500 26px/1.2 var(--mono);letter-spacing:-.03em;display:flex;align-items:center;gap:8px;margin-top:4px}
+.hero2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media (max-width:1100px){.hero2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.arc{position:relative;max-width:300px;margin:18px auto 0}
+.arc .ac{position:absolute;left:0;right:0;bottom:2px;text-align:center}
+.arc .ac b{display:block;font:500 34px/1.1 var(--mono);letter-spacing:-.03em}.arc .ac span{font-size:12px;color:var(--ink3)}
+.arcfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:12.5px;color:var(--ink2)}
+.arcfoot b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.wd{display:flex;gap:12px;align-items:flex-end;height:150px;margin-top:16px}
+.wc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+.wb{width:100%;max-width:26px;border-radius:7px;background:var(--track)}.wb.hi{background:var(--s1)}
+.wl{font-size:11.5px;color:var(--ink3)}.wl.hi{color:var(--ink);font-weight:600}
+.wv{font:500 11px var(--mono);color:var(--ink)}
+.stack{display:flex;gap:3px;height:10px;margin:18px 0 14px}.stack i{display:block;border-radius:99px;min-width:6px}
+.rows{display:grid;gap:12px;margin-top:14px}
+.rows .row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink2)}
+.rows .row i{width:8px;height:8px;border-radius:50%;flex:none}
+.rows .row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows .row b{font:500 13px var(--mono);color:var(--ink)}
+.rows .row .d{min-width:92px;text-align:right}
+@media (max-width:760px){.shell{grid-template-columns:minmax(0,1fr);padding:0;gap:0}
+.side{position:sticky;top:0;height:auto;border-radius:0;flex-direction:row;align-items:center;padding:10px 14px}
+.panel{border-radius:0}.top{padding:14px 16px 2px}.top h1{font-size:22px}.main{padding:8px 16px 40px}}
 
 /* Sidebar group (Community: Dashboard, Timelines) */
 .navgroup summary{list-style:none;cursor:pointer}.navgroup summary::-webkit-details-marker{display:none}
@@ -313,7 +337,7 @@ const LOGIN_CODE = `<main class="login"><div class="card">${LOGIN_HEAD('This dev
 <form id="f" autocomplete="on">${CODE_FIELD(true)}
 <div class="err" id="e" role="alert"></div><button type="submit">Sign in</button></form></div></main>`;
 
-const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span>Pulse HQ<small>CRS Pulse</small></span></div>
+const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<span>Pulse HQ</span></div>
 <nav aria-label="Dashboards"><a class="navi" href="#summary" data-view="summary">${icon('dash')}Dashboard</a>
 <a class="navi" href="#posthog" data-view="posthog">${icon('users')}App usage</a>
 <a class="navi" href="#admob" data-view="admob">${icon('dollar')}Revenue</a>
@@ -324,6 +348,7 @@ const DASH = `<div class="shell"><aside class="side"><div class="brand">${MARK}<
 <div class="side-foot"><button class="navi" id="forget" title="Ask for the passphrase again next time on this browser">${icon('forget')}<span>Forget this device</span></button>
 <button class="navi" id="out">${icon('logout')}<span>Sign out</span></button></div></aside>
 <div class="panel"><div class="top"><h1 id="title">App usage</h1>
+<label class="selpill" id="perwrap" hidden>${icon('calendar')}<select id="persel" aria-label="Period"></select></label>
 <div class="seg" id="cur" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="false">🇺🇸 USD</button><button data-cur="CAD" aria-pressed="false">🇨🇦 CAD</button></div>
 <div class="seg icons" role="group" aria-label="Theme"><button data-theme-set="dark" aria-label="Dark theme" aria-pressed="false">${icon('moon')}</button><button data-theme-set="light" aria-label="Light theme" aria-pressed="false">${icon('sun')}</button></div></div>
 <div class="main"><div class="ovr"><h2>Overview</h2><span class="sub" id="meta">Loading…</span></div><main id="app"><div class="msg">Loading…</div></main></div></div></div>
@@ -522,60 +547,72 @@ const rcm=RC.data&&RC.data.currencies?RC.data.currencies[RC.cur].metrics:null;
 const adBy=a?{today:a.today,d7:a.last7,d30:a.last30,month:a.monthToDate,lastMonth:a.lastMonth,lifetime:a.lifetime}:{};
 const rcBy=RC.data&&RC.data.periods?RC.data.periods[RC.cur]:null;
 const plab=(PERS.find(x=>x[0]===PER)||PERS[2])[1],plow=plab.toLowerCase();
-const ad=adBy[PER]?adBy[PER].earnings:0,rc=rcBy?rcBy[PER]:0,tot=ad+rc;
+const ad=adBy[PER]?adBy[PER].earnings:0,imp=adBy[PER]?adBy[PER].impressions:0,rc=rcBy?rcBy[PER]:0,tot=ad+rc;
 const mrr=rcm&&rcm.mrr?rcm.mrr.value:0,subs=rcm&&rcm.active_subscriptions?rcm.active_subscriptions.value:0,trials=rcm&&rcm.active_trials?rcm.active_trials.value:0;
-let prevTot=null;if(a&&rcBy){if(PER==='today')prevTot=a.yesterday.earnings+rcBy.yesterday;else if(PER==='d7')prevTot=a.prev7.earnings+rcBy.prev7}
-const pill=prevTot>0?(function(){const p=(tot-prevTot)/prevTot*100,u=p>=0;return '<span class="pill-d '+(u?'u':'dn')+'" data-tip="'+esc('Before: '+m(prevTot))+'">'+(u?'▲ ':'▼ ')+Math.abs(p).toFixed(1)+'%</span> <span class="d">vs previous '+(PER==='today'?'day':'7 days')+'</span>'})():'<span class="d">ads '+m(ad)+' + subscriptions '+m(rc)+'</span>';
+let prevTot=null,prevAd=null;
+if(a){if(PER==='today')prevAd=a.yesterday.earnings;else if(PER==='d7')prevAd=a.prev7.earnings;
+if(rcBy){if(PER==='today')prevTot=a.yesterday.earnings+rcBy.yesterday;else if(PER==='d7')prevTot=a.prev7.earnings+rcBy.prev7}}
+const vs='vs previous '+(PER==='today'?'day':'7 days');
 const miss=(!a?'AdMob is not connected, so it counts as 0. ':'')+(!rcm?'RevenueCat is not connected, so it counts as 0. ':'');
-// this month vs last month, ads only (dashed = last month)
-const cmp=(function(){if(!a||!a.monthCmp)return '<div class="msg">No AdMob data.</div>';const cu=a.monthCmp.cur,pv=a.monthCmp.prev,n=Math.max(cu.length,pv.length,2);
+const pill=(c,p)=>{if(!(p>0))return '';const x=(c-p)/p*100,u=x>=0;return '<span class="'+(u?'up':'down')+'">'+(u?'+':'-')+Math.abs(x).toFixed(1)+'%</span>'};
+// period dropdown in the header
+const ps=document.getElementById('persel');
+if(ps){const nm={today:'Today',d7:'Last 7 days',d30:'Last 30 days',month:'This month',lastMonth:'Last month',lifetime:'Lifetime'};
+ps.innerHTML=PERS.map(x=>'<option value="'+x[0]+'"'+(PER===x[0]?' selected':'')+'>'+nm[x[0]]+'</option>').join('')}
+// ads this month against last month (dashed = last month)
+const cu=a&&a.monthCmp?a.monthCmp.cur:[],pv=a&&a.monthCmp?a.monthCmp.prev:[];
+const sc=arr=>arr.reduce((x,y)=>x+y,0),sumC=sc(cu),sumP=sc(pv.slice(0,cu.length));
+const cmp=(function(){if(!cu.length)return '<div class="msg">No AdMob data.</div>';const n=Math.max(cu.length,pv.length,2);
 const mx=Math.max(0.01,...cu,...pv),nice=Math.pow(10,Math.floor(Math.log10(mx))),top=Math.ceil(mx/nice*2)/2*nice||mx;
 const W=640,H=230,L=46,R=10,T=12,B=28,pw=W-L-R,ph=H-T-B,X=i=>L+i/(n-1)*pw,Y=v=>T+ph-v/top*ph;
 const line=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
 let g='';[0,.5,1].forEach(f=>{const y=Y(top*f);g+='<line class="grid-l" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text class="axis" x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+(Math.round(top*f*100)/100)+'</text>'});
 [1,8,15,22,29].forEach(dn=>{if(dn<=n)g+='<text class="axis" x="'+X(dn-1)+'" y="'+(H-8)+'" text-anchor="middle">'+dn+'</text>'});
-g+='<path d="'+line(cu)+' L'+X(cu.length-1)+' '+Y(0)+' L'+X(0)+' '+Y(0)+' Z" fill="var(--s1)" opacity=".10"/>';
-g+='<path d="'+line(pv)+'" fill="none" stroke="var(--ink3)" stroke-width="1.8" stroke-dasharray="4 5" opacity=".8"/>';
-g+='<path d="'+line(cu)+'" fill="none" stroke="var(--s1)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+g+='<path d="'+line(pv)+'" fill="none" stroke="var(--ink3)" stroke-width="1.6" stroke-dasharray="4 5" opacity=".75"/>';
+g+='<path d="'+line(cu)+'" fill="none" stroke="var(--s1)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
 for(let i=0;i<n;i++)g+='<rect x="'+(X(i)-pw/(n-1)/2)+'" y="'+T+'" width="'+(pw/(n-1))+'" height="'+ph+'" fill="transparent" data-tip="'+esc('Day '+(i+1)+(i<cu.length?' · '+m(cu[i])+' this month':'')+(i<pv.length?' · '+m(pv[i])+' last month':''))+'"/>';
-const sc=arr=>arr.reduce((x,y)=>x+y,0);
-return '<div class="legend"><span><i style="background:var(--s1)"></i>This month '+m(sc(cu))+'</span><span><i style="background:var(--ink3)"></i>Last month '+m(sc(pv))+'</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Ads earnings, this month against last month">'+g+'</svg>'})();
-// segmented stat card: coloured edge, icon, number, label, bar
-const segs=(title,sub,list)=>{const mx=Math.max(1e-9,...list.map(x=>x.n));return '<section class="card sf"><div class="card-h"><h2>'+title+'</h2></div><div class="sub">'+sub+'</div><div class="segwrap"><div class="segs">'+
-list.map(x=>'<div class="sg" style="--c:'+x.col+'"><div class="sv">'+ICON[x.ic]+x.v+'</div><div class="sl">'+x.lab+'</div><div class="sb"><i style="width:'+Math.max(4,x.n/mx*100).toFixed(1)+'%"></i></div></div>').join('')+'</div></div></section>'};
-// tick-mark gauge
-const tick=(pct,sub)=>{const N=36,cx=150,cy=150,r1=96,r2=130;let g='';for(let i=0;i<N;i++){const an=Math.PI+i/(N-1)*Math.PI,c=Math.cos(an),s=Math.sin(an),on=i<Math.round(pct/100*N);
-g+='<line x1="'+(cx+r1*c).toFixed(1)+'" y1="'+(cy+r1*s).toFixed(1)+'" x2="'+(cx+r2*c).toFixed(1)+'" y2="'+(cy+r2*s).toFixed(1)+'" stroke="'+(on?'var(--s3)':'var(--track)')+'" stroke-width="6" stroke-linecap="round"/>'}
-return '<section class="card sf"><div class="card-h"><h2>Back in week 1</h2></div><div class="sub">Installed 8–30 days ago, opened again within a week</div><div class="gauge"><svg viewBox="0 0 300 160" role="img" aria-label="Week 1 return rate">'+g+'</svg><div class="c"><b>'+Math.round(pct)+'%</b><span class="d">'+sub+'</span><br><a class="btn" href="#posthog" style="text-decoration:none;display:inline-block;margin-top:8px">Show details</a></div></div></section>'};
-// busiest weekday (average app opens per weekday over 30 days)
+return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Ads earnings, this month against last month">'+g+'</svg>'})();
+// thin arc gauge
+const arc=(pct,big,small)=>{const cx=120,cy=120,r=100,th=Math.PI*(1-Math.min(1,Math.max(0,pct/100))),ex=cx+r*Math.cos(th),ey=cy-r*Math.sin(th);
+return '<div class="arc"><svg viewBox="0 0 240 130" role="img" aria-label="'+esc(big)+'"><path d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="var(--track)" stroke-width="11" stroke-linecap="round"/>'+(pct>0?'<path d="M20 120 A100 100 0 0 1 '+ex.toFixed(1)+' '+ey.toFixed(1)+'" fill="none" stroke="var(--s1)" stroke-width="11" stroke-linecap="round"/>':'')+'</svg><div class="ac"><b>'+esc(big)+'</b><span>'+esc(small)+'</span></div></div>'};
+const wk1=rt.cohort?rt.week1/rt.cohort*100:0,later=rt.cohort?rt.later/rt.cohort*100:0;
+// busiest weekday
 const wd=(function(){const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],sum=Array(7).fill(0),cnt=Array(7).fill(0);
 d.daily.forEach(x=>{const w=new Date(x.d+'T00:00:00Z').getUTCDay();sum[w]+=x.opens;cnt[w]++});
 const avg=sum.map((v,i)=>cnt[i]?v/cnt[i]:0),mx=Math.max(1,...avg),hi=avg.indexOf(Math.max(...avg));
-return '<section class="card sf"><div class="card-h"><h2>Busiest day</h2></div><div class="sub">Average app opens per weekday, last 30 days</div><div class="wd">'+
-avg.map((v,i)=>'<div class="wc" data-tip="'+esc(names[i]+' · '+fmt(Math.round(v))+' opens on average')+'"><div class="wb'+(i===hi?' hi':'')+'" style="height:'+Math.max(6,v/mx*100).toFixed(0)+'%"></div><div class="wl'+(i===hi?' hi':'')+'">'+names[i]+'</div></div>').join('')+'</div></section>'})();
-// best ad units, revenue in green
-const units=a&&a.adUnits&&a.adUnits.length?'<section class="card sf wide"><div class="card-h"><h2>Top ad units</h2></div><div class="sub">AdMob, last 30 days</div><table><thead><tr><th>Ad unit</th><th class="num">Impressions</th><th class="num">eCPM</th><th class="num">Earnings</th></tr></thead><tbody>'+
+return '<div class="wd">'+avg.map((v,i)=>'<div class="wc" data-tip="'+esc(names[i]+' · '+fmt(Math.round(v))+' opens on average')+'">'+(i===hi?'<div class="wv">'+fmt(Math.round(v))+'</div>':'')+'<div class="wb'+(i===hi?' hi':'')+'" style="height:'+Math.max(6,v/mx*100*0.82).toFixed(0)+'%"></div><div class="wl'+(i===hi?' hi':'')+'">'+names[i]+'</div></div>').join('')+'</div>'})();
+// platforms: stacked bar
+const osT=d.os.reduce((x,y)=>x+y.n,0),osC=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'];
+const plat=osT?'<div class="stack">'+d.os.map((o,i)=>'<i style="flex:'+o.n+';background:'+osC[i%5]+'" data-tip="'+esc(o.key+' · '+fmt(o.n)+' users')+'"></i>').join('')+'</div><div class="rows">'+
+d.os.map((o,i)=>'<div class="row"><i style="background:'+osC[i%5]+'"></i><span>'+esc(o.key)+'</span><b>'+fmt(o.n)+'</b><span style="flex:none;color:var(--ink3);min-width:38px;text-align:right">'+Math.round(o.n/osT*100)+'%</span></div>').join('')+'</div>':'<div class="msg">No data.</div>';
+const cm=OVCM?OVCM.total:0;
+const row=(l,v,dl)=>'<div class="row"><span>'+l+'</span><b>'+v+'</b><span class="d" style="flex:none">'+(dl||'')+'</span></div>';
+const week=[row('Active users',fmt(sm.users_7),delta(sm.users_7,sm.users_prev,{prev:fmt(sm.users_prev),vs:' '})),row('App opens',fmt(sm.opens_7),delta(sm.opens_7,sm.opens_prev,{prev:fmt(sm.opens_prev),vs:' '})),
+row('Installs',fmt(sm.installs_7),delta(sm.installs_7,sm.installs_prev,{prev:fmt(sm.installs_prev),vs:' '})),row('Sessions',fmt(sm.sessions_7),delta(sm.sessions_7,sm.sessions_prev,{prev:fmt(sm.sessions_prev),vs:' '})),
+row('Shared timelines',fmt(cm),'')].join('');
+const units=a&&a.adUnits&&a.adUnits.length?'<section class="card"><div class="chead"><div><h2>Top ad units</h2><div class="sub">AdMob, last 30 days</div></div></div><table><thead><tr><th>Ad unit</th><th class="num">Impressions</th><th class="num">eCPM</th><th class="num">Earnings</th></tr></thead><tbody>'+
 a.adUnits.slice(0,5).map(u=>'<tr><td>'+esc(u.key)+'</td><td class="num">'+fmt(u.impressions)+'</td><td class="num">'+m(u.ecpm)+'</td><td class="num gr">'+m(u.earnings)+'</td></tr>').join('')+'</tbody></table></section>':'';
 const link=(h,t)=>'<a class="btn" href="'+h+'" style="text-decoration:none;display:inline-block">'+t+'</a>';
-const cm=OVCM?OVCM.total:0;
+const dTot=prevTot>0?delta(tot,prevTot,{prev:m(prevTot),vs:vs}):'<span class="d">ads + subscriptions</span>';
+const dAd=prevAd>0?delta(ad,prevAd,{prev:m(prevAd),vs:vs}):'<span class="d">'+fmt(imp)+' impressions</span>';
 views.summary={title:'Dashboard',meta:'All dashboards · '+(RC.cur==='USD'?'US dollars':'Canadian dollars')+' · updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}),html:
-'<div class="seg" role="group" aria-label="Period" style="margin:0 0 14px;flex-wrap:wrap">'+PERS.map(x=>'<button data-per="'+x[0]+'" aria-pressed="'+(PER===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
-'<div class="hero2"><section class="card sf"><div class="card-h"><h2>Total earned · '+plow+'</h2></div><div class="bigrow"><div><div class="big">'+m(tot)+'</div><div style="margin-top:8px">'+pill+'</div></div></div>'+
-'<div class="sub" style="margin-top:14px">Ads, this month against last month (dashed)</div>'+cmp+'</section>'+
-tick(rt.cohort?rt.week1/rt.cohort*100:0,fmt(rt.week1)+' of '+fmt(rt.cohort)+' came back')+'</div>'+
-'<div class="grid two">'+
-segs('Earnings','Selected period: '+plow,[{ic:'trend',v:m(ad),lab:'Ads (AdMob)',n:ad,col:'var(--s1)'},{ic:'dollar',v:m(rc),lab:'Subscriptions',n:rc,col:'var(--s3)'},{ic:'calendar',v:m(mrr),lab:'MRR · '+fmt(subs)+' paying, '+fmt(trials)+' trial',n:mrr,col:'var(--s2)'}])+
-segs('People','App usage, last 7 days',[{ic:'users',v:fmt(sm.users_7),lab:'Active users',n:sm.users_7,col:'var(--s1)'},{ic:'download',v:fmt(sm.installs_7),lab:'Installs',n:sm.installs_7,col:'var(--s3)'},{ic:'chat',v:fmt(cm),lab:'Shared timelines',n:cm,col:'var(--s2)'}])+'</div>'+
-'<div class="grid two">'+wd+'<section class="card sf"><div class="card-h"><h2>This week</h2></div><div class="sub">Versus the 7 days before</div><div class="kl">'+
-[['Active users',fmt(sm.users_7),delta(sm.users_7,sm.users_prev,{prev:fmt(sm.users_prev)})],['App opens',fmt(sm.opens_7),delta(sm.opens_7,sm.opens_prev,{prev:fmt(sm.opens_prev)})],['Installs',fmt(sm.installs_7),delta(sm.installs_7,sm.installs_prev,{prev:fmt(sm.installs_prev)})],['Sessions',fmt(sm.sessions_7),delta(sm.sessions_7,sm.sessions_prev,{prev:fmt(sm.sessions_prev)})]].map(x=>'<div><div class="d">'+x[0]+'</div><b>'+x[1]+'</b><div>'+x[2]+'</div></div>').join('')+'</div></section></div>'+
+'<div class="kpis">'+kpi('dollar','Total earned · '+plow,m(tot),dTot)+kpi('trend','Ads (AdMob)',m(ad),dAd)+kpi('dollar','Subscriptions',m(rc),'<span class="d">revenue, '+plow+'</span>')+
+kpi('calendar','MRR',m(mrr),'<span class="d">'+fmt(subs)+' paying · '+fmt(trials)+' in trial</span>')+kpi('users','Active users, 7 days',fmt(sm.users_7),delta(sm.users_7,sm.users_prev,{prev:fmt(sm.users_prev)}))+'</div>'+
+'<div class="hero2"><section class="card"><div class="chead"><div><h2>Ads, this month against last month</h2><div class="sub">Daily AdMob earnings · dashed line is last month</div></div>'+
+'<div class="pairs"><div><div class="pl"><i style="background:var(--s1)"></i>This month</div><div class="pv">'+m(sumC)+pill(sumC,sumP)+'</div></div><div><div class="pl"><i style="background:var(--ink3)"></i>Last month</div><div class="pv">'+m(sc(pv))+'</div></div></div></div>'+cmp+'</section>'+
+'<section class="card"><div class="chead"><div><h2>Back in week 1</h2><div class="sub">Installed 8–30 days ago, opened again within a week</div></div></div>'+arc(wk1,Math.round(wk1)+'%',fmt(rt.week1)+' of '+fmt(rt.cohort)+' came back')+
+'<div class="arcfoot"><span>Active after day 7</span><b>'+Math.round(later)+'%</b></div></section></div>'+
+'<div class="grid3"><section class="card"><div class="chead"><div><h2>Busiest day</h2><div class="sub">Average app opens per weekday, 30 days</div></div></div>'+wd+'</section>'+
+'<section class="card"><div class="chead"><div><h2>Platforms</h2><div class="sub">Active users, last 7 days</div></div></div>'+plat+'</section>'+
+'<section class="card"><div class="chead"><div><h2>This week</h2><div class="sub">Against the 7 days before</div></div></div><div class="rows">'+week+'</div></section></div>'+
 '<div class="grid">'+units+'</div>'+
 (miss?'<div class="card msg" style="margin:8px 0">'+esc(miss)+'</div>':'')+
-'<div class="sub" style="margin:6px 0 12px">Estimates. AdMob and RevenueCat count different things (and AdMob days are Pacific time, RevenueCat UTC); the total is a guide, not what lands in the bank.</div>'+
+'<div class="sub" style="margin:6px 0 12px">Estimates. AdMob and RevenueCat count different things (AdMob days are Pacific time, RevenueCat UTC); the total is a guide, not what lands in the bank.</div>'+
 '<div>'+link('#admob','Revenue details')+' '+link('#subs','Subscription details')+' '+link('#posthog','Usage details')+' '+link('#community','Community')+'</div>'}}
 const na0='<div class="msg">Not available right now.</div>';
 function setCur(c,keep){RC.cur=c;if(keep)localStorage.setItem('curPick',c);document.querySelectorAll('button[data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===c)));buildMoney();show()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cur]');if(b)setCur(b.dataset.cur,true)});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-per]');if(!b||!LAST)return;PER=b.dataset.per;localStorage.setItem('per',PER);buildOverview(admobIn(LAST.admob),LAST);show()});
+document.addEventListener('change',e=>{if(e.target.id!=='persel'||!LAST)return;PER=e.target.value;localStorage.setItem('per',PER);buildOverview(admobIn(LAST.admob),LAST);show()});
 var LAST=null;
 
 
@@ -610,7 +647,7 @@ if(!OVCM)cmApi('GET','stats=1').then(function(c){OVCM=c;if(LAST){buildOverview(a
 LAST=d;RC.data=d.revenuecat||null;RC.err=d.revenuecatError;buildMoney();setCur(RC.cur);}
 const views={};let statsErr='';
 const current=()=>({'#summary':'summary','#posthog':'posthog','#admob':'admob','#subs':'subs','#community':'cdash','#community-timelines':'community'})[location.hash]||'summary';
-function show(){const k=current(),v=views[k];
+function show(){const k=current(),v=views[k];const pw=document.getElementById('perwrap');if(pw)pw.hidden=k!=='summary';
 document.querySelectorAll('.side nav a').forEach(a=>a.dataset.view===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 // Community has its own data and controls (COMMUNITY_JS); mount it once, so a stats refresh doesn't wipe an edit.
 if(k==='community'){$('#title').textContent='Community · Timelines';document.title='Timelines · Pulse HQ';if(!document.getElementById('cm'))setTimeout(cmMount);return}
