@@ -14,11 +14,11 @@ import { useApplicationStore } from '@/store/applicationStore';
 import { useTimelineStore } from '@/store/timelineStore';
 import { findApplicationType, peopleAheadFor } from '@/features/tracker/data/processingTimes';
 import { useProcessingTimes } from '@/features/tracker/hooks/useProcessingTimes';
-import { ProEnded, ProNotice, ProStartsTomorrow } from '@/features/pro/components/ProNotice';
 import { AdBanner } from '@/components/common/AdBanner';
 import { Card } from '@/components/common/Card';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { useHomeDot, useHomeDotsStore } from '../homeDotsStore';
 import { palette, spacing, typography, borderRadius } from '@/theme';
 
 const CAT_DOT_COLOR: Record<string, string> = {
@@ -44,6 +44,8 @@ function daysBetween(a: Date, b: Date): number {
 
 export default function HomeScreen() {
   const c = useColors();
+  const calcDot = useHomeDot('calc');
+  const trackDot = useHomeDot('track');
   const accent = useAccentColor();
   const { t } = useTranslation();
   const stackNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -132,7 +134,6 @@ export default function HomeScreen() {
       onRefresh={refresh}
       header={<AppHeader title={t('home.title')} />}
     >
-      <ProStartsTomorrow />
 
       {/* Score hero */}
       <Card style={s.heroCard}>
@@ -158,9 +159,11 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </>
         ) : (
-          <TouchableOpacity ph-label="home-setup-calculators" style={s.setupRow} onPress={() => stackNav.navigate('Calculators')} activeOpacity={0.7}>
+          <TouchableOpacity ph-label="home-setup-calculators" style={s.setupRow}
+            onPress={() => { void useHomeDotsStore.getState().markSeen('calc'); stackNav.navigate('Calculators'); }} activeOpacity={0.7}>
             <View style={[s.setupIcon, { backgroundColor: accent + '18' }]}>
               <Ionicons name="calculator-outline" size={22} color={accent} />
+              {calcDot && <View style={[s.newDot, { backgroundColor: palette.danger }]} />}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[s.setupTitle, { color: c.textPrimary }]}>{t('home.calculateScore')}</Text>
@@ -330,11 +333,12 @@ export default function HomeScreen() {
         <Card style={s.appCard}>
           <TouchableOpacity ph-label="home-setup-application"
             style={s.setupRow}
-            onPress={() => stackNav.navigate('ApplicationSetup')}
+            onPress={() => { void useHomeDotsStore.getState().markSeen('track'); stackNav.navigate('ApplicationSetup'); }}
             activeOpacity={0.7}
           >
             <View style={[s.setupIcon, { backgroundColor: accent + '18' }]}>
               <Ionicons name="file-tray-full-outline" size={22} color={accent} />
+              {trackDot && <View style={[s.newDot, { backgroundColor: palette.danger }]} />}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[s.setupTitle, { color: c.textPrimary }]}>{t('home.trackApplication')}</Text>
@@ -451,8 +455,6 @@ export default function HomeScreen() {
           mistaken for a draw row. Renders nothing on no-fill. */}
       {draws.length > 0 && <AdBanner />}
 
-      <ProNotice />
-      <ProEnded />
     </ScreenWrapper>
   );
 }
@@ -475,6 +477,7 @@ const s = StyleSheet.create({
   calcLinkText: { flex: 1, fontSize: typography.sm, fontWeight: typography.bold },
 
   setupRow:   { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
+  newDot:     { position: 'absolute', top: -2, right: -2, width: 10, height: 10, borderRadius: 5 },
   setupIcon:  { width: 44, height: 44, borderRadius: borderRadius.md, alignItems: 'center', justifyContent: 'center' },
   setupTitle: { fontSize: typography.base, fontWeight: typography.bold },
   setupSub:   { fontSize: typography.sm, lineHeight: 18, marginTop: 1 },

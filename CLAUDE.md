@@ -826,6 +826,16 @@ on the next launch, dark mode, French).
 
 ### Monetisation: ads + Pro subscription (from 1.0.20)
 
+**1.0.21 removes the free week completely (2026-12-21, in the working tree, not yet released):** Pro is paid-only. There is no
+in-app trial, no free-week sheets (`ProNotice`, `ProEnded`, `ProSheet`), no Settings start card and no `trialEnds` / `startTrial`
+in `proStore`; `isProOn` = subscribed (or a build that can't sell Pro) and `isProAdFree` = subscribed. Ads show for everyone else
+and AOR-month alerts and look changes are locked. **Processing-times alerts are free for everyone** (their switch is in Settings and on the Processing Times page). Everything below about the free week describes 1.0.20. Installs mid-week on
+1.0.20 lose the rest of it when they update to 1.0.21. `PRO_TRIAL_START` is now just a stale key. The app sends `proGate`
+only for subscribers, so the worker never limits anyone (the app already sends Pro alerts as off when unpaid); no worker
+change. **Still to fix before release:** the website FAQ (`web/build.mjs`), the privacy policy and Terms, the App Store
+description and review notes still mention the free week. A manual-start card was built first and tested in the simulator
+(Settings card, toast, Home sheet, persists across restart), then dropped by decision.
+
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat
 subscription (`react-native-purchases` v11) with one entitlement, `pro`, monthly and yearly
 (`crspulse_pro_monthly` / `_yearly`). **One rule for existing and new users:** 7 days free starting the day

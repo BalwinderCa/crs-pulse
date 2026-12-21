@@ -97,7 +97,7 @@ type EventProperties = {
   /** The paywall had no plans to sell. */
   plans_unavailable: { reason: 'empty' | 'error' };
   /** A locked control was tapped by someone without Pro. */
-  pro_locked: { feature: 'times' | 'aor' | 'look' };
+  pro_locked: { feature: 'aor' | 'look' };
   onboarding_completed: { skipped: boolean };
   /** First input change on a visit. Which calculator only: never inputs or scores. */
   calculator_used: { calculator: 'fsw' | 'sinp' | 'bcpnp' };

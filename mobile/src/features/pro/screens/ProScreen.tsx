@@ -12,13 +12,12 @@ import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors, useResolvedScheme } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants';
-import { MANAGE_SUBSCRIPTIONS_URL, isProOn, purchasesAvailable, purchasesModule, restorePro, useProStore, trialDaysLeft } from '@/store/proStore';
+import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, purchasesModule, restorePro, useProStore } from '@/store/proStore';
 import { track } from '@/services/analyticsService';
 import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
 import type { RootStackParamList } from '@/types';
 
 const BENEFITS = [
-  { icon: 'time', title: 'pro.benefitTimes', desc: 'pro.benefitTimesDesc' },
   { icon: 'people', title: 'pro.benefitAor', desc: 'pro.benefitAorDesc' },
   { icon: 'ban', title: 'pro.benefitAds', desc: 'pro.benefitAdsDesc' },
   { icon: 'color-palette', title: 'pro.benefitLook', desc: 'pro.benefitLookDesc' },
@@ -33,7 +32,7 @@ const SAMPLE: PlanPackage[] = [
     pricePerMonthString: 'CA$2.08' } },
 ];
 
-/** Pro paywall: what Pro unlocks, the plans, how the free week works, buy and restore. */
+/** Pro paywall: what Pro unlocks, the plans, how a store trial works, buy and restore. */
 export default function ProScreen() {
   const c = useColors();
   const dark = useResolvedScheme() === 'dark';
@@ -41,9 +40,7 @@ export default function ProScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { active, trialEnds } = useProStore();
-  const appTrial = !active && isProOn({ active, trialEnds });
-  const appTrialDays = trialEnds ? trialDaysLeft(trialEnds) : 0;
+  const { active } = useProStore();
 
   const [packages, setPackages] = useState<PlanPackage[] | null>(null);
   const [ineligible, setIneligible] = useState<Set<string>>(new Set());
@@ -125,12 +122,6 @@ export default function ProScreen() {
           </View>
           <Text style={[s.headline, { color: c.textPrimary }]}>{active ? t('pro.activeHeadline') : t('pro.headline')}</Text>
           <Text style={[s.subhead, { color: c.textSecondary }]}>{active ? t('pro.statusActive') : t('pro.subhead')}</Text>
-          {appTrial && (
-            <View style={[s.trialPill, { backgroundColor: c.surfaceCard, borderColor: c.border }]}>
-              <Ionicons name="hourglass-outline" size={13} color={accent} />
-              <Text style={[s.trialPillTxt, { color: c.textSecondary }]}>{t('pro.statusTrial', { count: appTrialDays })}</Text>
-            </View>
-          )}
         </View>
 
         <View style={s.body}>
@@ -230,8 +221,7 @@ export default function ProScreen() {
             <Button ph-label="pro-buy" title={trial !== null ? t('pro.startTrial', { count: trial }) : t('pro.subscribe')}
               fullWidth size="lg" onPress={buy} disabled={busy || !chosen || !canBuy} loading={busy} />
             <Text style={[s.reassure, { color: c.textMuted }]}>
-              {/* The app's free week isn't a store trial: buying during it charges at once. */}
-              {trial !== null ? t('pro.noPaymentNow') : t(appTrial ? 'pro.chargedNow' : 'pro.cancelAnytime')}
+              {trial !== null ? t('pro.noPaymentNow') : t('pro.cancelAnytime')}
             </Text>
           </>
         ) : null}
@@ -263,9 +253,6 @@ const s = StyleSheet.create({
                shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   headline: { marginTop: spacing.md, fontSize: 23, lineHeight: 29, fontWeight: '800', textAlign: 'center', letterSpacing: -0.4 },
   subhead: { marginTop: spacing.xs, fontSize: typography.sm, lineHeight: 19, textAlign: 'center' },
-  trialPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md, borderWidth: StyleSheet.hairlineWidth,
-               borderRadius: borderRadius.full, paddingHorizontal: spacing.md, paddingVertical: 5 },
-  trialPillTxt: { fontSize: typography.xs, fontWeight: typography.semibold },
   body: { paddingHorizontal: spacing.base, gap: spacing.base },
   card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.base, paddingVertical: spacing.xs },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },

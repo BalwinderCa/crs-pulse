@@ -117,12 +117,10 @@ export const STORAGE_KEYS = {
   SETTINGS_NEW_SEEN: 'crs_pulse.settings_new_seen',
   /** Epoch ms until which ads are off, earned by watching a rewarded ad in Settings. */
   AD_FREE_UNTIL: 'crs_pulse.ad_free_until',
+  /** Home cards a new install hasn't opened yet ({calc, track}: true once opened); absent = no dots (existing installs). */
+  HOME_DOTS: 'crs_pulse.home_dots',
   /** Cached Pro state { active, expires } so boot (and the launch ad) knows before RevenueCat answers. */
   PRO_STATE: 'crs_pulse.pro_state',
-  /** When this install first ran a version with Pro: the 7-day free trial counts from here. */
-  PRO_TRIAL_START: 'crs_pulse.pro_trial_start',
-  PRO_ENDED_SEEN:     'crs_pulse.pro_ended_seen',
-  PRO_NOTICE_SEEN: 'crs_pulse.pro_notice_seen',
 } as const;
 
 /**

@@ -43,7 +43,7 @@ type CommunityBadgeStore = {
   settingsSeen: string | null;
   loaded: boolean;
   checkedAt: number;
-  /** Reads what was seen. `freshInstall` (onboarding not done yet) makes the first dots quiet. */
+  /** Reads what was seen. `freshInstall` (onboarding not done yet) keeps the Community dots quiet; the Settings dot shows. */
   load: (freshInstall: boolean) => Promise<void>;
   /** Fetches the newest timeline; throttled unless `force`. Never throws. */
   check: (force?: boolean) => Promise<void>;
@@ -66,12 +66,10 @@ export const useCommunityBadgeStore = create<CommunityBadgeStore>((set, get) => 
           AsyncStorage.getItem(STORAGE_KEYS.SETTINGS_NEW_SEEN),
         ]);
         if (freshInstall && seen === null && settingsSeen === null) {
-          // Written now, so a fresh install that closes before its first check still stays quiet.
-          [seen, settingsSeen] = [QUIET_FIRST, SETTINGS_NEW_MARK];
-          await AsyncStorage.multiSet([
-            [STORAGE_KEYS.COMMUNITY_SEEN_TOP, seen],
-            [STORAGE_KEYS.SETTINGS_NEW_SEEN, settingsSeen],
-          ]).catch(() => {});
+          // Community stays quiet on a fresh install (written now, so closing before the first check keeps it so).
+          // The Settings tab dot is left on: a new install is nudged to look around Settings once.
+          seen = QUIET_FIRST;
+          await AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY_SEEN_TOP, seen).catch(() => {});
         }
         set({ seen, settingsSeen, loaded: true });
       } catch {

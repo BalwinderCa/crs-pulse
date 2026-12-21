@@ -38,7 +38,7 @@ describe('usePushPrefs', () => {
     usePushPrefs.setState({ prefs: { draws: false, times: false, aor: false }, loading: true });
     useTimelineStore.setState({ milestones: [] });
     await useProStore.getState().load(); // first, so it can't overwrite the state set next
-    useProStore.setState({ active: false, trialEnds: Date.now() + 86_400_000 }); // in the trial
+    useProStore.setState({ active: true }); // subscribed
   });
 
   it('carries a pre-1.0.19 single switch over to draws + processing times', async () => {
@@ -100,12 +100,12 @@ describe('usePushPrefs', () => {
     expect(prefs().draws).toBe(true);
   });
 
-  it('after the trial without Pro, sends the Pro alerts as off but keeps the saved choice', async () => {
-    useProStore.setState({ active: false, trialEnds: Date.now() - 1 });
+  it('without Pro, keeps processing times on (free) but sends the AOR alert as off', async () => {
+    useProStore.setState({ active: false });
     useTimelineStore.setState({ milestones: [{ id: '1', type: 'AOR Received', date: '2026-03-14' } as never] });
     register.mockResolvedValue({ ok: true });
     await set({ draws: true, times: true, aor: true });
-    expect(register).toHaveBeenLastCalledWith({ draws: true, times: false, aorMonth: null }, PRO);
+    expect(register).toHaveBeenLastCalledWith({ draws: true, times: true, aorMonth: null }, { gated: false, userId: null });
     expect(prefs()).toEqual({ draws: true, times: true, aor: true });
 
     useProStore.setState({ active: true }); // bought Pro

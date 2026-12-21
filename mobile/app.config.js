@@ -165,7 +165,7 @@ module.exports = () => ({
   name: 'CRS Pulse',
   slug: 'crs-pulse',
   owner: 'balwinder98',
-  version: '1.0.20',
+  version: '1.0.21',
   newArchEnabled: true,
   orientation: 'portrait',
   icon: './assets/icon.png',

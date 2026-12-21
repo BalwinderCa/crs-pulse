@@ -206,10 +206,7 @@ const fr: TranslationKeys = {
   pro: {
     title: 'Pro',
     statusActive: 'Merci !',
-    statusTrial_one: 'Essai gratuit : {{count}} jour restant',
-    statusTrial_other: 'Essai gratuit : {{count}} jours restants',
     benefitAds: 'Aucune publicité',
-    benefitTimes: 'Mises à jour des délais de traitement',
     benefitAor: 'Alertes du même mois d’AR',
     benefitLook: 'Thèmes, couleurs et polices',
     monthly: 'Mensuel',
@@ -236,7 +233,6 @@ const fr: TranslationKeys = {
     headline: 'Gardez une longueur d’avance sur IRCC',
     activeHeadline: 'Vous êtes Pro',
     subhead: 'Des alertes dès que ça bouge, sans pub, et l’app à votre façon.',
-    benefitTimesDesc: 'Sachez dès qu’IRCC met à jour ses délais de traitement',
     benefitAorDesc: 'Soyez averti quand des gens de votre mois d’AR partagent leur progression',
     benefitAdsDesc: 'Ni bannières ni fenêtres, rien sur votre chemin',
     benefitLookDesc: 'Mode sombre, couleurs et polices à votre goût',
@@ -255,25 +251,10 @@ const fr: TranslationKeys = {
     startTrial_other: 'Essayer gratuitement {{count}} jours',
     noPaymentNow: 'Aucun paiement maintenant · Annulable à tout moment',
     cancelAnytime: 'Annulable à tout moment',
-    chargedNow: 'S’abonner maintenant est facturé aujourd’hui, même pendant la semaine gratuite · Annulable à tout moment',
     pointAds: 'Sans pub',
-    pointTimes: 'Alertes délais',
     pointAor: 'Alertes mois d’AR',
     pointLook: 'Thèmes et polices',
     ctaShort: 'Voir les offres Pro',
-    startsTomorrow: 'Votre semaine Pro offerte commence demain. Aucun paiement requis.', // [REVIEW]
-    noticeGift: 'Votre semaine Pro offerte', // [REVIEW]
-    noticeUnlocked: 'Tout est débloqué jusqu’au {{date}}', // [REVIEW]
-    noticeNoPay: 'Aucun paiement, aucun débit automatique', // [REVIEW]
-    noticeDays_one: '{{count}} jour restant', // [REVIEW]
-    noticeDays_other: '{{count}} jours restants', // [REVIEW]
-    noticeAfter: 'Après le {{date}}, ces fonctions exigent Pro et la pub revient. L’apparence choisie reste.', // [REVIEW]
-    noticeStart: 'Découvrir', // [REVIEW]
-    endedTitle: 'Votre semaine gratuite est terminée', // [REVIEW]
-    endedSub: 'Les tirages, les calculateurs, votre chronologie et les alertes de tirage restent gratuits.', // [REVIEW]
-    endedLater: 'Pas maintenant', // [REVIEW]
-    endedNote: 'Ces fonctions exigent maintenant Pro, et la pub est de retour. L’apparence choisie reste.', // [REVIEW]
-    noticeSee: 'Voir les offres', // [REVIEW]
     active: 'ACTIF',
     monthlyPlan: 'Forfait mensuel',
     yearlyPlan: 'Forfait annuel',
@@ -764,7 +745,7 @@ const fr: TranslationKeys = {
     a7: 'Oui. Le calculateur fonctionne entièrement hors ligne, et le dernier historique de tirage récupéré est mis en cache sur votre appareil. Vous n\'avez besoin d\'une connexion que pour actualiser les tirages ou recevoir des notifications.',
     q8: 'CRS Pulse est-il gratuit?',
     // [REVIEW]
-    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence, avec 7 jours gratuits à partir du lendemain de l’installation. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
+    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
   },
 
   cards: {

@@ -60,9 +60,10 @@ async function register(p: PushPrefs) {
   // what the app shows; the saved choice stays for when they get Pro.
   const pro = isProOn(useProStore.getState());
   const aorMonth = pro && p.aor ? sharedAorMonth(useTimelineStore.getState().milestones) ?? null : null;
-  // `gated` tells the worker this build can sell Pro; it never limits builds that don't say so.
-  return registerForPushNotifications({ draws: p.draws, times: pro && p.times, aorMonth },
-    { gated: purchasesAvailable(), userId: useProStore.getState().userId });
+  // `gated` tells the worker this build can sell Pro and this install is subscribed. Others are never limited
+  // server-side: the app already sends their Pro alerts as off.
+  return registerForPushNotifications({ draws: p.draws, times: p.times, aorMonth },
+    { gated: purchasesAvailable() && useProStore.getState().active, userId: useProStore.getState().userId });
 }
 
 type PushPrefsStore = {

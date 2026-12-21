@@ -12,6 +12,8 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 import { useNotificationsStore } from '@/features/notifications/store/notificationsStore';
 import { useProcessingTimesStore } from '@/store/processingTimesStore';
 import { useProcessingTimes } from '../hooks/useProcessingTimes';
+import { Toggle } from '@/components/common/Toggle';
+import { usePushPrefs } from '@/hooks/useDrawNotifications';
 
 const OFFICIAL_URL =
   'https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html';
@@ -30,7 +32,8 @@ export default function ProcessingTimesScreen() {
   const { contentFrameStyle } = useResponsiveLayout();
   const { categories, updatedLabel } = useProcessingTimes();
   const [open, setOpen] = useState<string | null>(categories[0]?.id ?? null);
-
+  const timesOn = usePushPrefs((st) => st.prefs.times);
+  const setPush = usePushPrefs((st) => st.set);
   // Opening this page is what "reading" a processing-times update means — clears
   // the red dot on the header hamburger and the side-menu row.
   const liveUpdated = useProcessingTimesStore((st) => st.updated);
@@ -50,6 +53,25 @@ export default function ProcessingTimesScreen() {
         <Text style={[s.intro, { color: c.textSecondary }]}>
           {t('processingTimes.intro', { label: updatedLabel })}
         </Text>
+
+        <View style={[s.alertCard, { borderColor: c.border, backgroundColor: c.surfaceCard }]}>
+          <View style={[s.catIcon, { backgroundColor: accent + '15' }]}>
+            <Ionicons name="notifications-outline" size={17} color={accent} />
+          </View>
+          <View style={s.alertText}>
+            <View style={s.alertLabelRow}>
+              <Text style={[s.alertLabel, { color: c.textPrimary }]}>{t('profile.alertTimes')}</Text>
+            </View>
+            <Text style={[s.alertHint, { color: c.textMuted }]}>{t('profile.alertTimesHint')}</Text>
+          </View>
+          <Toggle
+            value={timesOn}
+            ph-label="processing-alert-toggle"
+            onValueChange={() => { void setPush({ times: !timesOn }); }}
+            activeColor={accent}
+            accessibilityLabel={t('profile.alertTimes')}
+          />
+        </View>
 
         {categories.map((cat) => {
           const expanded = open === cat.id;
@@ -127,6 +149,13 @@ const s = StyleSheet.create({
   wrap:  { flex: 1 },
   body:  { padding: spacing.base, paddingTop: spacing.lg, gap: spacing.sm },
   intro: { fontSize: typography.sm, lineHeight: 20, marginBottom: spacing.xs },
+
+  alertCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: StyleSheet.hairlineWidth,
+               borderRadius: borderRadius.md, padding: spacing.md },
+  alertText: { flex: 1, gap: 2 },
+  alertLabelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  alertLabel: { fontSize: typography.sm, fontWeight: typography.semibold },
+  alertHint: { fontSize: typography.xs, lineHeight: 16 },
 
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: borderRadius.md,
           paddingHorizontal: spacing.md },

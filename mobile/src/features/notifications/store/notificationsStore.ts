@@ -12,11 +12,15 @@ import { STORAGE_KEYS } from '@/constants';
  *    processing-times page. Drives the hamburger + menu-row badge.
  */
 
+const FRESH_DRAW = '0';
+const FRESH_PROCESSING = '';
+
 type NotificationsStore = {
   seenDraw: number | null;
   seenProcessing: string | null;
   loaded: boolean;
-  load: () => Promise<void>;
+  /** `freshInstall` (onboarding not done yet) starts the Draws, bell and processing-times dots lit, to nudge a look around. */
+  load: (freshInstall?: boolean) => Promise<void>;
   markSeen: (drawNumber: number) => Promise<void>;
   markProcessingSeen: (updated: string) => Promise<void>;
   /** Resets the seen markers (used by "Reset All Data"). */
@@ -28,13 +32,22 @@ export const useNotificationsStore = create<NotificationsStore>((set) => ({
   seenProcessing: null,
   loaded: false,
 
-  load: async () => {
+  load: async (freshInstall = false) => {
     try {
-      const [raw, proc] = await Promise.all([
+      let [raw, proc] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.NOTIFICATIONS_SEEN_DRAW),
         AsyncStorage.getItem(STORAGE_KEYS.NOTIFICATIONS_SEEN_PROCESSING),
       ]);
-      set({ seenDraw: raw ? parseInt(raw, 10) : null, seenProcessing: proc, loaded: true });
+      if (freshInstall && raw === null && proc === null) {
+        // Nothing seen yet: draw 0 and an empty label are older than anything real, so the dots show until
+        // the person opens Draws / Notifications / Processing Times. Saved now so they survive a restart.
+        [raw, proc] = [FRESH_DRAW, FRESH_PROCESSING];
+        await AsyncStorage.multiSet([
+          [STORAGE_KEYS.NOTIFICATIONS_SEEN_DRAW, raw],
+          [STORAGE_KEYS.NOTIFICATIONS_SEEN_PROCESSING, proc],
+        ]).catch(() => {});
+      }
+      set({ seenDraw: raw !== null ? parseInt(raw, 10) : null, seenProcessing: proc, loaded: true });
     } catch {
       set({ loaded: true });
     }

@@ -95,7 +95,8 @@ describe('community badge', () => {
   it('a fresh install starts quiet, then dots for later activity', async () => {
     const st = useCommunityBadgeStore.getState();
     await st.load(true);
-    expect(useCommunityBadgeStore.getState().settingsSeen).toBe(SETTINGS_NEW_MARK);
+    // Community is quiet, but the Settings dot is lit for a new install.
+    expect(useCommunityBadgeStore.getState().settingsSeen).toBeNull();
     await st.check();
     expect(hasNew()).toBe(false);
     feed = [row('b', [0]), ...feed];
@@ -114,7 +115,7 @@ describe('community badge', () => {
     await st.load(false);
     await st.check();
     expect(hasNew()).toBe(false);
-    expect(useCommunityBadgeStore.getState().settingsSeen).toBe(SETTINGS_NEW_MARK);
+    expect(useCommunityBadgeStore.getState().settingsSeen).toBeNull(); // still lit until Settings opens
   });
 
   it('the Settings dot shows once, until Settings opens', async () => {

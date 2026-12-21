@@ -6,35 +6,6 @@ import { setProFlag, track } from '@/services/analyticsService';
 
 /** RevenueCat entitlement that unlocks Pro (set up in the RevenueCat dashboard). */
 export const PRO_ENTITLEMENT = 'pro';
-/**
- * Everyone gets Pro free for this long, counted from the day after the first
- * launch of a version with Pro. That first day is not free: ads show and Pro is locked.
- */
-export const PRO_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Local midnight after `now`: where a new install's free week starts counting. */
-export const trialStartAfter = (now: number): number => {
-  const d = new Date(now);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
-};
-
-/**
- * A start saved today that isn't a local midnight was written by the old "starts
- * now" rule: a new install runs the store build's code until the update applies.
- */
-const startedTodayByOldRule = (start: number, now: number): boolean => {
-  const d = new Date(start);
-  return d.toDateString() === new Date(now).toDateString() && start !== new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-};
-
-/** Whether the free week is running: it has started and not yet ended. */
-export const inFreeWeek = (trialEnds: number | null, now = Date.now()): boolean =>
-  trialEnds !== null && now >= trialEnds - PRO_TRIAL_MS && now < trialEnds;
-
-/** Whole days of the free week left; 0 before it starts and after it ends. */
-export const trialDaysLeft = (trialEnds: number, now = Date.now()): number =>
-  inFreeWeek(trialEnds, now) ? Math.ceil((trialEnds - now) / 86_400_000) : 0;
-
 const rcKey = (): string | undefined =>
   (Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_RC_IOS_KEY : process.env.EXPO_PUBLIC_RC_ANDROID_KEY) || undefined;
 
@@ -87,8 +58,6 @@ export async function restorePro(): Promise<'restored' | 'none' | 'failed' | 'un
 type ProStore = Omit<ProInfo, 'active'> & {
   /** A paid (or store-trial) Pro entitlement. */
   active: boolean;
-  /** When the free in-app trial ends (ms). */
-  trialEnds: number | null;
   /** RevenueCat's id for this install, sent to the push worker so it can check Pro itself. */
   userId: string | null;
   loaded: boolean;
@@ -103,7 +72,6 @@ export const useProStore = create<ProStore>(() => ({
   expires: null,
   productId: null,
   willRenew: false,
-  trialEnds: null,
   userId: null,
   loaded: false,
 
@@ -120,17 +88,10 @@ async function loadOnce(): Promise<void> {
   {
     // Cached first, so the launch ad and the look are right before the network answers.
     try {
-      const [cached, start] = await AsyncStorage.multiGet([STORAGE_KEYS.PRO_STATE, STORAGE_KEYS.PRO_TRIAL_START]);
+      const [cached] = await AsyncStorage.multiGet([STORAGE_KEYS.PRO_STATE]);
       const c = cached?.[1] ? (JSON.parse(cached[1]) as Partial<ProInfo>) : null;
-      let s = Number(start?.[1]);
-      // The clock only starts where Pro can be bought, so a platform that gets purchases
-      // later still gives its users the free week.
-      if ((!Number.isFinite(s) || s <= 0 || startedTodayByOldRule(s, Date.now())) && purchasesAvailable()) {
-        s = trialStartAfter(Date.now());
-        await AsyncStorage.setItem(STORAGE_KEYS.PRO_TRIAL_START, String(s));
-      }
       const stillValid = !!c?.active && (c.expires == null || c.expires > Date.now());
-      set({ active: stillValid, trialEnds: Number.isFinite(s) && s > 0 ? s + PRO_TRIAL_MS : null, expires: c?.expires ?? null,
+      set({ active: stillValid, expires: c?.expires ?? null,
         productId: c?.productId ?? null, willRenew: !!c?.willRenew });
     } catch {}
     set({ loaded: true });
@@ -156,20 +117,17 @@ async function loadOnce(): Promise<void> {
   })();
 }
 
-type ProState = Pick<ProStore, 'active' | 'trialEnds'>;
-
-const inTrial = (st: ProState, now: number) => inFreeWeek(st.trialEnds, now);
+type ProState = Pick<ProStore, 'active'>;
 
 /**
- * Pro features (extra alerts, changing the look) are open: paid, in the free week,
- * or on a build that can't sell Pro (nothing locks where it can't be bought).
+ * Pro features (extra alerts, changing the look) are open to subscribers, and on a
+ * build that can't sell Pro (nothing locks where it can't be bought).
  */
-export const isProOn = (st: ProState, now = Date.now(), canBuy = purchasesAvailable()): boolean =>
-  !canBuy || st.active || inTrial(st, now);
+export const isProOn = (st: ProState, _now = Date.now(), canBuy = purchasesAvailable()): boolean =>
+  !canBuy || st.active;
 
-/** No ads: paid, or in the free week. A build that can't sell Pro keeps its ads. */
-export const isProAdFree = (st: ProState, now = Date.now(), canBuy = purchasesAvailable()): boolean =>
-  st.active || (canBuy && inTrial(st, now));
+/** No ads for subscribers only. A build that can't sell Pro keeps its ads. */
+export const isProAdFree = (st: ProState, _now = Date.now(), _canBuy = purchasesAvailable()): boolean => st.active;
 
 export function useIsPro(): boolean {
   return useProStore((st) => isProOn(st));

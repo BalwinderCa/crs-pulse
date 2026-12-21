@@ -26,12 +26,13 @@ import { usePushPrefs, type PushPrefs } from '@/hooks/useDrawNotifications';
 import { useTimelineStore } from '@/store/timelineStore';
 import { sharedAorMonth } from '@/features/community/model';
 import { FONT_OPTIONS, loadAppFont, type AppFont } from '@/theme/fonts';
-import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore, trialDaysLeft } from '@/store/proStore';
+import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore } from '@/store/proStore';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { summarizeProfile } from '../utils/profileSummary';
 import { track } from '@/services/analyticsService';
 import UpdatesCard from '@/features/profile/components/UpdatesCard';
 import { GoProCard } from '@/features/pro/components/GoProCard';
+import { ProBadge } from '@/features/pro/components/ProBadge';
 
 // Accent choices. Each keeps roughly the default red's contrast on both the
 // light and dark card surfaces, since the accent is used for text as well as fills.
@@ -49,19 +50,10 @@ const ACCENT_OPTIONS: { value: string; labelKey: string }[] = [
 
 const ALERTS: { key: keyof PushPrefs; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; pro?: true }[] = [
   { key: 'draws', label: 'profile.alertDraws', hint: 'profile.alertDrawsHint', icon: 'megaphone-outline' },
-  { key: 'times', label: 'profile.alertTimes', hint: 'profile.alertTimesHint', icon: 'time-outline', pro: true },
+  { key: 'times', label: 'profile.alertTimes', hint: 'profile.alertTimesHint', icon: 'time-outline' },
   { key: 'aor',   label: 'profile.alertAor',   hint: 'profile.alertAorHint', icon: 'people-outline', pro: true },
 ];
 
-
-/** Small "PRO" tag next to a locked feature. */
-function ProBadge({ accent, label }: { accent: string; label: string }) {
-  return (
-    <View style={{ backgroundColor: accent, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-      <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>{label}</Text>
-    </View>
-  );
-}
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 function makeStyles(c: Colors, accent: string) {
@@ -156,7 +148,6 @@ export default function ProfileScreen() {
 
   const isPro = useIsPro();
   const proPaid = useProStore((st) => st.active);
-  const proTrialEnds = useProStore((st) => st.trialEnds);
   const { productId: proProduct, expires: proExpires, willRenew: proRenews } = useProStore();
   const [restoring, setRestoring] = useState(false);
   const restore = async () => {
@@ -172,9 +163,8 @@ export default function ProfileScreen() {
     proProduct ? t(proProduct.includes('year') ? 'pro.yearlyPlan' : 'pro.monthlyPlan') : null,
     proDate ? t(proRenews ? 'pro.renewsOn' : 'pro.endsOn', { date: proDate }) : null,
   ].filter(Boolean).join(' · ');
-  const proTrialDays = !proPaid && proTrialEnds ? trialDaysLeft(proTrialEnds) : 0;
   const goPro = () => navigation.navigate('Pro', { source: 'settings' });
-  const openLocked = (feature: 'times' | 'aor' | 'look') => {
+  const openLocked = (feature: 'aor' | 'look') => {
     track('pro_locked', { feature });
     navigation.navigate('Pro', { source: 'lock' });
   };
@@ -214,7 +204,7 @@ export default function ProfileScreen() {
   return (
     <ScreenWrapper scrollable keyboardAvoiding header={<AppHeader title={t('profile.title')} />}>
       {/* ── Pro ── */}
-      {!proPaid && purchasesAvailable() && <GoProCard accent={accent} trialDays={proTrialDays} onPress={goPro} />}
+      {!proPaid && purchasesAvailable() && <GoProCard accent={accent} onPress={goPro} />}
 
       {proPaid && (
         <View style={[styles.proCard, { backgroundColor: accent + '10', borderColor: accent + '55' }]}>
@@ -304,7 +294,7 @@ export default function ProfileScreen() {
             <Toggle
               value={a.pro && !isPro ? false : pushPrefs[a.key]}
               ph-label={`profile-alert-${a.key}`}
-              onValueChange={a.pro && !isPro ? () => openLocked(a.key === 'aor' ? 'aor' : 'times') : () => { void setPush({ [a.key]: !pushPrefs[a.key] }); }}
+              onValueChange={a.pro && !isPro ? () => openLocked('aor') : () => { void setPush({ [a.key]: !pushPrefs[a.key] }); }}
               activeColor={accent}
               accessibilityLabel={t(a.label)}
             />

@@ -33,6 +33,7 @@ import { initAds, showAppOpenAd, takeAppOpenAdTurn } from '@/services/adsService
 import { startAppFlags } from '@/services/appFlags';
 import { useAdFreeStore } from '@/store/adFreeStore';
 import { isProAdFree, useProStore } from '@/store/proStore';
+import { useHomeDotsStore } from '@/features/home/homeDotsStore';
 import { trackScreen } from '@/services/analyticsService';
 import { useNotificationsStore } from '@/features/notifications/store/notificationsStore';
 import { useCommunityBadgeStore } from '@/features/community/communityBadgeStore';
@@ -79,20 +80,24 @@ export default function RootNavigator() {
       // After the timeline: registering sends the AOR month taken from it.
       .then(() => usePushPrefs.getState().load()).catch(() => {});
     useCalculatorsStore.getState().load().catch(() => {});
-    useNotificationsStore.getState().load().catch(() => {});
     useProcessingTimesStore.getState().load().catch(() => {});
     useEePoolStore.getState().load().catch(() => {});
 
     AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING_SEEN)
       .then((v) => {
         setOnboardingSeen(v === 'true');
-        // No onboarding yet = a fresh install: its red dots start quiet, like the draw and processing-times dots.
+        // No onboarding yet = a fresh install: Community's dots start quiet; the Draws, bell, Settings and processing-times dots start lit.
         void useCommunityBadgeStore.getState().load(v !== 'true');
+        // Same for the Draws, bell and processing-times dots, which start lit so a new user looks around.
+        void useNotificationsStore.getState().load(v !== 'true').catch(() => {});
+        void useHomeDotsStore.getState().load(v !== 'true');
       })
       // On storage failure, skip onboarding rather than re-showing it forever
       .catch(() => {
         setOnboardingSeen(true);
         void useCommunityBadgeStore.getState().load(false);
+        void useNotificationsStore.getState().load(false).catch(() => {});
+        void useHomeDotsStore.getState().load(false);
       });
 
     const timeout = setTimeout(() => {
