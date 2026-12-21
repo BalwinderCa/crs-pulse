@@ -312,7 +312,7 @@ th.sortable[aria-sort=ascending]::after{content:' ↑'}th.sortable[aria-sort=des
 .us-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
 .us-bar input,.us-bar select{height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit;font-size:13px}
 .us-bar input{flex:1 1 220px;min-width:160px}
-.us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(200px,2.2fr) 90px minmax(110px,1fr) minmax(110px,1fr) 80px 80px}
+.us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(200px,2.2fr) 90px minmax(110px,1fr) minmax(110px,1fr) 70px 80px minmax(110px,.9fr)}
 .pill.paid{background:color-mix(in srgb,var(--s1) 22%,transparent);color:var(--s1)}.pill.free{background:var(--raise);color:var(--ink3);font-weight:500}
 .us-t .tl-row b{font-weight:600}
 .us-mapw{margin-top:8px}
@@ -1315,6 +1315,7 @@ function usTime(v){var d=usDate(v);return isNaN(d)?'':d.toLocaleString('en-CA',{
 function usAgo(v){var d=usDate(v),m=Math.round((Date.now()-d.getTime())/6e4);if(isNaN(m))return '–';if(m<2)return 'just now';if(m<60)return m+' min ago';if(m<1440)return Math.round(m/60)+' h ago';return Math.round(m/1440)+' d ago'}
 function usMount(){$('#meta').textContent='Anonymous installs · each has a random analytics ID, never a name or contact detail';$('#app').innerHTML='<div id="us"><div class="msg">Loading…</div></div>';
 usGet('').then(function(d){USD=d;usMap();usList()}).catch(function(e){var el=document.getElementById('us');if(el)el.innerHTML='<div class="msg">Could not load users: '+esc(e.message)+'</div>'})}
+function usAmt(v,cur){var rt=RC.data&&RC.data.rate?RC.data.rate:1.37,x=cur==='USD'?(RC.cur==='USD'?v:v*rt):(RC.cur==='USD'?v/rt:v);return (RC.cur==='USD'?'US$':'CA$')+x.toFixed(Math.abs(x)<0.1?4:2)}
 function usPlat(r){return /android/i.test(r.os)?'Android':(r.os||'Unknown')}
 function usCount(rows,fn,limit){var m={};rows.forEach(function(r){var k=fn(r)||'Unknown';m[k]=(m[k]||0)+1});return Object.keys(m).map(function(k){return {key:k,n:m[k]}}).sort(function(x,y){return y.n-x.n}).slice(0,limit)}
 var USM=null,USMERR='';
@@ -1339,9 +1340,9 @@ ret=USD.installs.filter(function(r){return r.days>1}).length;
 var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=1000?'the 1,000 most recently active, ':'')+'last 180 days</span>')+
 kpi('target','New this week',fmt(fresh),'<span class="d">first seen in the last 7 days</span>')+
 kpi('chat','Active today',fmt(active),'<span class="d">seen in the last 24 hours</span>')+
-kpi('dollar','Paid',fmt(USD.installs.filter(function(r){return r.paid}).length),'<span class="d">bought or restored Pro</span>')+kpi('key','Came back',USD.installs.length?Math.round(ret/USD.installs.length*100)+'%':'–','<span class="d">opened on more than one day</span>')+'</div>';
+kpi('dollar','Est. ad earnings',(function(){var t=0,k=false;USD.installs.forEach(function(r){if(r.earn!=null){t+=r.earn;k=true}});return k?usAmt(t,USD.currency):'–'})(),'<span class="d">all listed installs, estimated</span>')+kpi('key','Paid',fmt(USD.installs.filter(function(r){return r.paid}).length),'<span class="d">bought or restored Pro</span>')+kpi('key','Came back',USD.installs.length?Math.round(ret/USD.installs.length*100)+'%':'–','<span class="d">opened on more than one day</span>')+'</div>';
 out+=usMapCard(USD.installs);
-if(USS){var kf={name:function(r){return r.name.toLowerCase()},paid:function(r){return r.paid?1:0},installed:function(r){return usDate(r.installed||r.firstSeen).getTime()},seen:function(r){return usDate(r.lastSeen).getTime()},days:function(r){return r.days},events:function(r){return r.events}}[USS.k],sg=USS.d==='asc'?1:-1;
+if(USS){var kf={name:function(r){return r.name.toLowerCase()},paid:function(r){return r.paid?1:0},installed:function(r){return usDate(r.installed||r.firstSeen).getTime()},seen:function(r){return usDate(r.lastSeen).getTime()},days:function(r){return r.days},events:function(r){return r.events},earn:function(r){return r.earn==null?-1:r.earn}}[USS.k],sg=USS.d==='asc'?1:-1;
 rows=rows.slice().sort(function(a,b){var x=kf(a),y=kf(b);return (x<y?-1:x>y?1:0)*sg})}
 var pages=Math.max(1,Math.ceil(rows.length/USN));if(USPG>pages)USPG=pages;var from=(USPG-1)*USN;
 var opt=function(v,l,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>'};
@@ -1350,8 +1351,8 @@ var bar='<div class="us-bar"><input id="us-q" type="search" placeholder="Search 
 '<select id="us-pl">'+opt('all','Paid and free',USPL)+opt('paid','Paid',USPL)+opt('free','Free',USPL)+'</select><select id="us-b">'+opt('installed','Installed',USB)+opt('seen','Last seen',USB)+'</select>'+
 '<select id="us-r">'+WOPTS.map(function(x){return opt(x[0],x[0]==='lifetime'?'Any date':x[1],USR)}).join('')+opt('custom','Custom range…',USR)+'</select>'+
 (USR==='custom'?'<input id="us-f" type="date" value="'+esc(USF)+'" aria-label="From"><input id="us-t" type="date" value="'+esc(UST)+'" aria-label="To">':'')+'</div>';
-var body=bar+'<div class="us-t"><div class="tl-head">'+thS('Install','name',USS)+thS('Plan','paid',USS)+thS('Installed','installed',USS)+thS('Last seen','seen',USS)+thS('Days','days',USS)+thS('Events','events',USS)+'</div><div class="tl-list">'+
-(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+(r.paid?'<span class="pill paid">Paid</span>':'<span class="pill free">Free</span>')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
+var body=bar+'<div class="us-t"><div class="tl-head">'+thS('Install','name',USS)+thS('Plan','paid',USS)+thS('Installed','installed',USS)+thS('Last seen','seen',USS)+thS('Days','days',USS)+thS('Events','events',USS)+thS('Est. ad earnings','earn',USS)+'</div><div class="tl-list">'+
+(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+(r.paid?'<span class="pill paid">Paid</span>':'<span class="pill free">Free</span>')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span><span>'+(r.earn==null?'–':usAmt(r.earn,USD.currency))+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
 '<div class="us-pg"><span>'+(rows.length?'Showing '+(from+1)+'–'+Math.min(rows.length,from+USN)+' of '+fmt(rows.length):'0 results')+'</span><span class="us-pgb"><button id="us-prev"'+(USPG<=1?' disabled':'')+'>← Prev</button><span>Page '+USPG+' of '+pages+'</span><button id="us-next"'+(USPG>=pages?' disabled':'')+'>Next →</button></span></div>';
 out+=card('Installs',fmt(rows.length)+' match · click one to see what it did',body,'wide');
 el.innerHTML=out;

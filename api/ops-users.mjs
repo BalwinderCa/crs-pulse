@@ -25,7 +25,7 @@ export function anonName(id) {
 }
 
 async function list(key) {
-  const rows = await hogql(key, `SELECT toString(person_id) id,
+  const [rates, rows] = await Promise.all([adRates(), hogql(key, `SELECT toString(person_id) id,
       min(timestamp) first_seen,
       minIf(timestamp, event = 'Application Installed') installed,
       max(timestamp) last_seen,
@@ -36,18 +36,23 @@ async function list(key) {
       count(DISTINCT toDate(timestamp)) days,
       count(DISTINCT $session_id) sessions,
       countIf(event = 'ad_shown') ads,
+      countIf(event = 'ad_shown' AND properties.format = 'native') ads_native,
+      countIf(event = 'ad_shown' AND properties.format = 'app_open') ads_app_open,
+      countIf(event = 'ad_shown' AND properties.format = 'interstitial') ads_interstitial,
       countIf((event = 'purchase_result' AND properties.outcome = 'success') OR (event = 'restore_result' AND properties.outcome = 'restored') OR toString(properties.pro_active) = 'true') paid
     FROM events WHERE ${APP} AND timestamp > now() - INTERVAL 180 DAY
-    GROUP BY person_id ORDER BY last_seen DESC LIMIT 1000`);
+    GROUP BY person_id ORDER BY last_seen DESC LIMIT 1000`)]);
+  const earn = (r) => (rates ? (r.ads_native * (rates.per.native ?? rates.all)) + (r.ads_app_open * (rates.per.app_open ?? rates.all)) + (r.ads_interstitial * (rates.per.interstitial ?? rates.all)) : null);
   return {
     generatedAt: new Date().toISOString(),
+    currency: rates?.currency ?? null,
     installs: rows.map((r) => ({
       id: r.id, name: anonName(r.id),
       // minIf is the epoch when the install event is absent (the install predates the 180 days or PostHog)
       installed: r.installed && !String(r.installed).startsWith('1970') ? r.installed : null,
       firstSeen: r.first_seen, lastSeen: r.last_seen,
       os: r.os || '', version: r.version || '', country: r.country || '',
-      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0,
+      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, earn: earn(r),
     })),
   };
 }
