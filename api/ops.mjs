@@ -304,19 +304,16 @@ td.gr{color:var(--good);font-weight:600}
 
 /* Worker page */
 .wk-note{color:var(--ink3);font-size:12.5px;margin:2px 4px 14px}
-.us-bar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.us-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
 .us-bar input,.us-bar select{height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit;font-size:13px}
 .us-bar input{flex:1 1 220px;min-width:160px}
-.us-h,.us-r{display:grid;grid-template-columns:minmax(150px,2fr) 80px 70px 60px minmax(90px,1fr) minmax(90px,1fr) 60px 70px;gap:12px;align-items:center;padding:12px 14px}
-.us-h{color:var(--ink3);font-size:12px}
-.us-r{border-radius:14px;cursor:pointer;font-size:13px}
-.us-r:hover,.us-r:focus-visible{background:var(--raise);outline:0}
-.us-r b{font-weight:600}.us-r small{display:block;color:var(--ink3);font-size:11.5px}
+.us-t .tl-head,.us-t .tl-row{grid-template-columns:minmax(200px,2.2fr) 80px minmax(110px,1fr) minmax(110px,1fr) 80px 80px}
+.us-t .tl-row b{font-weight:600}
 .us-back{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;height:34px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer;margin:0 0 14px}
 .us-s{color:var(--ink3);font-size:12px;margin:16px 4px 6px}
 .us-e{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:7px 14px;font-size:13px;border-radius:10px}
 .us-e:hover{background:var(--raise)}.us-e time{color:var(--ink3)}.us-e small{color:var(--ink3);margin-left:8px}
-@media (max-width:900px){.us-h{display:none}.us-r{grid-template-columns:minmax(0,1fr) auto}.us-r>:nth-child(n+3){display:none}}
+@media (max-width:980px){.us-t .tl-row{grid-template-columns:minmax(0,1fr) auto}.us-t .tl-row>:nth-child(n+3){display:none}}
 
 /* Expenses */
 .ex-list{display:flex;flex-direction:column;margin:6px -8px -6px}
@@ -1282,18 +1279,35 @@ function usTime(v){var d=usDate(v);return isNaN(d)?'':d.toLocaleString('en-CA',{
 function usAgo(v){var d=usDate(v),m=Math.round((Date.now()-d.getTime())/6e4);if(isNaN(m))return '–';if(m<2)return 'just now';if(m<60)return m+' min ago';if(m<1440)return Math.round(m/60)+' h ago';return Math.round(m/1440)+' d ago'}
 function usMount(){$('#meta').textContent='Anonymous installs · each has a random analytics ID, never a name or contact detail';$('#app').innerHTML='<div id="us"><div class="msg">Loading…</div></div>';
 usGet('').then(function(d){USD=d;usList()}).catch(function(e){var el=document.getElementById('us');if(el)el.innerHTML='<div class="msg">Could not load users: '+esc(e.message)+'</div>'})}
+function usPlat(r){return /android/i.test(r.os)?'Android':(r.os||'Unknown')}
+function usCount(rows,fn,limit){var m={};rows.forEach(function(r){var k=fn(r)||'Unknown';m[k]=(m[k]||0)+1});return Object.keys(m).map(function(k){return {key:k,n:m[k]}}).sort(function(x,y){return y.n-x.n}).slice(0,limit)}
+function usCharts(all){var per={},i,t=new Date();for(i=29;i>=0;i--){var dd=new Date(t.getTime()-i*864e5).toISOString().slice(0,10);per[dd]=0}
+all.forEach(function(r){var k=usDate(r.installed||r.firstSeen).toISOString().slice(0,10);if(k in per)per[k]++});
+var daily=Object.keys(per).map(function(k){return {d:k,installs:per[k]}});
+var da=usCount(all,function(r){return r.days>=5?'5+ days':r.days+(r.days===1?' day':' days')},6).sort(function(x,y){return x.key<y.key?-1:1});
+return '<div class="grid">'+card('New installs per day','First seen or installed, last 30 days',columns(daily,['installs'],['New installs']))+
+card('Platform','Installs by operating system',hbars(usCount(all,usPlat,4),4,'installs'))+'</div>'+
+'<div class="grid">'+card('App version','Version each install was last seen on',hbars(usCount(all,function(r){return r.version},6),6,'installs'))+
+card('Countries','Where installs were last seen',hbars(usCount(all,function(r){return r.country},8),8,'installs'))+
+card('Days active','How many different days each install opened the app',hbars(da,6,'installs'))+'</div>'}
 function usList(){var el=document.getElementById('us');if(!el||!USD)return;
 var q=USQ.trim().toLowerCase(),rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';return (USP==='all'||USP===plat)&&(!q||r.name.toLowerCase().indexOf(q)>=0)});
-var week=Date.now()-7*864e5,fresh=USD.installs.filter(function(r){var t=usDate(r.installed||r.firstSeen).getTime();return t>=week}).length;
-var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=400?'the 400 most recently active, ':'')+'last 180 days</span>')+kpi('target','New this week',fmt(fresh),'<span class="d">first seen in 7 days</span>')+'</div>';
-out+='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'"><select id="us-p"><option value="all">All platforms</option><option value="ios"'+(USP==='ios'?' selected':'')+'>iPhone / iPad</option><option value="android"'+(USP==='android'?' selected':'')+'>Android</option></select></div>';
-var body='<div class="us-h"><span>Install</span><span>Platform</span><span>Version</span><span>Country</span><span>Installed</span><span>Last seen</span><span>Days</span><span>Events</span></div>';
-body+=rows.length?rows.slice(0,200).map(function(r){return '<div class="us-r" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b></span><span>'+esc(/android/i.test(r.os)?'Android':r.os||'–')+'</span><span>'+esc(r.version||'–')+'</span><span>'+esc(r.country||'–')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>';
-out+=card('Installs',rows.length+' shown'+(rows.length>200?' (first 200)':''),body,'wide');
+var week=Date.now()-7*864e5,fresh=USD.installs.filter(function(r){return usDate(r.installed||r.firstSeen).getTime()>=week}).length,
+active=USD.installs.filter(function(r){return usDate(r.lastSeen).getTime()>=Date.now()-864e5}).length,
+ret=USD.installs.filter(function(r){return r.days>1}).length;
+var out='<div class="kpis">'+kpi('users','Installs listed',fmt(USD.installs.length),'<span class="d">'+(USD.installs.length>=400?'the 400 most recently active, ':'')+'last 180 days</span>')+
+kpi('target','New this week',fmt(fresh),'<span class="d">first seen in the last 7 days</span>')+
+kpi('chat','Active today',fmt(active),'<span class="d">seen in the last 24 hours</span>')+
+kpi('key','Came back',USD.installs.length?Math.round(ret/USD.installs.length*100)+'%':'–','<span class="d">opened on more than one day</span>')+'</div>';
+out+=usCharts(USD.installs);
+var bar='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'"><select id="us-p"><option value="all">All platforms</option><option value="ios"'+(USP==='ios'?' selected':'')+'>iPhone / iPad</option><option value="android"'+(USP==='android'?' selected':'')+'>Android</option></select></div>';
+var body=bar+'<div class="us-t"><div class="tl-head"><span>Install</span><span>Country</span><span>Installed</span><span>Last seen</span><span>Days</span><span>Events</span></div><div class="tl-list">'+
+(rows.length?rows.slice(0,200).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+esc(r.country||'–')+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>';
+out+=card('Installs',rows.length+' shown'+(rows.length>200?' (first 200)':'')+' · click one to see what it did',body,'wide');
 el.innerHTML=out;
 var qi=document.getElementById('us-q');qi.oninput=function(){USQ=qi.value;var pos=qi.selectionStart;usList();var n=document.getElementById('us-q');n.focus();n.setSelectionRange(pos,pos)};
 document.getElementById('us-p').onchange=function(){USP=this.value;usList()};
-el.querySelectorAll('.us-r').forEach(function(r){var go=function(){usOpen(r.dataset.id)};r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter')go()}})}
+el.querySelectorAll('.tl-row').forEach(function(r){var go=function(){usOpen(r.dataset.id)};r.onclick=go;r.onkeydown=function(e){if(e.key==='Enter')go()}})}
 function usLabel(e){var d=e.detail,n=e.event;
 if(n==='$screen')return 'Viewed '+(d||'a screen');if(n==='Application Opened')return 'Opened the app';if(n==='Application Installed')return 'Installed the app';
 if(n==='$autocapture')return 'Tapped'+(d?' on '+d:'');if(n==='Application Backgrounded')return 'Left the app';if(n==='Application Updated')return 'Updated the app';if(n==='ad_shown')return 'Ad loaded'+(d?' ('+d+')':'');
