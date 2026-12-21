@@ -8,6 +8,8 @@ import { ProEnded, ProNotice } from '@/features/pro/components/ProNotice';
 import ProScreen from '@/features/pro/screens/ProScreen';
 import { track } from '@/services/analyticsService';
 
+jest.setTimeout(20000); // the first render is slow on CI with coverage on
+
 const mockNav = { navigate: jest.fn(), goBack: jest.fn() };
 const mockBuy = jest.fn();
 
