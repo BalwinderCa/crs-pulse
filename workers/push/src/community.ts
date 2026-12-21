@@ -379,7 +379,13 @@ export async function handleCommunityAdmin(
     else if (MONTH_RE.test(aor)) { where.push('t.aor_month = ?'); args.push(aor); }
     if (stage >= 0) { where.push('t.stage = ?'); args.push(stage); }
     const sort = url.searchParams.get('sort');
-    const order = sort === 'longest' ? 't.last_day DESC, t.id' : sort === 'furthest' ? 't.stage DESC, t.last_day ASC, t.id' : 't.updated_at DESC, t.id';
+    const dir = url.searchParams.get('dir') === 'asc' ? 'ASC' : 'DESC';
+    // Column headers on the dashboard sort either way; the feed's named sorts keep their fixed order.
+    const byColumn: Record<string, string> = {
+      name: `t.alias COLLATE NOCASE ${dir}, t.id`, program: `t.program ${dir}, t.id`,
+      progress: `t.stage ${dir}, t.last_day ${dir}, t.id`, updated: `t.updated_at ${dir}, t.id`, status: `t.hidden ${dir}, t.updated_at DESC, t.id`,
+    };
+    const order = (sort && byColumn[sort]) || (sort === 'longest' ? 't.last_day DESC, t.id' : sort === 'furthest' ? 't.stage DESC, t.last_day ASC, t.id' : 't.updated_at DESC, t.id');
     const w = where.length ? ` WHERE ${where.join(' AND ')}` : '';
     const [{ results }, total, months] = await Promise.all([
       db.prepare(`${ADMIN_SELECT}${w} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...args, limit, offset).all<AdminRow>(),

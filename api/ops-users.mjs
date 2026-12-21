@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { isAuthed, privateHeaders } from './_ops-auth.mjs';
 import { hogql } from './ops-stats.mjs';
+import WORLD from './_worldmap.mjs';
 
 const APP = `properties.$lib = 'posthog-react-native'
   AND coalesce(properties.$geoip_city_name, '') != 'Cupertino'
@@ -70,6 +71,7 @@ export default async function handler(req, res) {
   if (!isAuthed(req)) return res.status(401).json({ error: 'auth' });
   const key = process.env.POSTHOG_PERSONAL_API_KEY;
   if (!key) return res.status(503).json({ error: 'POSTHOG_PERSONAL_API_KEY is not set on Vercel' });
+  if (req.query?.map) { res.setHeader('Cache-Control', 'private, max-age=86400'); return res.status(200).json(WORLD); }
   try {
     const id = req.query?.id;
     if (id) {
