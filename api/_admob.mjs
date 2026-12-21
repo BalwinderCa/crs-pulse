@@ -145,7 +145,10 @@ export function summarize(report, nowMs) {
   const [y, m] = today.split('-').map(Number);
   const lastMonthStart = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`;
   const lastMonthRows = crs.filter((r) => r.date >= lastMonthStart && r.date < monthStart);
-  const platform = (app) => (/android/i.test(app) || /score & draws/i.test(app) ? 'Android' : 'iOS');
+  // By AdMob app ID: both stores now name the app "...: Score & Draws" (iOS "IRCC Tracker", Android "CRS Tracker"),
+  // so the name can't tell them apart. The name is only the fallback for an unknown ID.
+  const ANDROID_ID = 'ca-app-pub-4874088724567128~5782196285';
+  const platform = (row) => (row.appId ? (row.appId === ANDROID_ID ? 'Android' : 'iOS') : /android|crs tracker/i.test(row.app ?? '') ? 'Android' : 'iOS');
 
   const days = [];
   for (let n = -29; n <= 0; n++) {
@@ -153,8 +156,8 @@ export function summarize(report, nowMs) {
     const rows = crs.filter((r) => r.date === d);
     days.push({
       d,
-      ios: Math.round(sum(rows.filter((r) => platform(r.app) === 'iOS'), 'earnings') * 100) / 100,
-      android: Math.round(sum(rows.filter((r) => platform(r.app) === 'Android'), 'earnings') * 100) / 100,
+      ios: Math.round(sum(rows.filter((r) => platform(r) === 'iOS'), 'earnings') * 100) / 100,
+      android: Math.round(sum(rows.filter((r) => platform(r) === 'Android'), 'earnings') * 100) / 100,
       earnings: Math.round(sum(rows, 'earnings') * 100) / 100,
       impressions: sum(rows, 'impressions'),
       requests: sum(rows, 'requests'),
