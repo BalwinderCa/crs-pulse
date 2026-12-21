@@ -146,3 +146,54 @@ Based on this app's actual behavior:
   (`ITSAppUsesNonExemptEncryption = false`) — App Store Connect won't ask again.
 </content>
 </invoke>
+
+---
+
+## 1.0.21 (drafted 2026-12-21, iOS build 80)
+
+What changed for users: no free week (Pro is paid-only), processing-times alerts are free for everyone (switch also on the Processing Times page), red dots guide new installs. Attach **build 80**, never build 79 (test build). Manual release.
+
+### What's New in This Version  (1.0.21)
+```
+• Processing-times alerts are now free for everyone, with a switch right on the Processing Times page.
+• Pro (no ads, same-AOR-month alerts, themes and fonts) is now a plain monthly or yearly subscription; the 7-day free week has been removed.
+• New installs get red dots that point to the main features.
+• Small fixes and improvements.
+```
+_fr-CA [REVIEW]:_
+```
+• Les alertes de délais de traitement sont maintenant gratuites pour tout le monde, avec un interrupteur directement sur la page Délais de traitement.
+• Pro (sans publicité, alertes du même mois d'AR, thèmes et polices) est maintenant un simple abonnement mensuel ou annuel; la semaine gratuite de 7 jours a été retirée.
+• Les nouvelles installations affichent des pastilles rouges qui mènent aux principales fonctions.
+• Petites corrections et améliorations.
+```
+
+### Description edits (App Store Connect, en + fr-CA)
+1. Search the live description for `7 days`, `free week`, `free trial`, `trial` (fr-CA: `7 jours`, `semaine gratuite`, `essai`) and delete those sentences.
+2. Make sure the subscription paragraph reads like this (Apple requires the renewal terms in the description):
+```
+IRCC TRACKER PRO (optional subscription)
+• Removes all ads
+• Same-AOR-month alerts when someone with your application month shares their timeline
+• Themes, colours and fonts
+Monthly or yearly, charged to your Apple Account. Renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in your Apple Account settings. Everything else in the app, including draw alerts and processing-times alerts, stays free.
+```
+_fr-CA [REVIEW]:_
+```
+IRCC TRACKER PRO (abonnement facultatif)
+• Supprime toutes les publicités
+• Alertes du même mois d'AR quand une personne ayant le même mois de demande partage sa chronologie
+• Thèmes, couleurs et polices
+Mensuel ou annuel, facturé à votre compte Apple. Se renouvelle automatiquement, sauf annulation au moins 24 heures avant la fin de la période. Gérez ou annulez à tout moment dans les réglages de votre compte Apple. Tout le reste de l'appli, y compris les alertes de tirages et de délais de traitement, reste gratuit.
+```
+3. Keep the Terms of Use and Privacy Policy links at the end of both descriptions.
+
+### App Review notes (1.0.21)
+```
+- All user data is stored locally on-device. No login/account is required, so no demo credentials are needed.
+- The app shows ads via Google AdMob and requests App Tracking Transparency on first launch.
+- Optional auto-renewing subscription "IRCC Tracker Pro" (monthly crspulse_pro_monthly, yearly crspulse_pro_yearly), sold with RevenueCat. It removes ads and adds same-AOR-month alerts and appearance choices (theme, colour, font). There is no free trial in the app. To see it: Settings tab > "Go Pro" card > pick a plan > Continue. "Restore purchases" is on the same screen and in Settings once subscribed. Terms of Use and Privacy Policy links are on the purchase screen.
+- New-draw alerts and processing-times alerts are free and need no purchase.
+- Community timelines (Timeline tab > Community) are user-generated and anonymous (random display names). Each timeline has Report and Block, 3 reports hide a timeline, and reported items are reviewed by the developer.
+- Live draw data is fetched from public IRCC sources for informational/estimate purposes only.
+```

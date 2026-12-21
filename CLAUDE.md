@@ -826,15 +826,30 @@ on the next launch, dark mode, French).
 
 ### Monetisation: ads + Pro subscription (from 1.0.20)
 
-**1.0.21 removes the free week completely (2026-12-21, in the working tree, not yet released):** Pro is paid-only. There is no
-in-app trial, no free-week sheets (`ProNotice`, `ProEnded`, `ProSheet`), no Settings start card and no `trialEnds` / `startTrial`
-in `proStore`; `isProOn` = subscribed (or a build that can't sell Pro) and `isProAdFree` = subscribed. Ads show for everyone else
-and AOR-month alerts and look changes are locked. **Processing-times alerts are free for everyone** (their switch is in Settings and on the Processing Times page). Everything below about the free week describes 1.0.20. Installs mid-week on
-1.0.20 lose the rest of it when they update to 1.0.21. `PRO_TRIAL_START` is now just a stale key. The app sends `proGate`
-only for subscribers, so the worker never limits anyone (the app already sends Pro alerts as off when unpaid); no worker
-change. **Still to fix before release:** the website FAQ (`web/build.mjs`), the privacy policy and Terms, the App Store
-description and review notes still mention the free week. A manual-start card was built first and tested in the simulator
-(Settings card, toast, Home sheet, persists across restart), then dropped by decision.
+**1.0.21 (2026-12-21): Pro is paid-only; processing-times alerts are free; new installs get red dots.** Merged to `main`
+(`b6008dd`, branch `release/1.0.21`, tag `ios-build-1.0.21`, GitHub run 50854739559). iOS **build 80** (EAS submission
+`4d9adc3f`, from `b6008dd`) was uploaded to TestFlight on 2026-12-21 at 17:19 UTC and opened on the developer's iPhone (all
+working); Apple's only note was ITMS-90725 (built with the iOS 26 SDK; from April 2027 uploads need the iOS 27 SDK / Xcode 27).
+**TestFlight also holds build 79, a 1.0.21-labelled throwaway** (launch-restart test on channel `ota-test`, no 1.0.21 code):
+never attach it. **Not yet submitted to App Review;** draft What's New, review notes and description edits (en + fr-CA, `[REVIEW]`)
+are in `mobile/store/app-store-metadata.md`. No Android 1.0.21 build exists (Android has no Pro). OTAs from `main` now reach
+only 1.0.21 installs; 1.0.20 installs need a checkout of 1.0.20.
+- **No free week:** no in-app trial, no free-week sheets (`ProNotice`, `ProEnded`, `ProSheet`), no Settings start card, no
+  `trialEnds` / `startTrial` in `proStore`; `isProOn` = subscribed (or a build that can't sell Pro) and `isProAdFree` = subscribed.
+  Ads show for everyone else; AOR-month alerts and look changes are locked. The app sends `proGate` only for subscribers, so
+  the worker never limits anyone; no worker change. Installs mid-week on 1.0.20 lose the rest of it on update (124 iOS installs
+  were in their week on 2026-12-21). `PRO_TRIAL_START` is a stale key. Website FAQ, privacy policy and Terms were updated
+  (effective December 21, 2026) and are live; the App Store and Play descriptions and review notes still need the free-week text
+  removed in the consoles.
+- **Processing-times alerts are free** (Settings, and a switch on the Processing Times page). `pro_locked` no longer has `times`.
+- **Red dots on a new install** (onboarding not done): Draws tab, bell, Profile tab, the menu's Check Processing Times row and
+  hamburger, and the Home "Calculate your score" / "Track your application" cards (`homeDotsStore`). Existing installs get none.
+  Community's Timeline dot stays quiet on a fresh install.
+- **Tested 2026-12-21** in the iOS simulator with seeded 1.0.20 data (upgrade kept everything), a faked paid state, dark mode and
+  French, and on the developer's iPhone. Not tested: a real purchase on build 80's sandbox flow, push alerts (the simulator can't
+  register), Android. A local device build for testing: `expo prebuild`, bundle id `com.crspulse.app.localtest`, push entitlement
+  removed, `vtool -set-build-version ios 15.1 26.0 -replace` on the main binary, re-sign with the dev certificate, install with
+  `xcrun devicectl device install app`; it installs beside the real app and Pro purchases don't work in it.
 
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat
 subscription (`react-native-purchases` v11) with one entitlement, `pro`, monthly and yearly
