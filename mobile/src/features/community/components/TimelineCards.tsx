@@ -9,10 +9,12 @@ import { spacing, typography, borderRadius } from '@/theme';
 import { useColors, useResolvedScheme } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { MILESTONE_META } from '@/features/timeline/milestoneMeta';
-import { MilestoneIcon } from '@/features/timeline/components/MilestoneIcon';
 import type { MilestoneType } from '@/store/timelineStore';
 import { BuddyAvatar, isBuddyId } from './BuddyAvatar';
-import { PROGRAMS, STOPS, currentStep, reachedIndex, stopOf, type ProgramId, type SharedTimeline } from '../model';
+import {
+  PROGRAMS, STOPS, currentStep, longestWait, reachedIndex, stageWaits, stopOf,
+  type ProgramId, type SharedStep, type SharedTimeline, type Stop,
+} from '../model';
 
 export function useProgramLabel() {
   const { t } = useTranslation();
@@ -67,9 +69,38 @@ export function Avatar({ alias, avatar, size = 42 }: { alias: string; avatar?: s
   );
 }
 
+// Solid stage colours for the wait bar; they read on both light and dark cards.
+const BAR: Record<Stop, string> = {
+  ita: '#3B82F6', aor: '#3B82F6', bio: '#22A559', medical: '#22A559', ppr: '#E08A00', decision: '#DC2626',
+};
+
+/** Every card and the ruler above them share this scale; later days sit at its end. */
+const SCALE_DAYS = 200;
+const TICKS = [0, 50, 100, 150, 200];
+const PIN = 34;
+const CARD_PAD = 12;
+const at = (day: number) => (Math.min(day, SCALE_DAYS) / SCALE_DAYS) * 100;
+
+/** The day numbers above the cards, lined up with every card's bar. */
+export function DayRuler() {
+  const c = useColors();
+  const { t } = useTranslation();
+  return (
+    <View style={[s.ruler, { backgroundColor: c.surfacePrimary }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={s.rulerTrack}>
+        {TICKS.map((d) => (
+          <Text key={d} style={[s.tickTxt, { left: `${at(d)}%`, color: c.textMuted }]} numberOfLines={1}>
+            {d === 0 ? t('community.dayN', { n: 0 }) : d}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /**
- * One shared timeline as a card: who it is, how many stages they have reached, and
- * their last three steps (newest first) with the day each one arrived.
+ * One shared timeline as a card: the day they are on, their latest step and who they
+ * are, then their waits on the shared day scale with the longest one picked out.
  */
 export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; onPress?: () => void }) {
   const c = useColors();
@@ -77,15 +108,30 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
   const programLabel = useProgramLabel();
   const tone = useStageTone();
   const now = currentStep(timeline);
+  if (!now) return null;
+
   const alias = timeline.alias || t('community.anonymous');
   const aor = timeline.aorMonth
     ? t('community.aorIn', { month: format(parseISO(`${timeline.aorMonth}-01`), 'MMM yyyy', { locale: i18n.language?.startsWith('fr') ? fr : enUS }) })
     : null;
   const meta = [programLabel(timeline.program), aor].filter(Boolean).join(' · ');
   const stages = reachedIndex(timeline) + 1;
-  const recent = timeline.steps.slice(-3).reverse();
-  const label = [alias, meta, stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '',
-    ...recent.map((step) => `${t(MILESTONE_META[step.type].labelKey)} ${t('community.dayN', { n: step.day })}`)]
+  const title = t(MILESTONE_META[now.type].labelKey);
+  // A step with no stage of its own (ADR) keeps the colour of the stage they are in.
+  const st = tone(stopOf(now.type) ? now.type : [...timeline.steps].reverse().find((x) => stopOf(x.type))?.type ?? now.type);
+
+  const waits = stageWaits(timeline);
+  const longest = longestWait(waits);
+  // Short stage names, unless both ends are in the same stage or one has none.
+  const nameOf = (step: SharedStep, other: SharedStep) => {
+    const stop = stopOf(step.type);
+    return stop && stop !== stopOf(other.type) ? t(`community.stops.${stop}`) : t(MILESTONE_META[step.type].labelKey);
+  };
+  const waitText = longest
+    ? t('community.longestWait', { from: nameOf(longest.from, longest.to), to: nameOf(longest.to, longest.from) }) : '';
+  const waitDays = longest ? t('community.waitDays', { count: longest.days }) : '';
+  const label = [title, t('community.dayN', { n: now.day }), alias, meta,
+    stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '', waitText && `${waitText}, ${waitDays}`]
     .filter(Boolean).join(', ');
 
   return (
@@ -93,34 +139,41 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
       style={[s.card, { backgroundColor: c.surfaceCard }]} accessibilityRole={onPress ? 'button' : undefined}
       accessible accessibilityLabel={label} accessibilityHint={onPress ? t('community.openTimelineHint') : undefined}>
       <View style={s.row}>
-        <Avatar alias={alias} avatar={timeline.avatar} size={40} />
+        <View style={[s.tile, { backgroundColor: st.tint }]}>
+          <Text style={[s.tileUnit, { color: st.ink }]}>{t('community.dayCap')}</Text>
+          <Text style={[s.tileDay, now.day > 999 && s.tileDayLong, { color: st.ink }]} numberOfLines={1} adjustsFontSizeToFit>{now.day}</Text>
+        </View>
         <View style={s.mid}>
+          <Text style={[s.title, { color: c.textPrimary }]} numberOfLines={1}>{title}</Text>
           <Text style={[s.name, { color: c.textPrimary }]} numberOfLines={1}>{alias}</Text>
           <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
         </View>
-        {now && stages > 0 && (
-          <View style={[s.pill, { backgroundColor: tone(now.type).tint }]}>
-            <Text style={[s.stages, { color: tone(now.type).ink }]}>{stages}/{STOPS.length}</Text>
-          </View>
-        )}
+        {/* With no wait to draw yet, the avatar has no bar to ride on. */}
+        {!longest && <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />}
       </View>
-      <View>
-        {recent.map((step, i) => {
-          const stepMeta = MILESTONE_META[step.type];
-          const st = tone(step.type);
-          const ink = i === 0 ? c.textPrimary : c.textMuted;
-          return (
-            <View key={`${step.type}-${step.day}-${i}`} style={s.step}>
-              {i < recent.length - 1 && <View style={[s.thread, { backgroundColor: c.border }]} />}
-              <View style={[s.stepIcon, { backgroundColor: st.tint }]}>
-                <MilestoneIcon meta={stepMeta} size={13} color={st.ink} />
-              </View>
-              <Text style={[s.stepLabel, { color: ink }, i === 0 && s.bold]} numberOfLines={1}>{t(stepMeta.labelKey)}</Text>
-              <Text style={[s.day, { color: ink }]}>{t('community.dayN', { n: step.day })}</Text>
+      {longest && (
+        <>
+          <View style={s.track}>
+            {TICKS.map((d) => <View key={d} style={[s.tick, { left: `${at(d)}%`, backgroundColor: c.border }]} />)}
+            {waits.map((w) => {
+              const left = at(w.from.day);
+              const stop = stopOf(w.to.type) ?? stopOf(w.from.type) ?? 'ita';
+              return (
+                <View key={`${w.from.type}-${w.to.type}`} style={[s.seg, { left: `${left}%`, width: `${at(w.to.day) - left}%`, backgroundColor: c.surfaceCard }]}>
+                  <View style={[s.segFill, { backgroundColor: BAR[stop], opacity: w === longest ? 1 : 0.4 }]} />
+                </View>
+              );
+            })}
+            <View style={[s.pin, { left: `${at(now.day)}%`, backgroundColor: c.surfaceCard }]}>
+              <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />
             </View>
-          );
-        })}
-      </View>
+          </View>
+          <View style={s.wait}>
+            <Text style={[s.waitTxt, { color: c.textMuted }]} numberOfLines={1}>{waitText}</Text>
+            <Text style={[s.waitDays, { color: c.textPrimary }]}>{waitDays}</Text>
+          </View>
+        </>
+      )}
     </TouchableOpacity>
   );
 }
@@ -128,18 +181,26 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
 const s = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarTxt: { fontWeight: typography.bold },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  card: { borderRadius: borderRadius.lg, padding: 14, gap: spacing.md,
+  ruler: { paddingHorizontal: CARD_PAD + PIN / 2, paddingBottom: 6, paddingTop: 2 },
+  rulerTrack: { height: 18 },
+  tickTxt: { position: 'absolute', width: 56, marginLeft: -28, textAlign: 'center', fontSize: typography.xs, fontWeight: typography.semibold, fontVariant: ['tabular-nums'] },
+  card: { borderRadius: borderRadius.lg, padding: CARD_PAD, gap: spacing.sm,
           shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  tile: { width: 76, minHeight: 62, borderRadius: borderRadius.md, paddingHorizontal: 6, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  tileUnit: { fontSize: typography.xs, lineHeight: 14, fontWeight: typography.bold },
+  tileDay: { fontSize: 31, lineHeight: 36, fontWeight: typography.extrabold, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  tileDayLong: { fontSize: 24 },
   mid: { flex: 1, minWidth: 0 },
-  name: { fontSize: typography.base, fontWeight: typography.semibold },
+  title: { fontSize: typography.md, fontWeight: typography.bold },
+  name: { fontSize: typography.sm, fontWeight: typography.semibold, marginTop: 1 },
   meta: { fontSize: typography.xs, fontWeight: typography.medium },
-  pill: { borderRadius: borderRadius.full, paddingHorizontal: 8, paddingVertical: 2 },
-  stages: { fontSize: typography.sm, fontWeight: typography.bold, fontVariant: ['tabular-nums'] },
-  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 4 },
-  thread: { position: 'absolute', left: 11, top: 26, height: 12, width: 2 },
-  stepIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  stepLabel: { flex: 1, fontSize: typography.sm, fontWeight: typography.medium },
-  bold: { fontWeight: typography.bold },
-  day: { fontSize: typography.xs, fontWeight: typography.medium, minWidth: 54, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  track: { height: PIN + 2, marginHorizontal: PIN / 2 },
+  tick: { position: 'absolute', top: 0, bottom: 0, width: 1 },
+  seg: { position: 'absolute', top: 12, height: 12, paddingRight: 2 },
+  segFill: { flex: 1, borderRadius: 4 },
+  pin: { position: 'absolute', top: -1, marginLeft: -(PIN / 2 + 2), padding: 2, borderRadius: PIN },
+  wait: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  waitTxt: { flex: 1, fontSize: typography.xs, fontWeight: typography.medium },
+  waitDays: { fontSize: typography.xs, fontWeight: typography.bold, fontVariant: ['tabular-nums'] },
 });

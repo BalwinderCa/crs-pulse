@@ -307,6 +307,10 @@ const fr: TranslationKeys = {
     dayN: 'Jour {{n}}',
     stageOf: 'Étape {{n}} sur {{total}}',
     plusDays: '+{{n}} jours',
+    longestWait: 'Plus longue attente : {{from}} → {{to}}', // [REVIEW]
+    waitDays_one: '{{count}} jour',
+    waitDays_other: '{{count}} jours',
+    dayCap: 'Jour',
     dayUnit: 'jour',
     daysUnit: 'jours',
     edit: 'Modifier',

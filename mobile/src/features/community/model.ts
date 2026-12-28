@@ -109,6 +109,31 @@ export function reachedIndex(t: SharedTimeline): number {
 /** The step the owner is at now: the latest one. */
 export const currentStep = (t: SharedTimeline): SharedStep | undefined => t.steps[t.steps.length - 1];
 
+export type Wait = { from: SharedStep; to: SharedStep; days: number };
+
+/**
+ * The waits between stages, oldest first: from the first day of each stop to the
+ * first day of the next one reached, plus the time to the current step when that
+ * is later (an ADR, or a passport already sent). Same-day stages leave no wait.
+ */
+export function stageWaits(t: SharedTimeline): Wait[] {
+  const seen = new Set<Stop>();
+  const last = currentStep(t);
+  const points = t.steps.filter((step) => {
+    const stop = stopOf(step.type);
+    if (!stop || seen.has(stop)) return step === last;
+    seen.add(stop);
+    return true;
+  });
+  return points.slice(1)
+    .map((to, i) => ({ from: points[i]!, to, days: to.day - points[i]!.day }))
+    .filter((w) => w.days > 0);
+}
+
+/** The longest of those waits (the earlier one on a tie). */
+export const longestWait = (waits: Wait[]): Wait | undefined =>
+  waits.reduce<Wait | undefined>((max, w) => (!max || w.days > max.days ? w : max), undefined);
+
 /**
  * The user's milestones as a shareable timeline. Custom milestones and notes are
  * dropped, future-dated steps are left out, and days count from the first step
