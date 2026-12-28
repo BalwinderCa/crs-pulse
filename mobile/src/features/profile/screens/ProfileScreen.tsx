@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Linking, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/common/AppText';
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import type { RootStackParamList } from '@/types';
 import { useProfileStore } from '@/store/profileStore';
 import type { ThemeMode, AppLanguage } from '@/store/profileStore';
 import { resetAllData } from '@/utils/resetAllData';
+import { prepareResetAd, showResetAd } from '@/services/adsService';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -125,6 +126,25 @@ export default function ProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const [confirmReset, setConfirmReset] = useState(false);
+  // Runs once the reset dialog is off screen; iOS refuses to open an ad before that.
+  const afterReset = useRef<(() => void) | null>(null);
+  const runAfterReset = () => { const run = afterReset.current; afterReset.current = null; run?.(); };
+
+  const reset = async () => {
+    const ok = await resetAllData().then(() => true, () => false);
+    // Close first: the toast is drawn under the dialog's modal window.
+    setConfirmReset(false);
+    if (!ok) {
+      Toast.show({ type: 'error', text1: t('profile.resetFailed'), text2: t('profile.resetFailedMsg') });
+      return;
+    }
+    // Not awaited, so the dialog is never left busy behind the ad; the message follows the ad.
+    afterReset.current = () => {
+      void showResetAd().then(() => Toast.show({ type: 'success', text1: i18n.t('profile.resetSuccess') }));
+    };
+    // Android has no dismiss event and doesn't need one; on iOS this is only a fallback.
+    setTimeout(runAfterReset, Platform.OS === 'ios' ? 3000 : 300);
+  };
 
   const THEME_OPTIONS: { label: string; value: ThemeMode; icon: string }[] = [
     { label: t('profile.themeSystem'), value: 'system', icon: 'phone-portrait-outline' },
@@ -394,7 +414,7 @@ export default function ProfileScreen() {
         <Button ph-label="profile-reset-data"
           title={t('profile.resetAllData')}
           variant="danger"
-          onPress={() => setConfirmReset(true)}
+          onPress={() => { prepareResetAd(); setConfirmReset(true); }}
           fullWidth
         />
       </Card>
@@ -408,16 +428,8 @@ export default function ProfileScreen() {
         confirmLabel={t('profile.resetEverything')}
         cancelLabel={t('profile.cancel')}
         onCancel={() => setConfirmReset(false)}
-        onConfirm={async () => {
-          const ok = await resetAllData().then(() => true, () => false);
-          // Close first: the toast is drawn under the dialog's modal window.
-          setConfirmReset(false);
-          if (ok) {
-            Toast.show({ type: 'success', text1: t('profile.resetSuccess') });
-          } else {
-            Toast.show({ type: 'error', text1: t('profile.resetFailed'), text2: t('profile.resetFailedMsg') });
-          }
-        }}
+        onConfirm={reset}
+        onDismiss={runAfterReset}
       />
     </ScreenWrapper>
   );

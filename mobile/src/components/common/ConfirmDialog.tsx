@@ -20,6 +20,8 @@ type Props = {
   phLabel?: string;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
+  /** iOS only: the dialog has fully left the screen, so something else can be presented. */
+  onDismiss?: () => void;
 };
 
 /**
@@ -39,6 +41,7 @@ export function ConfirmDialog({
   phLabel,
   onConfirm,
   onCancel,
+  onDismiss,
 }: Props) {
   const c = useColors();
   const accent = useAccentColor();
@@ -62,7 +65,7 @@ export function ConfirmDialog({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={cancel} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={cancel} onDismiss={onDismiss} statusBarTranslucent>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={cancel} accessibilityLabel={cancelLabel} />
         <View

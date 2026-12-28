@@ -42,7 +42,7 @@ jest.mock('react-native-google-mobile-ads', () => ({
   default: (...a: unknown[]) => mockAdsDefault(...a),
   AppOpenAd: { createForAdRequest: (...a: unknown[]) => mockCreateForAdRequest(...(a as [])) },
   InterstitialAd: { createForAdRequest: (...a: unknown[]) => mockCreateForAdRequest(...(a as [])) },
-  AdEventType: { LOADED: 'loaded', ERROR: 'error', CLOSED: 'closed' },
+  AdEventType: { LOADED: 'loaded', ERROR: 'error', CLOSED: 'closed', OPENED: 'opened' },
   TestIds: { APP_OPEN: 'ca-app-pub-3940256099942544/5575463023', INTERSTITIAL: 'ca-app-pub-3940256099942544/4411468910' },
 }));
 
@@ -377,6 +377,75 @@ describe('adsService.countCommunityView — interstitial every 3rd timeline', ()
     emit('loaded');
     await open(ads, 1);
     expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('adsService.showResetAd — interstitial after Reset Everything', () => {
+  const fresh = () => {
+    let ads!: typeof import('../../src/services/adsService');
+    let pro!: typeof import('../../src/store/proStore');
+    jest.isolateModules(() => {
+      ads = require('../../src/services/adsService');
+      pro = require('../../src/store/proStore');
+    });
+    return { ads, pro };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    adListeners = {};
+    mockInitialize.mockResolvedValue(undefined);
+    mockAdsDefault.mockReturnValue({ initialize: mockInitialize });
+  });
+
+  it('shows the ad and resolves only once it is closed', async () => {
+    const { ads } = fresh();
+    ads.prepareResetAd();
+    await flush();
+    emit('loaded');
+    const done = jest.fn();
+    void ads.showResetAd().then(done);
+    await flush();
+    expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
+    expect(mockTrack).not.toHaveBeenCalled();
+    emit('opened');
+    expect(mockTrack).toHaveBeenCalledWith('ad_shown', { format: 'interstitial', placement: 'reset' });
+    expect(done).not.toHaveBeenCalled();
+    emit('closed');
+    await flush();
+    expect(done).toHaveBeenCalled();
+  });
+
+  it('resolves straight away when no ad is ready, and for Pro', async () => {
+    const { ads, pro } = fresh();
+    await ads.showResetAd();
+    ads.prepareResetAd();
+    await flush();
+    emit('loaded');
+    pro.useProStore.setState({ active: true });
+    await ads.showResetAd();
+    expect(mockAppOpenShow).not.toHaveBeenCalled();
+  });
+
+  it('resolves, uncounted, when iOS refuses to present it', async () => {
+    const { ads } = fresh();
+    ads.prepareResetAd();
+    await flush();
+    emit('loaded');
+    const shown = ads.showResetAd();
+    emit('error');
+    await shown;
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('resolves when the ad fails to open', async () => {
+    const { ads } = fresh();
+    ads.prepareResetAd();
+    await flush();
+    emit('loaded');
+    mockAppOpenShow.mockRejectedValueOnce(new Error('no'));
+    await ads.showResetAd();
+    expect(mockTrack).not.toHaveBeenCalled();
   });
 });
 

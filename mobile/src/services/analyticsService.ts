@@ -72,8 +72,8 @@ type EventProperties = {
   push_enable_failed: { reason: PushRegisterFailure };
   milestone_added: undefined;
   checklist_item_checked: undefined;
-  /** `placement`: app open ads at the splash or held over to a resume; `plan` = the Your Plan interstitial. */
-  ad_shown: { format: 'banner' | 'native' | 'app_open' | 'interstitial'; placement?: 'launch' | 'resume' | 'plan' };
+  /** `placement`: app open ads at the splash or held over to a resume; `plan` / `reset` = the Your Plan and Reset All Data interstitials. */
+  ad_shown: { format: 'banner' | 'native' | 'app_open' | 'interstitial'; placement?: 'launch' | 'resume' | 'plan' | 'reset' };
   /** An app open ad that loaded after the splash cap; `load_ms` is its load time. */
   ad_late: { format: 'app_open'; load_ms: number };
   /** A tapped push. `draw_number` (public IRCC data) is set for new_draw pushes only. */

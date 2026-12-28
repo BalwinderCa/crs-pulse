@@ -18,7 +18,7 @@ interface AdsModule {
   default: () => { initialize: () => Promise<unknown> };
   AppOpenAd?: { createForAdRequest: (unitId: string) => AppOpenAdHandle };
   InterstitialAd?: { createForAdRequest: (unitId: string) => AppOpenAdHandle };
-  AdEventType?: { LOADED: string; ERROR: string; CLOSED: string };
+  AdEventType?: { LOADED: string; ERROR: string; CLOSED: string; OPENED: string };
   TestIds?: { APP_OPEN?: string; INTERSTITIAL?: string };
 }
 
@@ -290,10 +290,37 @@ function interstitialAds(): { mod: AdsModule; unitId: string } | null {
   return mod?.InterstitialAd && mod.AdEventType && unitId ? { mod, unitId } : null;
 }
 
-/** Call when Analytics gets focus, so the ad is ready by the time Your Plan is tapped. */
-export function preparePlanAd(): void {
+/** Load the next interstitial, so it is ready by the time it is due. */
+function prepareInterstitial(): void {
   const ads = interstitialAds();
   if (ads) preloadInterstitial(ads.mod, ads.unitId);
+}
+
+/** Call when Analytics gets focus, so the ad is ready by the time Your Plan is tapped. */
+export const preparePlanAd = prepareInterstitial;
+
+/** Call when the Reset All Data dialog opens. */
+export const prepareResetAd = prepareInterstitial;
+
+/**
+ * Call once a reset has finished and its dialog is off screen (iOS can't present an
+ * ad over a closing modal). Shows an interstitial if one is ready and resolves when
+ * it is closed, or straight away without one, so the result message comes after it.
+ */
+export function showResetAd(): Promise<void> {
+  const ads = interstitialAds();
+  const ad = interstitial && Date.now() - interstitialAt <= INTERSTITIAL_MAX_AGE_MS ? interstitial : null;
+  if (!ads || !ad) return Promise.resolve();
+  interstitial = null;
+  return new Promise((resolve) => {
+    try {
+      // Counted when it opens: a refused ad reports ERROR and may not reject show().
+      ad.addAdEventListener(ads.mod.AdEventType!.OPENED, () => track('ad_shown', { format: 'interstitial', placement: 'reset' }));
+      ad.addAdEventListener(ads.mod.AdEventType!.CLOSED, () => resolve());
+      ad.addAdEventListener(ads.mod.AdEventType!.ERROR, () => resolve());
+      Promise.resolve(ad.show()).catch(() => resolve());
+    } catch { resolve(); }
+  });
 }
 
 /**
