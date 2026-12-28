@@ -814,7 +814,8 @@ Hide exact dates (unticked for new shares, ticked for earlier ones; `showDates`)
 Notes, custom milestones and future-dated steps are never included; tests in `__tests__/features/communityModel.test.ts` check
 it. Your card is rebuilt from the live timeline, so it always shows where you have reached.
 
-**View counts (built 2026-12-28, not deployed):** opening someone else's timeline sends `POST /community/:id/view` once per
+**View counts (built 2026-12-28; migration and worker live the same day, version `f5f3ac80`, previous
+`80f6b6ee`; app, policy and dashboard still on the branch):** opening someone else's timeline sends `POST /community/:id/view` once per
 device (`recordTimelineView`; the list of ids stays on the phone, `COMMUNITY_VIEWED`), the worker adds one to
 `community_timelines.views`, the owner's card shows "Seen by N people" (`GET /community/me`) and the dashboard has a sortable
 Views column. Never store or log who viewed. **Release order:** D1 migration `0005_community_views.sql`, then the worker, then
@@ -859,7 +860,7 @@ only 1.0.21 installs; 1.0.20 installs need a checkout of 1.0.20.
   `xcrun devicectl device install app`; it installs beside the real app and Pro purchases don't work in it.
 
 **Free timeline digest + new onboarding (built 2026-12-27 on branch `feature/onboarding-timeline-digest`; app not merged or
-released; worker live 2026-12-28 UTC as version `80f6b6ee`, deployed from the branch at `f892b59`, previous `8d0bc67c`).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
+released; worker live 2026-12-28 UTC as version `80f6b6ee`, deployed from the branch at `f892b59`, previous `8d0bc67c`; now `f5f3ac80`, from `84338c4`).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
 `flushTimelineDigest` on the first cron tick of each hour, never 22:00-08:00 on the device's clock (the 08:00 one covers the night).
 The app registers `{ draws, times, timelines, utcOffset }` (KV metadata `c`, `z`); builds that send `aorMonth` keep the old
 AOR-month digest. Until the branch is merged, a worker deploy from `main` would remove the digest. The policy and Terms go
