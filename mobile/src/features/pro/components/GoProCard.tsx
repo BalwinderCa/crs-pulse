@@ -7,7 +7,6 @@ import { borderRadius, palette, spacing, typography } from '@/theme';
 
 const POINTS = [
   { icon: 'ban', label: 'pro.pointAds' },
-  { icon: 'people', label: 'pro.pointAor' },
   { icon: 'color-palette', label: 'pro.pointLook' },
 ] as const;
 

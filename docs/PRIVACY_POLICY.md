@@ -1,12 +1,12 @@
 # CRS Pulse Privacy Policy
 
-**Effective date:** December 21, 2026  
+**Effective date:** December 27, 2026  
 **App:** CRS Pulse – Express Entry Calculator  
 **Contact:** contact@crspulse.com
 
 ## Summary
 
-CRS Pulse is a free, local-first mobile app supported by ads (served by Google AdMob), with an optional **Pro** subscription that removes ads and adds extra alerts and themes. Purchases are handled by Apple or Google and managed through RevenueCat; we never see your payment details. Your CRS profile data stays on your device, and we do not operate user accounts. The only data we send to **our own** servers is an anonymous push token, if you enable draw alerts, and an anonymous outline of your timeline, if you choose to share it in Community. The app also sends anonymous usage analytics (which screens and features are used) to PostHog, which you can turn off in Settings. We never collect your CRS profile off-device. The website, crspulse.com, may show ads served by Google AdSense.
+CRS Pulse is a free, local-first mobile app supported by ads (served by Google AdMob), with an optional **Pro** subscription that removes ads and adds themes and fonts. Purchases are handled by Apple or Google and managed through RevenueCat; we never see your payment details. Your CRS profile data stays on your device, and we do not operate user accounts. The only data we send to **our own** servers is an anonymous push token and your alert choices, if you turn on notifications, and an anonymous outline of your timeline, if you choose to share it in Community. The app also sends anonymous usage analytics (which screens and features are used) to PostHog, which you can turn off in Settings. We never collect your CRS profile off-device. The website, crspulse.com, may show ads served by Google AdSense.
 
 ## Data stored on your device
 
@@ -41,9 +41,11 @@ Draw history is fetched directly from the official public JSON feed at `canada.c
 
 ### Push notifications (optional)
 
-If you enable draw notifications, the app registers an anonymous Expo push token with our Cloudflare Worker so we can alert you when IRCC publishes a new draw. No CRS profile data is included — only the device token and platform (iOS/Android).
+If you turn on any alert (new draws, processing times or shared timelines), the app registers an anonymous Expo push token with our Cloudflare Worker so we can send it to you. We store the device token, the platform (iOS/Android) and which alerts you turned on. No CRS profile data is included.
 
-On iOS from 1.0.20, the app also sends which alerts you turned on, your AOR month (only for the same-AOR-month alert; never the day) and RevenueCat's random purchase ID, so the server can send AOR-month alerts only to Pro members.
+If you turn on the shared-timelines alert, the app also sends your device's current offset from UTC (for example, 5 hours behind), so we don't send that alert at night. It is a number of minutes, not your location or the name of your time zone. The alert lists the programs and AOR months of newly shared Community timelines, never display names.
+
+Earlier versions of the app had a same-AOR-month alert instead. If you turned it on, they send your AOR month (never the day), and on iOS RevenueCat's random purchase ID, so the server can check for Pro. Current versions send neither for alerts.
 
 You can disable notifications and revoke your token at any time in Settings.
 

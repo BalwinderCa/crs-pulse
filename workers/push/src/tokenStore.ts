@@ -50,12 +50,16 @@ export async function hasToken(kv: KVNamespace, token: string): Promise<boolean>
  * Which alerts a device wants, kept as the token key's KV metadata so a send can
  * filter straight from `kv.list` without a read per token. `d` = new draws,
  * `t` = processing times (0 = off), `a` = the AOR month (YYYY-MM) to hear about.
+ * `c` = the hourly digest of every new Community timeline (replaces `a` in newer builds).
  * No metadata (builds before 1.0.19) means draws and processing times only.
  */
 export interface PushPrefs {
   d?: 0 | 1;
   t?: 0 | 1;
   a?: string;
+  c?: 1;
+  /** Minutes east of UTC, sent with `c` so the digest stays quiet at night there. */
+  z?: number;
   /** First registration with prefs (ms): the 7-day Pro trial counts from here. */
   g?: number;
   /** Pro paid until (ms), as RevenueCat reported at the last register. */
@@ -76,6 +80,8 @@ export const proOk = (p: PushPrefs | undefined, now = Date.now()) =>
 export const wantsDraws = (p?: PushPrefs) => p?.d !== 0;
 export const wantsTimes = (p?: PushPrefs) => p?.t !== 0 && proOk(p);
 export const wantsAor = (month: string) => (p?: PushPrefs) => p?.a === month && proOk(p);
+/** The timeline digest is free, so it never checks Pro. */
+export const wantsTimelines = (p?: PushPrefs) => p?.c === 1;
 
 /** The stored prefs for a token (null when it isn't registered). */
 export async function getTokenPrefs(
@@ -96,7 +102,7 @@ export async function getTokenPrefs(
  * writes a day).
  */
 export function samePrefs(a: PushPrefs | undefined, b: PushPrefs | undefined): boolean {
-  const keys = ['d', 't', 'a', 'g', 'x'] as const;
+  const keys = ['d', 't', 'a', 'c', 'z', 'g', 'x'] as const;
   return keys.every((k) => (a?.[k] ?? null) === (b?.[k] ?? null))
     // metadata present vs absent is a real difference (it decides the alert filters)
     && (a === undefined) === (b === undefined);
@@ -124,13 +130,21 @@ export async function revokeToken(kv: KVNamespace, token: string): Promise<void>
 
 /** Lists every registered token (or those whose prefs pass `want`), paginating through KV. */
 export async function listTokens(kv: KVNamespace, want?: (p?: PushPrefs) => boolean): Promise<string[]> {
-  const tokens: string[] = [];
+  return (await listTokenPrefs(kv, want)).map((t) => t.token);
+}
+
+/** The same list with each token's prefs. */
+export async function listTokenPrefs(
+  kv: KVNamespace,
+  want?: (p?: PushPrefs) => boolean,
+): Promise<{ token: string; prefs?: PushPrefs }[]> {
+  const tokens: { token: string; prefs?: PushPrefs }[] = [];
   let cursor: string | undefined;
   do {
     const res = await kv.list<PushPrefs>({ prefix: TOKEN_PREFIX, cursor });
     for (const key of res.keys) {
       if (want && !want(key.metadata ?? undefined)) continue;
-      tokens.push(key.name.slice(TOKEN_PREFIX.length));
+      tokens.push({ token: key.name.slice(TOKEN_PREFIX.length), ...(key.metadata ? { prefs: key.metadata } : {}) });
     }
     cursor = res.list_complete ? undefined : res.cursor;
   } while (cursor);

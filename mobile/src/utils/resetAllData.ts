@@ -50,7 +50,7 @@ export async function resetAllData(): Promise<void> {
     STORAGE_KEYS.PUSH_PREFS,
     STORAGE_KEYS.COMMUNITY_BLOCKED,
   ]).catch(() => { failed = true; });
-  usePushPrefs.setState({ prefs: { draws: false, times: false, aor: false } });
+  usePushPrefs.setState({ prefs: { draws: false, times: false, timelines: false } });
 
   if (failed) throw new Error('resetAllData: some steps failed');
 }

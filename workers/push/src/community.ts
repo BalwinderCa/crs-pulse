@@ -37,7 +37,7 @@ const AVATAR_RE = /^[a-z0-9]{1,16}$/;
 export const REPORT_REASONS = ['spam', 'offensive', 'misleading', 'other'] as const;
 export const REPORT_HIDE_AT = 3;
 
-export type NewTimeline = { id: string; owner: string; aorMonth: string };
+export type NewTimeline = { id: string; owner: string; aorMonth?: string };
 
 // Display-name filter. Names are lowercased, with accents and look-alike digits
 // folded ("fück", "b1tch"). STEMS match anywhere, after dropping spaces and
@@ -204,7 +204,7 @@ export async function handleCommunity(
   rateLimited: (owner: string) => Promise<boolean>,
   /** Called on each new report, e.g. to email ops; must not throw. */
   onReport: (id: string, alias: string, reason: string, reports: number) => Promise<void> = async () => {},
-  /** Called once when a device first shares a timeline with an AOR month; must not throw. */
+  /** Called once when a device first shares a timeline; must not throw. */
   onNewTimeline: (t: NewTimeline) => void = () => {},
 ): Promise<Response | null> {
   if (url.pathname !== '/community' && !url.pathname.startsWith('/community/')) return null;
@@ -263,7 +263,7 @@ export async function handleCommunity(
       stageOf(t.steps), t.steps[t.steps.length - 1]!.day, Date.now(), t.avatar ?? null,
     ).first<{ id: string }>();
     // An update keeps the row's old id, so a match means this was a first share.
-    if (row!.id === newId && t.aorMonth) onNewTimeline({ id: newId, owner, aorMonth: t.aorMonth });
+    if (row!.id === newId) onNewTimeline({ id: newId, owner, ...(t.aorMonth ? { aorMonth: t.aorMonth } : {}) });
     return json({ id: row!.id, key });
   }
 
@@ -412,7 +412,7 @@ export async function handleCommunityAdmin(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     ).bind(newId, owner, t.alias, t.program, t.aorMonth ?? null, JSON.stringify(t.steps), stageOf(t.steps),
       t.steps[t.steps.length - 1]!.day, Date.now(), t.avatar ?? null).run();
-    if (t.aorMonth) onNewTimeline({ id: newId, owner, aorMonth: t.aorMonth });
+    onNewTimeline({ id: newId, owner, ...(t.aorMonth ? { aorMonth: t.aorMonth } : {}) });
     return json(await adminGet(db, newId), 201);
   }
 

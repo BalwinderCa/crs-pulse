@@ -10,9 +10,6 @@ import {
   type PushRegisterFailure,
 } from '@/services/pushService';
 import { track } from '@/services/analyticsService';
-import { useTimelineStore } from '@/store/timelineStore';
-import { isProOn, purchasesAvailable, useProStore } from '@/store/proStore';
-import { sharedAorMonth } from '@/features/community/model';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -36,9 +33,9 @@ export async function syncLastSeenDraw(draws: { draw_number: number }[]) {
   } catch {}
 }
 
-export type PushPrefs = { draws: boolean; times: boolean; aor: boolean };
-const OFF: PushPrefs = { draws: false, times: false, aor: false };
-const anyOn = (p: PushPrefs) => p.draws || p.times || p.aor;
+export type PushPrefs = { draws: boolean; times: boolean; timelines: boolean };
+const OFF: PushPrefs = { draws: false, times: false, timelines: false };
+const anyOn = (p: PushPrefs) => p.draws || p.times || p.timelines;
 
 function failureKey(reason: PushRegisterFailure): string {
   const map: Record<PushRegisterFailure, string> = {
@@ -54,26 +51,21 @@ function failureKey(reason: PushRegisterFailure): string {
 
 /** The device registers (with these prefs) while any alert is on, and revokes when all are off. */
 async function register(p: PushPrefs) {
-  // Registering before the cached Pro state is read would switch Pro alerts off by mistake.
-  await useProStore.getState().load();
-  // Pro alerts are sent as off once the trial is over (without Pro), so the server never outlasts
-  // what the app shows; the saved choice stays for when they get Pro.
-  const pro = isProOn(useProStore.getState());
-  const aorMonth = pro && p.aor ? sharedAorMonth(useTimelineStore.getState().milestones) ?? null : null;
-  // `gated` tells the worker this build can sell Pro and this install is subscribed. Others are never limited
-  // server-side: the app already sends their Pro alerts as off.
-  return registerForPushNotifications({ draws: p.draws, times: p.times, aorMonth },
-    { gated: purchasesAvailable() && useProStore.getState().active, userId: useProStore.getState().userId });
+  // Every alert is free, so nothing about Pro is sent: a registration without it also lifts a limit
+  // the worker stored for this token on an earlier version.
+  return registerForPushNotifications({
+    draws: p.draws, times: p.times, timelines: p.timelines,
+    // Minutes east of UTC, so the timeline digest isn't sent at night. Only that alert needs it.
+    ...(p.timelines ? { utcOffset: -new Date().getTimezoneOffset() } : {}),
+  });
 }
 
 type PushPrefsStore = {
   prefs: PushPrefs;
   loading: boolean;
-  /** Reads saved prefs and re-registers so the server has the current AOR month. */
+  /** Reads saved prefs and re-registers so the server always has them. */
   load: () => Promise<void>;
   set: (change: Partial<PushPrefs>) => Promise<void>;
-  /** Re-registers with the current prefs (e.g. once Pro status is known), if any alert is on. */
-  resync: () => Promise<void>;
 };
 
 let busy = false;
@@ -90,8 +82,10 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
       ]);
       const d = draws === 'true';
       // Before 1.0.19 one switch sent draws and processing times together.
-      const rest = saved ? (JSON.parse(saved) as Partial<PushPrefs>) : { times: d, aor: false };
-      const prefs = { draws: d, times: rest.times === true, aor: rest.aor === true };
+      const rest = saved ? (JSON.parse(saved) as Partial<PushPrefs> & { aor?: boolean }) : { times: d };
+      const prefs = { draws: d, times: rest.times === true,
+        // Up to 1.0.21 this alert was only for the same AOR month, saved as `aor`.
+        timelines: (rest.timelines ?? rest.aor) === true };
       setState({ prefs });
       if (anyOn(prefs)) await register(prefs);
     } catch {
@@ -99,11 +93,6 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
     } finally {
       setState({ loading: false });
     }
-  },
-
-  resync: async () => {
-    const p = get().prefs;
-    if (anyOn(p)) await register(p).catch(() => {});
   },
 
   // Flip at once and do the push (un)registration behind it: the token fetch +
@@ -137,7 +126,7 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
       if (anyOn(next) !== anyOn(prev)) track(anyOn(next) ? 'push_enabled' : 'push_disabled');
       await AsyncStorage.multiSet([
         [STORAGE_KEYS.DRAW_NOTIFICATIONS, next.draws ? 'true' : 'false'],
-        [STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: next.times, aor: next.aor })],
+        [STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: next.times, timelines: next.timelines })],
       ]);
     } catch {
       setState({ prefs: prev }); // unexpected throw: show the state we actually have

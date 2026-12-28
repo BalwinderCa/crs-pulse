@@ -851,6 +851,14 @@ only 1.0.21 installs; 1.0.20 installs need a checkout of 1.0.20.
   removed, `vtool -set-build-version ios 15.1 26.0 -replace` on the main binary, re-sign with the dev certificate, install with
   `xcrun devicectl device install app`; it installs beside the real app and Pro purchases don't work in it.
 
+**Free timeline digest + new onboarding (built 2026-12-27 on branch `feature/onboarding-timeline-digest`; not merged, deployed or
+released).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
+`flushTimelineDigest` on the first cron tick of each hour, never 22:00-08:00 on the device's clock (the 08:00 one covers the night).
+The app registers `{ draws, times, timelines, utcOffset }` (KV metadata `c`, `z`); builds that send `aorMonth` keep the old
+AOR-month digest. **Deploy the worker before the app update**, or the switch turns on and nothing is sent; the policy and Terms go
+live when the branch reaches main. Onboarding is `WelcomeSlide` + `AlertsSlide`. **Build 80 has none of this.** Not tested: a real
+push, Android. French unreviewed.
+
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat
 subscription (`react-native-purchases` v11) with one entitlement, `pro`, monthly and yearly
 (`crspulse_pro_monthly` / `_yearly`). **One rule for existing and new users:** 7 days free starting the day

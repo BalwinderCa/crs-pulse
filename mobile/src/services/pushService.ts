@@ -57,15 +57,9 @@ export type PushRegisterFailure =
 
 export type PushRegisterResult = { ok: true } | { ok: false; reason: PushRegisterFailure };
 
-export type ServerPushPrefs = { draws: boolean; times: boolean; aorMonth: string | null };
+export type ServerPushPrefs = { draws: boolean; times: boolean; timelines: boolean; utcOffset?: number };
 
-/**
- * `gated`: this build can sell Pro, so the worker may limit Pro alerts for it.
- * `userId`: RevenueCat's id for this install, so the worker can check Pro itself.
- */
-export type ProRegistration = { gated: boolean; userId: string | null };
-
-export async function registerForPushNotifications(prefs: ServerPushPrefs, pro?: ProRegistration): Promise<PushRegisterResult> {
+export async function registerForPushNotifications(prefs: ServerPushPrefs): Promise<PushRegisterResult> {
   if (!Device.isDevice) return { ok: false, reason: 'simulator' };
 
   // Expo Go cannot receive remote push notifications (SDK 53+)
@@ -102,8 +96,6 @@ export async function registerForPushNotifications(prefs: ServerPushPrefs, pro?:
         token,
         platform: Platform.OS === 'ios' ? 'ios' : 'android',
         prefs,
-        ...(pro?.gated ? { proGate: 1 } : {}),
-        ...(pro?.gated && pro.userId ? { proUserId: pro.userId } : {}),
       }),
     });
 

@@ -23,8 +23,6 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 import type { Colors } from '@/theme/colors';
 import { Toggle } from '@/components/common/Toggle';
 import { usePushPrefs, type PushPrefs } from '@/hooks/useDrawNotifications';
-import { useTimelineStore } from '@/store/timelineStore';
-import { sharedAorMonth } from '@/features/community/model';
 import { FONT_OPTIONS, loadAppFont, type AppFont } from '@/theme/fonts';
 import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore } from '@/store/proStore';
 import { AppHeader } from '@/components/layout/AppHeader';
@@ -48,10 +46,10 @@ const ACCENT_OPTIONS: { value: string; labelKey: string }[] = [
   { value: '#DB2777', labelKey: 'profile.colorPink' },
 ];
 
-const ALERTS: { key: keyof PushPrefs; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; pro?: true }[] = [
+const ALERTS: { key: keyof PushPrefs; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'draws', label: 'profile.alertDraws', hint: 'profile.alertDrawsHint', icon: 'megaphone-outline' },
   { key: 'times', label: 'profile.alertTimes', hint: 'profile.alertTimesHint', icon: 'time-outline' },
-  { key: 'aor',   label: 'profile.alertAor',   hint: 'profile.alertAorHint', icon: 'people-outline', pro: true },
+  { key: 'timelines', label: 'profile.alertTimelines', hint: 'profile.alertTimelinesHint', icon: 'people-outline' },
 ];
 
 
@@ -106,7 +104,6 @@ function makeStyles(c: Colors, accent: string) {
     groupHead:  { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.xs, paddingHorizontal: spacing.xs },
     groupLabelInline: { marginTop: 0, marginBottom: 0, paddingHorizontal: 0 },
     locked:     { opacity: 0.45 },
-    labelRow:   { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     proCard:    { padding: spacing.base, borderRadius: borderRadius.lg, borderWidth: 1, marginBottom: spacing.sm, gap: spacing.md },
     proHead:    { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     proTitle:   { color: c.textPrimary, fontSize: typography.lg, fontWeight: typography.bold },
@@ -164,13 +161,12 @@ export default function ProfileScreen() {
     proDate ? t(proRenews ? 'pro.renewsOn' : 'pro.endsOn', { date: proDate }) : null,
   ].filter(Boolean).join(' · ');
   const goPro = () => navigation.navigate('Pro', { source: 'settings' });
-  const openLocked = (feature: 'aor' | 'look') => {
-    track('pro_locked', { feature });
+  const openLocked = () => {
+    track('pro_locked', { feature: 'look' });
     navigation.navigate('Pro', { source: 'lock' });
   };
   const pushPrefs = usePushPrefs((st) => st.prefs);
   const setPush = usePushPrefs((st) => st.set);
-  const aorMonth = sharedAorMonth(useTimelineStore((st) => st.milestones));
 
   const handleFontChange = async (font: AppFont) => {
     // Only switch once the files are in; on failure the current font stays.
@@ -272,36 +268,24 @@ export default function ProfileScreen() {
       {/* ── Notifications ── */}
       <Text style={styles.groupLabel}>{t('profile.notifications')}</Text>
       <Card style={styles.section}>
-        {ALERTS.map((a) => {
-          // Locked Pro alerts are dimmed (the PRO tag stays bright) and open the paywall.
-          const dim = a.pro && !isPro ? styles.locked : null;
-          return (
+        {ALERTS.map((a) => (
           <View key={a.key} style={styles.notifRow}>
-            <View style={[styles.alertIcon, { backgroundColor: accent + '18' }, dim]}>
+            <View style={[styles.alertIcon, { backgroundColor: accent + '18' }]}>
               <Ionicons name={a.icon} size={18} color={accent} />
             </View>
             <View style={styles.notifText}>
-              <View style={styles.labelRow}>
-                <Text style={[styles.notifLabel, dim]}>{t(a.label)}</Text>
-                {a.pro && !isPro && <ProBadge accent={accent} label={t('pro.proBadge')} />}
-              </View>
-              <Text style={[styles.hint, dim]}>
-                {a.key === 'aor' && pushPrefs.aor && !aorMonth ? t('profile.alertAorMissing') : t(a.hint)}
-              </Text>
+              <Text style={styles.notifLabel}>{t(a.label)}</Text>
+              <Text style={styles.hint}>{t(a.hint)}</Text>
             </View>
-            {/* Pro alerts stay off (and open Pro) without Pro; the saved choice is kept. */}
-            <View style={dim}>
             <Toggle
-              value={a.pro && !isPro ? false : pushPrefs[a.key]}
+              value={pushPrefs[a.key]}
               ph-label={`profile-alert-${a.key}`}
-              onValueChange={a.pro && !isPro ? () => openLocked('aor') : () => { void setPush({ [a.key]: !pushPrefs[a.key] }); }}
+              onValueChange={() => { void setPush({ [a.key]: !pushPrefs[a.key] }); }}
               activeColor={accent}
               accessibilityLabel={t(a.label)}
             />
-            </View>
           </View>
-          );
-        })}
+        ))}
       </Card>
 
       {/* ── Appearance ── */}
@@ -318,7 +302,7 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 key={opt.value}
                 ph-label={`profile-theme-${opt.value}`}
-                onPress={isPro ? () => save({ theme: opt.value }) : () => openLocked('look')}
+                onPress={isPro ? () => save({ theme: opt.value }) : () => openLocked()}
                 style={[styles.themeBtn, selected && styles.themeBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -345,7 +329,7 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 key={opt.value}
                 ph-label={`profile-font-${opt.value}`}
-                onPress={isPro ? () => { void handleFontChange(opt.value); } : () => openLocked('look')}
+                onPress={isPro ? () => { void handleFontChange(opt.value); } : () => openLocked()}
                 style={[styles.themeBtn, styles.fontBtn, selected && styles.themeBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -367,7 +351,7 @@ export default function ProfileScreen() {
               <View key={opt.value} style={styles.swatchCell}>
                 <TouchableOpacity
                   ph-label={`profile-accent-${opt.labelKey.replace('profile.color', '').toLowerCase()}`}
-                  onPress={isPro ? () => save({ accent_color: opt.value }) : () => openLocked('look')}
+                  onPress={isPro ? () => save({ accent_color: opt.value }) : () => openLocked()}
                   style={[styles.swatchRing, selected && { borderColor: opt.value }]}
                   hitSlop={6}
                   accessibilityRole="button"

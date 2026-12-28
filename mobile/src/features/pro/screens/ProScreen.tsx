@@ -18,7 +18,6 @@ import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
 import type { RootStackParamList } from '@/types';
 
 const BENEFITS = [
-  { icon: 'people', title: 'pro.benefitAor', desc: 'pro.benefitAorDesc' },
   { icon: 'ban', title: 'pro.benefitAds', desc: 'pro.benefitAdsDesc' },
   { icon: 'color-palette', title: 'pro.benefitLook', desc: 'pro.benefitLookDesc' },
 ] as const;

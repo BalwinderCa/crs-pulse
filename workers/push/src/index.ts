@@ -1,7 +1,8 @@
 import { listPushLog, logPush } from './pushLog.ts';
-import { handleCommunity, handleCommunityAdmin } from './community.ts';
+import { handleCommunity, handleCommunityAdmin, type NewTimeline } from './community.ts';
 import {
   listTokens,
+  listTokenPrefs,
   migrateLegacyTokens,
   registerToken,
   revokeToken,
@@ -19,6 +20,7 @@ import {
   wantsTimes,
   proOk,
   wantsAor,
+  wantsTimelines,
   getTokenPrefs,
   samePrefs,
   type PushPrefs,
@@ -596,43 +598,167 @@ const AOR_MONTH_COOLDOWN_S = 24 * 3600;
 const AOR_OWNER_COOLDOWN_S = 30 * 86400;
 const AOR_QUIET_MS = 30 * 60_000;
 const AOR_NEW_PREFIX = 'aor_new:';
+const TIMELINE_NEW_PREFIX = 'timeline_new:';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 type AorNew = { at: number; x?: string };
 
 /**
- * Queues a first share for the AOR-month digest. One key per share (race-free,
- * like tokens), with the sharer's push token so the digest skips them. A sharer
- * counts once per 30 days, so share/stop/share can't inflate the count.
+ * Queues a first share for the hourly timeline digest and, when it has an AOR month, for the older
+ * AOR-month digest. One key per share (race-free, like tokens), with the sharer's push token so they
+ * aren't told about their own. A sharer counts once per 30 days, so share/stop/share can't inflate it.
  */
-export async function queueAorMonth(
+export async function queueNewTimeline(
   kv: KVNamespace,
-  aorMonth: string,
-  timelineId: string,
-  owner: string,
+  t: NewTimeline,
   exclude?: string | null,
   now = Date.now(),
 ): Promise<void> {
-  const ownerKey = `aor_push:owner:${owner}`;
+  const ownerKey = `aor_push:owner:${t.owner}`;
   if (await kv.get(ownerKey)) return;
-  const meta: AorNew = { at: now };
-  if (exclude) meta.x = exclude;
+  const metadata: AorNew = { at: now };
+  if (exclude) metadata.x = exclude;
+  const put = (key: string) => kv.put(key, '1', { metadata, expirationTtl: 7 * 86400 });
   await Promise.all([
     kv.put(ownerKey, '1', { expirationTtl: AOR_OWNER_COOLDOWN_S }),
-    kv.put(`${AOR_NEW_PREFIX}${aorMonth}:${timelineId}`, '1', { metadata: meta, expirationTtl: 7 * 86400 }),
+    put(TIMELINE_NEW_PREFIX + t.id),
+    ...(t.aorMonth ? [put(`${AOR_NEW_PREFIX}${t.aorMonth}:${t.id}`)] : []),
   ]);
+}
+
+type DigestRow = { id: string; program: string; aor_month: string | null };
+const PROGRAM_NAMES: Record<string, string> = {
+  cec: 'CEC', fsw: 'FSW', fst: 'FST', pnp_ee: 'PNP (Express Entry)', pnp: 'PNP', aip: 'AIP', other: 'Other program',
+};
+const monthName = (ym: string) => {
+  const [y, m] = ym.split('-');
+  return `${MONTHS[Number(m) - 1]} ${y}`;
+};
+
+/** "3 new timelines shared" / "CEC (AOR March 2026), PNP and 1 more". Never a display name: people type those. */
+export function timelineDigestText(rows: Omit<DigestRow, 'id'>[]): { title: string; body: string } {
+  const who = rows.slice(0, 2).map((r) =>
+    (PROGRAM_NAMES[r.program] ?? PROGRAM_NAMES.other!) + (r.aor_month ? ` (AOR ${monthName(r.aor_month)})` : ''));
+  if (rows.length === 1) return { title: 'New timeline shared', body: `${who[0]}. Tap to see it.` };
+  const list = rows.length === 2 ? who.join(' and ') : `${who.join(', ')} and ${rows.length - 2} more`;
+  return { title: `${rows.length} new timelines shared`, body: `${list}. Tap to see them.` };
+}
+
+/** The 15-minute cron runs the timeline digest on its first tick of each hour. */
+export const isHourlyTick = (at: number) => new Date(at).getUTCMinutes() < 15;
+
+const HOUR_MS = 3600_000;
+/** No timeline digest from 22:00 to 08:00 on the device's clock; the 08:00 one covers the night. */
+const QUIET_FROM_H = 22;
+const QUIET_TO_H = 8;
+/** Used if a device didn't send its UTC offset: Eastern time. */
+const DEFAULT_UTC_OFFSET_MIN = -300;
+/** KV lists can lag a write by about a minute, so a run leaves the newest shares to the next one. */
+const DIGEST_LAG_MS = 2 * 60_000;
+/** Longer than any night, so every device has had a share by the time it leaves the queue. */
+const DIGEST_KEEP_MS = 24 * HOUR_MS;
+const DIGEST_LAST_KEY = 'timeline_digest:last';
+
+export function isAwake(at: number, utcOffsetMin = DEFAULT_UTC_OFFSET_MIN): boolean {
+  const h = new Date(at + utcOffsetMin * 60_000).getUTCHours();
+  return h >= QUIET_TO_H && h < QUIET_FROM_H;
+}
+
+/** The last run at or before `last` that this device was awake for: it has had everything up to then. */
+function lastServed(last: number, utcOffsetMin?: number): number {
+  let t = last;
+  while (!isAwake(t, utcOffsetMin)) t -= HOUR_MS;
+  return t;
+}
+
+/**
+ * Hourly: one push to each device with the timeline alert on, covering every timeline first shared since
+ * its last one. Nothing new means no push, and nothing is sent at night (see QUIET_FROM_H). Timelines
+ * hidden or removed in the meantime are left out, and so is a sharer's own from their copy.
+ */
+export async function flushTimelineDigest(
+  kv: KVNamespace,
+  db: D1Database | undefined,
+  now = Date.now(),
+  send: (tokens: string[], title: string, body: string, data: Record<string, string>) => Promise<SendResult> = sendExpoPush,
+): Promise<{ timelines: number; sent: number }> {
+  const queued: { key: string; id: string; at: number; x?: string }[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await kv.list<AorNew>({ prefix: TIMELINE_NEW_PREFIX, cursor });
+    for (const k of res.keys) {
+      queued.push({ key: k.name, id: k.name.slice(TIMELINE_NEW_PREFIX.length), at: k.metadata?.at ?? 0,
+        ...(k.metadata?.x ? { x: k.metadata.x } : {}) });
+    }
+    cursor = res.list_complete ? undefined : res.cursor;
+  } while (cursor);
+  if (queued.length === 0 || !db) return { timelines: 0, sent: 0 };
+  queued.sort((a, b) => b.at - a.at);
+
+  // Read first: if D1 is down this throws with nothing marked as sent, and the next hour covers it.
+  const visible = new Map<string, DigestRow>();
+  for (let i = 0; i < queued.length; i += 50) {
+    const ids = queued.slice(i, i + 50).map((q) => q.id);
+    const { results } = await db
+      .prepare(`SELECT id, program, aor_month FROM community_timelines WHERE hidden = 0 AND id IN (${ids.map(() => '?').join(',')})`)
+      .bind(...ids).all<DigestRow>();
+    for (const r of results) visible.set(r.id, r);
+  }
+  const last = Number(await kv.get(DIGEST_LAST_KEY)) || null;
+  const devices = await listTokenPrefs(kv, wantsTimelines);
+  // Marked before sending, so a failure part-way can't send the same digest twice.
+  await kv.put(DIGEST_LAST_KEY, String(now));
+  await Promise.all(queued.filter((q) => q.at < now - DIGEST_KEEP_MS).map((q) => kv.delete(q.key)));
+
+  // Devices due the same timelines share one send.
+  const groups = new Map<string, { to: string[]; items: typeof queued }>();
+  for (const { token, prefs } of devices) {
+    if (!isAwake(now, prefs?.z)) continue;
+    const since = last === null ? -Infinity : lastServed(last, prefs?.z) - DIGEST_LAG_MS;
+    const items = queued.filter((q) =>
+      visible.has(q.id) && q.at > since && q.at <= now - DIGEST_LAG_MS && q.x !== token);
+    if (items.length === 0) continue;
+    const key = items.map((q) => q.id).join();
+    const g = groups.get(key) ?? { to: [], items };
+    g.to.push(token);
+    groups.set(key, g);
+  }
+
+  const unregistered: string[] = [];
+  const receipts: SendResult['receipts'] = [];
+  const covered = new Set<string>();
+  let sent = 0;
+  for (const g of groups.values()) {
+    const { title, body } = timelineDigestText(g.items.map((q) => visible.get(q.id)!));
+    const r = await send(g.to, title, body, { type: 'community' });
+    unregistered.push(...r.unregistered);
+    receipts.push(...r.receipts);
+    for (const q of g.items) covered.add(q.id);
+    sent += g.to.length;
+  }
+  if (unregistered.length > 0) await revokeTokens(kv, unregistered);
+  if (receipts.length > 0) await storeReceipts(kv, receipts);
+  if (sent > 0) {
+    await logPush(db, {
+      kind: 'community',
+      label: `${covered.size} new timeline${covered.size === 1 ? '' : 's'}`,
+      targeted: sent, accepted: receipts.length, rejected: unregistered.length,
+    });
+    console.log(`timeline_push timelines=${covered.size} sent=${sent}`);
+  }
+  return { timelines: covered.size, sent };
 }
 
 /** "3 people with AOR in March 2026 shared…" text for a digest of `n` shares. */
 export function aorDigestText(aorMonth: string, n: number): { title: string; body: string } {
-  const [y, m] = aorMonth.split('-');
-  const month = `${MONTHS[Number(m) - 1]} ${y}`;
+  const month = monthName(aorMonth);
   return n === 1
     ? { title: 'New timeline from your AOR month', body: `Someone with AOR in ${month} shared their timeline. See how they're doing.` }
     : { title: `${n} new timelines from your AOR month`, body: `${n} people with AOR in ${month} shared their timelines. See how they're doing.` };
 }
 
 /**
+ * For builds that still register an AOR month (up to 1.0.21).
  * Cron: sends one push per AOR month for everything queued since the last one,
  * once no share has come in for 30 minutes (so 20 timelines added in one night
  * become one "20 new timelines" push) and at most once per month every 24 hours.
@@ -887,7 +1013,7 @@ export interface PushStats {
    * Devices with each alert turned on. `times_now` / `aor_now` are the ones that can actually
    * receive it today: processing-time and AOR-month alerts need Pro (or the free first week).
    */
-  subscribers: { draws: number; times: number; times_now: number; aor: number; aor_now: number };
+  subscribers: { draws: number; times: number; times_now: number; aor: number; aor_now: number; timelines: number };
   emails: number;
   pending_receipts: number;
   last_draw_number: number | null;
@@ -900,7 +1026,7 @@ export interface PushStats {
  */
 export async function collectStats(kv: KVNamespace): Promise<PushStats> {
   // One KV list pass counts every alert type: the prefs live in each token key's metadata.
-  const subscribers = { draws: 0, times: 0, times_now: 0, aor: 0, aor_now: 0 };
+  const subscribers = { draws: 0, times: 0, times_now: 0, aor: 0, aor_now: 0, timelines: 0 };
   const countPrefs = async () => {
     const now = Date.now();
     await listTokens(kv, (p) => {
@@ -909,6 +1035,7 @@ export async function collectStats(kv: KVNamespace): Promise<PushStats> {
         subscribers.times++;
         if (proOk(p, now)) subscribers.times_now++;
       }
+      if (wantsTimelines(p)) subscribers.timelines++;
       if (p?.a) {
         subscribers.aor++;
         if (proOk(p, now)) subscribers.aor_now++;
@@ -1008,15 +1135,21 @@ export async function proUntil(env: Pick<Env, 'REVENUECAT_SECRET'>, id: unknown,
   }
 }
 
-/** `{ draws, times, aorMonth }` from the app (1.0.19+); absent = legacy, all-but-AOR on. */
+/** `{ draws, times, timelines, utcOffset }` from the app (`aorMonth` instead of `timelines` up to 1.0.21); absent = legacy, all-but-AOR on. */
 export function parsePushPrefs(raw: unknown): PushPrefs | undefined | 'invalid' {
   if (raw === undefined) return undefined;
   if (!raw || typeof raw !== 'object') return 'invalid';
-  const { draws, times, aorMonth } = raw as Record<string, unknown>;
+  const { draws, times, aorMonth, timelines, utcOffset } = raw as Record<string, unknown>;
   if (typeof draws !== 'boolean' || typeof times !== 'boolean') return 'invalid';
+  if (timelines !== undefined && typeof timelines !== 'boolean') return 'invalid';
+  if (utcOffset !== undefined && (!Number.isInteger(utcOffset) || Math.abs(utcOffset as number) > 14 * 60)) return 'invalid';
   if (aorMonth != null && (typeof aorMonth !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(aorMonth))) return 'invalid';
   const prefs: PushPrefs = { d: draws ? 1 : 0, t: times ? 1 : 0 };
   if (aorMonth) prefs.a = aorMonth as string;
+  if (timelines) {
+    prefs.c = 1;
+    if (utcOffset !== undefined) prefs.z = utcOffset as number;
+  }
   return prefs;
 }
 
@@ -1221,21 +1354,21 @@ export default {
       (owner) => isRateLimited(env, request, 'community', owner),
       // No email per report: the dashboard sidebar counts timelines with open reports.
       undefined,
-      (t) => background(ctx, queueAorMonth(env.TOKENS_KV, t.aorMonth, t.id, t.owner, request.headers.get('X-Push-Token'))),
+      (t) => background(ctx, queueNewTimeline(env.TOKENS_KV, t, request.headers.get('X-Push-Token'))),
     );
     if (community) return community;
 
     // Ops CRUD for admin.crspulse.com: SYNC_SECRET, never the key shipped in the app.
     const communityAdmin = await handleCommunityAdmin(
       request, url, env.COMMUNITY_DB, !!env.SYNC_SECRET && isAuthorized(request, env.SYNC_SECRET),
-      (t) => background(ctx, queueAorMonth(env.TOKENS_KV, t.aorMonth, t.id, t.owner)),
+      (t) => background(ctx, queueNewTimeline(env.TOKENS_KV, t)),
     );
     if (communityAdmin) return communityAdmin;
 
     return json({ message: 'Not found' }, 404);
   },
 
-  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
+  async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
     // Prune devices that failed delivery on the previous draw, then notify on a
     // new draw and on any IRCC processing-times change.
     await kickMirror(env);
@@ -1243,6 +1376,9 @@ export default {
     await checkAndNotify(env.TOKENS_KV, env);
     await checkProcessingTimes(env.TOKENS_KV, env);
     await flushAorDigests(env.TOKENS_KV, Date.now(), undefined, env.COMMUNITY_DB).catch((e) => console.log(`aor_digest_error ${String(e)}`));
+    if (isHourlyTick(event.scheduledTime)) {
+      await flushTimelineDigest(env.TOKENS_KV, env.COMMUNITY_DB, event.scheduledTime).catch((e) => console.log(`timeline_digest_error ${String(e)}`));
+    }
     await checkMirrorFreshness(env.TOKENS_KV, env);
     await checkMirrorRuns(env.TOKENS_KV, env);
   },

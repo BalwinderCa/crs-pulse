@@ -18,17 +18,29 @@ const fr: TranslationKeys = {
     languageBtn: 'English',
     slide0Title: 'Bienvenue dans $t(common.appName)', // [REVIEW] iOS: « Bienvenue dans Suivi IRCC »
     slide0Body: 'Votre compagnon IRCC gratuit. Suivez les tirages, connaissez votre score et planifiez votre chemin vers la résidence permanente canadienne.',
-    slide1Title: 'Suivi des tirages en direct',
-    slide1Body: 'Les résultats officiels des tirages IRCC dès leur publication — avec des alertes pour ne jamais manquer un tour d\'invitations.',
-    notifyTitle: 'M\'avertir des nouveaux tirages',
-    notifySub: 'Recevez une alerte dès qu\'IRCC publie un tirage.',
+    // [REVIEW]
+    alertsHeadline: 'Ne manquez pas le tirage\nque vous attendez',
+    alertsSub: 'Tirages, délais de traitement et chronologies',
+    alertsTurnOn: 'Activer les notifications',
+    alertsNotNow: 'Plus tard',
+    alertsOn: 'Notifications activées',
+    alertDraw: 'Nouveau tirage',
+    alertDrawBody: '{{score}} points · {{category}}',
+    alertDrawFallback: 'Voyez la catégorie et le seuil',
+    alertTimes: 'Délais mis à jour',
+    alertTimesBody: 'Voyez votre dernière estimation',
+    alertTimeline: '3 chronologies partagées',
+    alertTimelineBody: 'CEC, PCP et 1 autre',
+    alertNow: 'maintenant',
+    alertHours: 'il y a 2 h',
+    alertDay: 'il y a 3 h',
     slide2Title: 'Connaissez votre score',
     slide2Body: 'La grille complète du SGC de l\'IRCC fonctionne sur votre appareil. Consultez le détail de votre score, les catégories de tirage qui vous correspondent et des outils comme le calculateur SINP.',
     // [REVIEW]
-    welcomeSub: 'Votre compagnon IRCC gratuit vers la RP canadienne.',
-    welcomeFeat0: 'Suivi des tirages IRCC et alertes instantanées',
-    welcomeFeat1: 'Calculateurs SGC, TQF et PCP provinciaux',
-    welcomeFeat2: 'Tendances des tirages et vos probabilités',
+    welcomeSub: 'Votre compagnon gratuit vers la RP canadienne.',
+    welcomeFeat0: 'Tirages IRCC et alertes instantanées',
+    welcomeFeat1: 'Calculateurs SGC, TQF et PCP',
+    welcomeFeat2: 'Tendances et vos probabilités',
     welcomeFeat3: 'Privé et gratuit — tout sur votre appareil',
     disclaimer: 'Les données des tirages et des délais proviennent de sources officielles d\'IRCC. CRS Pulse est une application indépendante — non affiliée, approuvée ou liée à IRCC ou au gouvernement du Canada.',
   },
@@ -138,9 +150,8 @@ const fr: TranslationKeys = {
     alertDrawsHint: 'Quand IRCC publie un nouveau tirage Entrée express',
     alertTimes: 'Mises à jour des délais de traitement',
     alertTimesHint: 'Quand IRCC met à jour ses délais de traitement',
-    alertAor: 'Même mois d\'AR',
-    alertAorHint: 'Quand une personne avec votre mois d\'AR partage sa chronologie',
-    alertAorMissing: 'Ajoutez votre date d\'AR dans Chronologie pour les recevoir',
+    alertTimelines: 'Chronologies partagées', // [REVIEW]
+    alertTimelinesHint: 'Les nouvelles chronologies en un résumé, chaque heure de 8 h à 22 h',
     manageNotifs: 'Gérer les alertes de tirage et voir les tirages récents',
     appearance: 'Apparence',
     themeSystem: 'Système',
@@ -207,7 +218,6 @@ const fr: TranslationKeys = {
     title: 'Pro',
     statusActive: 'Merci !',
     benefitAds: 'Aucune publicité',
-    benefitAor: 'Alertes du même mois d’AR',
     benefitLook: 'Thèmes, couleurs et polices',
     monthly: 'Mensuel',
     yearly: 'Annuel',
@@ -228,12 +238,11 @@ const fr: TranslationKeys = {
     noPlans: 'Impossible de charger les offres. Vérifiez votre connexion et réessayez.',
     proBadge: 'PRO',
     goPro: 'Passer à Pro',
-    goProSub: 'Sans pub, alertes en plus et thèmes',
+    goProSub: 'Sans pub, thèmes et polices',
     tag: 'PRO',
-    headline: 'Gardez une longueur d’avance sur IRCC',
+    headline: 'Sans pub, et à votre style',
     activeHeadline: 'Vous êtes Pro',
-    subhead: 'Des alertes dès que ça bouge, sans pub, et l’app à votre façon.',
-    benefitAorDesc: 'Soyez averti quand des gens de votre mois d’AR partagent leur progression',
+    subhead: 'Suivez votre demande sans interruption, avec le style qui vous plaît.',
     benefitAdsDesc: 'Ni bannières ni fenêtres, rien sur votre chemin',
     benefitLookDesc: 'Mode sombre, couleurs et polices à votre goût',
     perMonthBilledYearly: '{{price}}/mois, facturé à l’année',
@@ -242,7 +251,7 @@ const fr: TranslationKeys = {
     howTrialWorks_one: 'Votre journée gratuite, étape par étape',
     howTrialWorks_other: 'Vos {{count}} jours gratuits, étape par étape',
     today: 'Aujourd’hui',
-    todayDesc: 'Pro est débloqué tout de suite : alertes, sans pub, votre style.',
+    todayDesc: 'Pro est débloqué tout de suite : sans pub, votre style.',
     dayN: 'Jour {{n}}',
     cancelBefore: 'Annulez à tout moment dans les réglages {{store}} et vous ne serez pas facturé.',
     startsYearly: 'Votre abonnement commence à {{price}}/an.',
@@ -252,7 +261,6 @@ const fr: TranslationKeys = {
     noPaymentNow: 'Aucun paiement maintenant · Annulable à tout moment',
     cancelAnytime: 'Annulable à tout moment',
     pointAds: 'Sans pub',
-    pointAor: 'Alertes mois d’AR',
     pointLook: 'Thèmes et polices',
     ctaShort: 'Voir les offres Pro',
     active: 'ACTIF',
@@ -745,7 +753,7 @@ const fr: TranslationKeys = {
     a7: 'Oui. Le calculateur fonctionne entièrement hors ligne, et le dernier historique de tirage récupéré est mis en cache sur votre appareil. Vous n\'avez besoin d\'une connexion que pour actualiser les tirages ou recevoir des notifications.',
     q8: 'CRS Pulse est-il gratuit?',
     // [REVIEW]
-    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et les alertes de nouveaux tirages sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute les alertes sur les délais de traitement, les alertes du mois d’AOR et des choix d’apparence. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
+    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et toutes les alertes sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités et ajoute des choix d’apparence. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
   },
 
   cards: {
@@ -1163,11 +1171,11 @@ Merci de faire confiance à CRS Pulse dans votre parcours d’immigration. Conti
 
 Toutes les données que vous saisissez (âge, études, résultats linguistiques, expérience de travail) sont stockées localement sur votre appareil uniquement. Nous ne collectons, ne transmettons ni ne partageons jamais avec qui que ce soit les informations de profil que vous saisissez.
 
-Les notifications push (si activées) enregistrent votre appareil auprès de notre serveur afin de vous alerter lorsqu’IRCC publie un nouveau tirage. Aucune donnée de profil personnelle n’est envoyée — seulement un jeton d’appareil anonyme.
+Les notifications push (si activées) enregistrent votre appareil auprès de notre serveur afin de vous envoyer les alertes que vous avez activées. Aucune donnée de profil personnelle n’est envoyée — seulement un jeton d’appareil anonyme, vos choix d’alertes et, pour l’alerte des chronologies partagées, votre décalage par rapport à l’UTC afin qu’elle reste silencieuse la nuit.
 
 L’historique des tirages est récupéré directement du flux de données public officiel d’IRCC (canada.ca) et mis en cache sur l’appareil pour une utilisation hors ligne.
 
-CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Il n’y a aucun achat intégré ni abonnement.
+CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Sur iPhone, un abonnement Pro facultatif retire les publicités; Android n’a aucun abonnement.
 
 Des statistiques d’utilisation anonymes (PostHog) nous indiquent quels écrans et fonctionnalités sont utilisés, jamais vos scores ni votre profil.
 

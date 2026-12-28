@@ -24,7 +24,8 @@ jest.mock(
       NativeAssetType: {},
     };
   },
-  { virtual: true },
+  // Not `virtual`: the package is installed, and a virtual mock lost to the real module whenever an
+  // earlier test file in the same Jest worker had already resolved it.
 );
 
 import { AdBanner } from '@/components/common/AdBanner';

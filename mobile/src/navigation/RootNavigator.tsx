@@ -123,11 +123,6 @@ export default function RootNavigator() {
     return () => clearTimeout(timeout);
   }, [loadProfile, loadDraws]);
 
-  // When RevenueCat answers (id, or Pro bought/ended), tell the push worker so Pro alerts follow.
-  useEffect(() => useProStore.subscribe((st, prev) => {
-    if (st.userId !== prev.userId || st.active !== prev.active) void usePushPrefs.getState().resync();
-  }), []);
-
   // Sync i18n language whenever the profile language changes.
   useEffect(() => {
     const lang = profile?.language ?? 'en';

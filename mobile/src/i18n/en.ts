@@ -14,16 +14,27 @@ const en = {
     languageBtn: 'Français',
     slide0Title: 'Welcome to $t(common.appName)',
     slide0Body: 'Your free IRCC Companion. Track draws, know your score, and plan your path to Canadian permanent residency.',
-    slide1Title: 'Live Draw Tracking',
-    slide1Body: 'Official IRCC draw results the moment they are published — with push alerts so you never miss a round of invitations.',
-    notifyTitle: 'Notify me of new draws',
-    notifySub: 'Get an alert the moment IRCC publishes a draw.',
+    alertsHeadline: 'Don’t miss the draw\nyou’re waiting for',
+    alertsSub: 'Draws, processing times and shared timelines',
+    alertsTurnOn: 'Turn on notifications',
+    alertsNotNow: 'Not now',
+    alertsOn: 'Notifications are on',
+    alertDraw: 'New Express Entry Draw',
+    alertDrawBody: '{{score}} points · {{category}}',
+    alertDrawFallback: 'See the category and cutoff',
+    alertTimes: 'Processing times updated',
+    alertTimesBody: 'See your latest estimate',
+    alertTimeline: '3 new timelines shared',
+    alertTimelineBody: 'CEC, PNP and 1 more',
+    alertNow: 'now',
+    alertHours: '2h ago',
+    alertDay: '3h ago',
     slide2Title: 'Know Your Score',
     slide2Body: 'The full IRCC CRS grid runs on your device. See your score breakdown, which draw categories fit you, and tools like the SINP calculator.',
-    welcomeSub: 'Your free IRCC Companion for the path to Canadian PR.',
-    welcomeFeat0: 'Live IRCC draw tracking & instant alerts',
-    welcomeFeat1: 'CRS, FSW & provincial PNP calculators',
-    welcomeFeat2: 'Draw trends & your personalized odds',
+    welcomeSub: 'Your free companion on the path to Canadian PR.',
+    welcomeFeat0: 'Live IRCC draws and instant alerts',
+    welcomeFeat1: 'CRS, FSW and PNP calculators',
+    welcomeFeat2: 'Draw trends and your own odds',
     welcomeFeat3: 'Private & free — everything on your device',
     disclaimer: 'Draw and processing data comes from official IRCC sources. CRS Pulse is an independent app — not affiliated with, endorsed by, or connected to IRCC or the Government of Canada.',
   },
@@ -131,9 +142,8 @@ const en = {
     alertDrawsHint: 'When IRCC publishes a new Express Entry draw',
     alertTimes: 'Processing times updates',
     alertTimesHint: 'When IRCC updates its processing times',
-    alertAor: 'Same AOR month',
-    alertAorHint: 'When someone with your AOR month shares their timeline',
-    alertAorMissing: 'Add your AOR date in Timeline to get these',
+    alertTimelines: 'Shared timelines',
+    alertTimelinesHint: 'New timelines in one digest, every hour from 8 am to 10 pm',
     manageNotifs: 'Manage draw alerts and view recent draws',
     appearance: 'Appearance',
     themeSystem: 'System',
@@ -200,7 +210,6 @@ const en = {
     title: 'Pro',
     statusActive: 'Thank you!',
     benefitAds: 'No ads',
-    benefitAor: 'Same AOR month alerts',
     benefitLook: 'Themes, colours and fonts',
     monthly: 'Monthly',
     yearly: 'Yearly',
@@ -221,12 +230,11 @@ const en = {
     noPlans: 'Plans couldn’t be loaded. Check your connection and try again.',
     proBadge: 'PRO',
     goPro: 'Go Pro',
-    goProSub: 'No ads, extra alerts and themes',
+    goProSub: 'No ads, themes and fonts',
     tag: 'PRO',
-    headline: 'Stay a step ahead of IRCC',
+    headline: 'No ads, and your own style',
     activeHeadline: 'You’re Pro',
-    subhead: 'Alerts the moment things change, no ads, and the app your way.',
-    benefitAorDesc: 'Hear when people from your AOR month share their progress',
+    subhead: 'Track your application without interruptions, in the look you like.',
     benefitAdsDesc: 'No banners, no pop-ups, nothing in your way',
     benefitLookDesc: 'Dark mode, colours and fonts that suit you',
     perMonthBilledYearly: '{{price}}/month, billed yearly',
@@ -235,7 +243,7 @@ const en = {
     howTrialWorks_one: 'How your free day works',
     howTrialWorks_other: 'How your free {{count}} days work',
     today: 'Today',
-    todayDesc: 'Pro unlocks right away: alerts, no ads, your look.',
+    todayDesc: 'Pro unlocks right away: no ads, your look.',
     dayN: 'Day {{n}}',
     cancelBefore: 'Cancel anytime in your {{store}} settings and you won’t be charged.',
     startsYearly: 'Your plan starts at {{price}}/year.',
@@ -245,7 +253,6 @@ const en = {
     noPaymentNow: 'No payment now · Cancel anytime',
     cancelAnytime: 'Cancel anytime',
     pointAds: 'No ads',
-    pointAor: 'AOR month alerts',
     pointLook: 'Themes and fonts',
     ctaShort: 'See Pro plans',
     active: 'ACTIVE',
@@ -733,7 +740,7 @@ const en = {
     q7: 'Does the app work offline?',
     a7: 'Yes. The calculator works fully offline, and the latest fetched draw history is cached on your device. You only need a connection to refresh draws or receive notifications.',
     q8: 'Is CRS Pulse free?',
-    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and new-draw alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). On iPhone, an optional Pro subscription (monthly or yearly, shown before you buy) removes ads and adds AOR-month alerts and appearance choices. Android has no subscription. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
+    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and all alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). On iPhone, an optional Pro subscription (monthly or yearly, shown before you buy) removes ads and adds appearance choices. Android has no subscription. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
   },
 
   cards: {
@@ -1154,11 +1161,11 @@ Thank you for trusting CRS Pulse on your immigration journey. Keep going — Can
 
 All data you enter (age, education, language scores, work experience) is stored locally on your device only. We never collect, transmit, or share the profile information you enter with anyone.
 
-Push notifications (if enabled) register your device with our server so we can alert you when IRCC publishes a new draw. No personal profile data is sent — only an anonymous device token.
+Push notifications (if enabled) register your device with our server so we can send the alerts you turned on. No personal profile data is sent — only an anonymous device token, your alert choices and, for the shared-timelines alert, your offset from UTC so it stays quiet at night.
 
 Draw history is fetched directly from the official IRCC public data feed (canada.ca) and cached on-device for offline use.
 
-CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). There are no in-app purchases and no subscriptions.
+CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). On iPhone, an optional Pro subscription removes ads; Android has no subscription.
 
 Anonymous usage analytics (PostHog) show us which screens and features are used, never your scores or profile.
 

@@ -285,7 +285,7 @@ test('collectStats counts tokens by platform without exposing any of them', asyn
 
   assert.deepEqual(stats, {
     tokens: { total: 3, ios: 2, android: 1, unknown: 0 },
-    subscribers: { draws: 3, times: 3, times_now: 3, aor: 0, aor_now: 0 },
+    subscribers: { draws: 3, times: 3, times_now: 3, aor: 0, aor_now: 0, timelines: 0 },
     emails: 1,
     pending_receipts: 0,
     last_draw_number: 433,
@@ -306,7 +306,7 @@ test('collectStats counts who has each alert on, from the token prefs', async ()
 
   const stats = await collectStats(store as unknown as KVNamespace);
 
-  assert.deepEqual(stats.subscribers, { draws: 3, times: 3, times_now: 2, aor: 2, aor_now: 1 });
+  assert.deepEqual(stats.subscribers, { draws: 3, times: 3, times_now: 2, aor: 2, aor_now: 1, timelines: 0 });
 });
 
 // Past the per-invocation KV budget the split is dropped, not the whole answer.
@@ -347,6 +347,10 @@ test('parsePushPrefs validates the app prefs and keeps legacy registers prefs-fr
   assert.deepEqual(parsePushPrefs({ draws: false, times: true, aorMonth: null }), { d: 0, t: 1 });
   assert.equal(parsePushPrefs({ draws: true, times: true, aorMonth: '2026-13' }), 'invalid');
   assert.equal(parsePushPrefs({ draws: 'yes', times: true }), 'invalid');
+  assert.deepEqual(parsePushPrefs({ draws: true, times: true, timelines: true, utcOffset: -300 }), { d: 1, t: 1, c: 1, z: -300 });
+  assert.equal(parsePushPrefs({ draws: true, times: true, timelines: true, utcOffset: 9999 }), 'invalid');
+  assert.deepEqual(parsePushPrefs({ draws: true, times: true, timelines: false }), { d: 1, t: 1 });
+  assert.equal(parsePushPrefs({ draws: true, times: true, timelines: 'yes' }), 'invalid');
 });
 
 class MetaKV {
@@ -362,16 +366,16 @@ class MetaKV {
 }
 
 test('AOR digest: 20 shares in a night become one push with the count, after 30 quiet minutes', async () => {
-  const { queueAorMonth, flushAorDigests } = await import('./index.ts');
+  const { queueNewTimeline, flushAorDigests } = await import('./index.ts');
   const { registerToken } = await import('./tokenStore.ts');
   const kv = new MetaKV() as unknown as KVNamespace;
   await registerToken(kv, 'ExpoPushToken[me]', 'ios', { d: 1, t: 1, a: '2026-03', g: Date.now() });
   await registerToken(kv, 'ExpoPushToken[sharer]', 'ios', { d: 1, t: 1, a: '2026-03', g: Date.now() });
   await registerToken(kv, 'ExpoPushToken[other]', 'ios', { d: 1, t: 1, a: '2026-04' });
   const t0 = Date.UTC(2026, 10, 18, 2, 0);
-  for (let i = 0; i < 19; i++) await queueAorMonth(kv, '2026-03', `id${i}`, `admin${i}`, null, t0 + i * 60_000);
-  await queueAorMonth(kv, '2026-03', 'id19', 'phone', 'ExpoPushToken[sharer]', t0 + 19 * 60_000);
-  await queueAorMonth(kv, '2026-03', 'id20', 'phone', null, t0 + 20 * 60_000); // same sharer again: not counted
+  for (let i = 0; i < 19; i++) await queueNewTimeline(kv, { id: `id${i}`, owner: `admin${i}`, aorMonth: '2026-03' }, null, t0 + i * 60_000);
+  await queueNewTimeline(kv, { id: 'id19', owner: 'phone', aorMonth: '2026-03' }, 'ExpoPushToken[sharer]', t0 + 19 * 60_000);
+  await queueNewTimeline(kv, { id: 'id20', owner: 'phone', aorMonth: '2026-03' }, null, t0 + 20 * 60_000); // same sharer again: not counted
 
   const sent: { tokens: string[]; title: string }[] = [];
   const send = async (tokens: string[], title: string) => { sent.push({ tokens, title }); return { unregistered: [], receipts: [] }; };
@@ -382,7 +386,7 @@ test('AOR digest: 20 shares in a night become one push with the count, after 30 
   assert.deepEqual(sent, [{ tokens: ['ExpoPushToken[me]'], title: '20 new timelines from your AOR month' }]);
 
   // A share inside the 24-hour cooldown waits for the next digest.
-  await queueAorMonth(kv, '2026-03', 'id21', 'late', null, t0 + 2 * 3600_000);
+  await queueNewTimeline(kv, { id: 'id21', owner: 'late', aorMonth: '2026-03' }, null, t0 + 2 * 3600_000);
   assert.deepEqual(await flushAorDigests(kv, t0 + 3 * 3600_000, send), []);
   assert.equal(sent.length, 1);
 });
@@ -507,4 +511,95 @@ test('rate limits come from the bindings, never KV, and fail open', async () => 
   } finally {
     globalThis.fetch = original;
   }
+});
+
+/** A D1 stand-in holding these timelines; `logged` collects push_log rows. */
+function digestDb(rows: { id: string; program: string; aor_month: string | null }[], logged: unknown[][] = []) {
+  return { prepare: (sql: string) => ({ bind: (...args: unknown[]) => ({
+    all: async () => ({ results: rows.filter((r) => args.includes(r.id)) }),
+    run: async () => { if (sql.includes('push_log')) logged.push(args); },
+  }) }) } as unknown as D1Database;
+}
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+
+test('timeline digest: every new share in one push, minus hidden ones and your own', async () => {
+  const { queueNewTimeline, flushTimelineDigest } = await import('./index.ts');
+  const { registerToken } = await import('./tokenStore.ts');
+  const kv = new MetaKV() as unknown as KVNamespace;
+  await registerToken(kv, 'ExpoPushToken[all]', 'ios', { d: 0, t: 0, c: 1, z: 0 });
+  await registerToken(kv, 'ExpoPushToken[sharer]', 'ios', { d: 1, t: 1, c: 1, z: 0 });
+  await registerToken(kv, 'ExpoPushToken[off]', 'ios', { d: 1, t: 1 });
+  await registerToken(kv, 'ExpoPushToken[aor]', 'ios', { d: 1, t: 1, a: '2026-03' }); // older build: not this digest
+
+  const noon = Date.UTC(2026, 11, 28, 12);
+  await queueNewTimeline(kv, { id: 'a', owner: 'oa', aorMonth: '2026-03' }, null, noon - 10 * MIN);
+  await queueNewTimeline(kv, { id: 'b', owner: 'ob' }, 'ExpoPushToken[sharer]', noon - 20 * MIN); // no AOR month still counts
+  await queueNewTimeline(kv, { id: 'c', owner: 'oc' }, null, noon - 30 * MIN);
+  await queueNewTimeline(kv, { id: 'hidden', owner: 'od' }, null, noon - 40 * MIN);
+  await queueNewTimeline(kv, { id: 'a2', owner: 'oa' }, null, noon - 5 * MIN); // same person again
+  await queueNewTimeline(kv, { id: 'late', owner: 'oe' }, null, noon - 1000); // too fresh: next hour
+
+  const logged: unknown[][] = [];
+  const db = digestDb([
+    { id: 'a', program: 'cec', aor_month: '2026-03' }, { id: 'b', program: 'pnp', aor_month: null },
+    { id: 'c', program: 'fsw', aor_month: null }, { id: 'late', program: 'aip', aor_month: null },
+  ], logged);
+  const broken = { prepare: () => { throw new Error('D1 down'); } } as unknown as D1Database;
+  const sent: unknown[] = [];
+  const send = async (tokens: string[], title: string, body: string, data: Record<string, string>) => {
+    sent.push({ tokens, title, body, data }); return { unregistered: [], receipts: [] };
+  };
+
+  await assert.rejects(flushTimelineDigest(kv, broken, noon, send)); // nothing lost
+  assert.deepEqual(await flushTimelineDigest(kv, db, noon, send), { timelines: 3, sent: 2 });
+  assert.deepEqual(sent, [
+    { tokens: ['ExpoPushToken[all]'], title: '3 new timelines shared', body: 'CEC (AOR March 2026), PNP and 1 more. Tap to see them.', data: { type: 'community' } },
+    { tokens: ['ExpoPushToken[sharer]'], title: '2 new timelines shared', body: 'CEC (AOR March 2026) and FSW. Tap to see them.', data: { type: 'community' } },
+  ]);
+  assert.equal(logged.length, 1);
+  sent.length = 0;
+  assert.deepEqual(await flushTimelineDigest(kv, db, noon + HOUR, send), { timelines: 1, sent: 2 });
+  assert.deepEqual(sent, [{ tokens: ['ExpoPushToken[all]', 'ExpoPushToken[sharer]'], title: 'New timeline shared', body: 'AIP. Tap to see it.', data: { type: 'community' } }]);
+  assert.deepEqual(await flushTimelineDigest(kv, db, noon + 2 * HOUR, send), { timelines: 0, sent: 0 }); // nothing new, no push
+});
+
+test('timeline digest: quiet at night, each share reaches every device exactly once', async () => {
+  const { queueNewTimeline, flushTimelineDigest, isAwake } = await import('./index.ts');
+  const { registerToken } = await import('./tokenStore.ts');
+  const kv = new MetaKV() as unknown as KVNamespace;
+  const zones: Record<string, number> = { toronto: -300, vancouver: -480, delhi: 330, manila: 480 };
+  for (const [name, z] of Object.entries(zones)) await registerToken(kv, `ExpoPushToken[${name}]`, 'ios', { d: 1, t: 1, c: 1, z });
+
+  // One share every 35 minutes for two days, then a quiet day for the queue to drain.
+  const start = Date.UTC(2026, 11, 28, 0);
+  const rows: { id: string; program: string; aor_month: null }[] = [];
+  const got = new Map<string, number>();
+  const nightly: number[] = [];
+  let next = start + MIN;
+  for (let t = start + HOUR; t <= start + 80 * HOUR; t += HOUR) {
+    for (; next < t && next < start + 48 * HOUR; next += 35 * MIN) {
+      rows.push({ id: `s${rows.length}`, program: 'cec', aor_month: null });
+      await queueNewTimeline(kv, { id: `s${rows.length - 1}`, owner: `o${rows.length}` }, null, next);
+    }
+    if (t === start + 30 * HOUR) continue; // a missed run
+    await flushTimelineDigest(kv, digestDb(rows), t, async (tokens, title) => {
+      const n = title === 'New timeline shared' ? 1 : parseInt(title, 10);
+      for (const token of tokens) {
+        const name = token.slice(14, -1);
+        assert.ok(isAwake(t, zones[name]), `${name} was sent one at night`);
+        got.set(name, (got.get(name) ?? 0) + n);
+        if (name === 'toronto') nightly.push(n);
+      }
+      return { unregistered: [], receipts: [] };
+    });
+  }
+  for (const name of Object.keys(zones)) assert.equal(got.get(name), rows.length, name);
+  assert.ok(Math.max(...nightly) >= 17); // the morning digest holds the whole night
+  assert.equal((await kv.list({ prefix: 'timeline_new:' })).keys.length, 0); // and the queue empties
+});
+
+test('the timeline digest runs on one 15-minute tick an hour', async () => {
+  const { isHourlyTick } = await import('./index.ts');
+  assert.deepEqual([0, 15, 30, 45].map((m) => isHourlyTick(Date.UTC(2026, 11, 28, 5, m))), [true, false, false, false]);
 });
