@@ -8,10 +8,10 @@ const yearly: PlanPackage = { identifier: '$rc_annual', packageType: 'ANNUAL',
     defaultOption: { freePhase: { billingPeriod: { unit: 'DAY', value: 7 } } } } };
 
 describe('Pro plans', () => {
-  it('puts monthly first, then yearly with its per-month price and saving', () => {
-    const [m, y] = toPlans([yearly, monthly]);
-    expect(y).toMatchObject({ kind: 'yearly', price: 'CA$24.99', perMonth: 'CA$2.08', savePct: 48, trialDays: 7 });
-    expect(m).toMatchObject({ kind: 'monthly', price: 'CA$3.99', perMonth: null, savePct: null, trialDays: 7 });
+  it('puts yearly with its per-month price before monthly', () => {
+    const [y, m] = toPlans([monthly, yearly]);
+    expect(y).toMatchObject({ kind: 'yearly', price: 'CA$24.99', perMonth: 'CA$2.08', trialDays: 7 });
+    expect(m).toMatchObject({ kind: 'monthly', price: 'CA$3.99', perMonth: null, trialDays: 7 });
   });
 
   it('reads free trials from iOS intro prices and Android free phases, and ignores paid intros', () => {
@@ -21,17 +21,12 @@ describe('Pro plans', () => {
     expect(trialDays({ ...monthly.product, introPrice: null })).toBeNull();
   });
 
-  it('puts the one-time purchase last, with no trial, and skips package types it does not know', () => {
+  it('puts the one-time purchase first, with no trial, and skips package types it does not know', () => {
     const life: PlanPackage = { identifier: '$rc_lifetime', packageType: 'LIFETIME',
       product: { identifier: 'crspulse_pro_lifetime', price: 54.99, priceString: 'CA$54.99' } };
     const plans = toPlans([life, { ...life, packageType: 'CUSTOM' }, yearly, monthly]);
-    expect(plans.map((p) => p.kind)).toEqual(['monthly', 'yearly', 'lifetime']);
-    expect(plans[2]).toMatchObject({ price: 'CA$54.99', perMonth: null, savePct: null, trialDays: null });
-  });
-
-  it('shows no saving when yearly costs as much as 12 months, or there is no monthly plan', () => {
-    expect(toPlans([{ ...monthly, product: { ...monthly.product, price: 2 } }, yearly])[1]!.savePct).toBeNull();
-    expect(toPlans([yearly])[0]!.savePct).toBeNull();
+    expect(plans.map((p) => p.kind)).toEqual(['lifetime', 'yearly', 'monthly']);
+    expect(plans[0]).toMatchObject({ price: 'CA$54.99', perMonth: null, trialDays: null });
   });
 });
 

@@ -863,7 +863,8 @@ of Processing Times and the Document Checklists list (`<AdBanner reserve />` hol
 the bottom of the CRS, FSW, BC PNP and SINP calculators. Every switch to Analytics' Your Plan tab
 shows an interstitial if one is loaded (`showPlanAd`, `ad_shown` `placement: plan`, same unit as Community); keep the Draws tab free of them, since
 AdMob allows at most one interstitial per two user actions. **Pro is now only "no ads"**: appearance is free for everyone,
-`isProOn`, `ProBadge` and the `pro_locked` event are gone. **Lifetime (one-time purchase):** the paywall shows the `default`
+`isProOn`, `ProBadge` and the `pro_locked` event are gone. The paywall is the always-dark "Ads OFF" switch page (2026-12-28, design G),
+with Lifetime first and preselected. **Lifetime (one-time purchase):** the paywall shows the `default`
 offering's `$rc_lifetime` package. Set up 2026-12-27: App Store Connect non-consumable `crspulse_pro_lifetime` (Apple ID 6852971288, CA$29.99 with Canada
 as the base country; Apple makes that US$22.99 and sets every other country from it, en + fr-CA, Family Sharing off, **draft: must be submitted with the next app version**), attached in RevenueCat to `pro`. No Play
 product. 1.0.21 and older ignore the package. **1.0.21 (iOS) is live** (seen 2026-12-27), so this branch ships as 1.0.22; a Pro entitlement with no end date is shown as Lifetime. **Build 80 has none of this.** Not tested: a real
