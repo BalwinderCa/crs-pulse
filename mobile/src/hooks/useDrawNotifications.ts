@@ -34,8 +34,10 @@ export async function syncLastSeenDraw(draws: { draw_number: number }[]) {
 }
 
 export type PushPrefs = { draws: boolean; times: boolean; timelines: boolean };
-const OFF: PushPrefs = { draws: false, times: false, timelines: false };
-const anyOn = (p: PushPrefs) => p.draws || p.times || p.timelines;
+export const ALL_OFF: PushPrefs = { draws: false, times: false, timelines: false };
+/** What onboarding and the main Settings switch turn on. */
+export const ALL_ON: PushPrefs = { draws: true, times: true, timelines: true };
+export const anyOn = (p: PushPrefs) => p.draws || p.times || p.timelines;
 
 function failureKey(reason: PushRegisterFailure): string {
   const map: Record<PushRegisterFailure, string> = {
@@ -71,7 +73,7 @@ type PushPrefsStore = {
 let busy = false;
 
 export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
-  prefs: OFF,
+  prefs: ALL_OFF,
   loading: true,
 
   load: async () => {
@@ -89,7 +91,7 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
       setState({ prefs });
       if (anyOn(prefs)) await register(prefs);
     } catch {
-      // keep OFF
+      // keep ALL_OFF
     } finally {
       setState({ loading: false });
     }

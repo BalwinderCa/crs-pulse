@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { usePushPrefs } from '@/hooks/useDrawNotifications';
+import { ALL_OFF, ALL_ON, usePushPrefs } from '@/hooks/useDrawNotifications';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/services/pushService';
 import { STORAGE_KEYS } from '@/constants';
 
@@ -43,6 +43,18 @@ describe('usePushPrefs', () => {
     await set({ timelines: true });
     expect(register).toHaveBeenCalledWith({ draws: false, times: false, timelines: true, utcOffset: expect.any(Number) });
     expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: false, timelines: true });
+  });
+
+  it('turns every alert on, then off, in one tap each', async () => {
+    register.mockResolvedValue({ ok: true });
+    await set({ draws: true });
+    await set(ALL_ON);
+    expect(register).toHaveBeenLastCalledWith({ draws: true, times: true, timelines: true, utcOffset: expect.any(Number) });
+    await set(ALL_OFF);
+    expect(prefs()).toEqual({ draws: false, times: false, timelines: false });
+    expect(unregister).toHaveBeenCalledTimes(1);
+    expect(await AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS)).toBe('false');
+    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: false, timelines: false });
   });
 
   it('carries the old same-AOR-month alert over', async () => {

@@ -8,7 +8,7 @@ import { Text } from '@/components/common/AppText';
 import { palette, spacing, typography } from '@/theme';
 import { useColors, useResolvedScheme } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
-import { usePushPrefs } from '@/hooks/useDrawNotifications';
+import { ALL_ON, usePushPrefs } from '@/hooks/useDrawNotifications';
 import { useDrawsStore } from '@/store/drawsStore';
 import { BuddyAvatar } from '@/features/community/components/BuddyAvatar';
 import { CARD_LOOP_MS, bobMotion, useLoops } from '../motion';
@@ -149,7 +149,7 @@ export function AlertsSlide({ width, languageButton, onDone }: {
         <TouchableOpacity
           ph-label={on ? 'onboarding-get-started' : 'onboarding-notify-on'}
           style={[s.cta, { backgroundColor: accent }]}
-          onPress={on ? onDone : () => { void setPush({ draws: true, times: true, timelines: true }); }}
+          onPress={on ? onDone : () => { void setPush(ALL_ON); }}
           activeOpacity={0.8}
           accessibilityRole="button"
         >

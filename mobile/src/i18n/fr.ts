@@ -131,6 +131,9 @@ const fr: TranslationKeys = {
     myProfile: 'Mon profil',
     myProfileHint: 'Les informations de votre profil CRS enregistrées',
     notifications: 'Notifications',
+    alertAll: 'Toutes les notifications', // [REVIEW]
+    alertAllOnHint: 'Désactivez pour arrêter toutes les alertes', // [REVIEW]
+    alertAllOffHint: 'Activez pour recevoir toutes les alertes ci-dessous', // [REVIEW]
     alertDraws: 'Alertes de nouveaux tirages',
     alertDrawsHint: 'Quand IRCC publie un nouveau tirage Entrée express',
     alertTimes: 'Mises à jour des délais de traitement',

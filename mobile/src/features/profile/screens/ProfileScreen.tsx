@@ -23,7 +23,7 @@ import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import type { Colors } from '@/theme/colors';
 import { Toggle } from '@/components/common/Toggle';
-import { usePushPrefs, type PushPrefs } from '@/hooks/useDrawNotifications';
+import { ALL_OFF, ALL_ON, anyOn, usePushPrefs, type PushPrefs } from '@/hooks/useDrawNotifications';
 import { FONT_OPTIONS, loadAppFont, type AppFont } from '@/theme/fonts';
 import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useProStore } from '@/store/proStore';
 import { AppHeader } from '@/components/layout/AppHeader';
@@ -81,6 +81,7 @@ function makeStyles(c: Colors, accent: string) {
 
     // Notification row
     notifRow:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.base },
+    allRow:     { paddingBottom: spacing.md, marginBottom: spacing.xs, borderBottomWidth: 1, borderBottomColor: c.border },
     notifText:  { flex: 1, gap: 2 },
     alertIcon:  { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     notifLabel: { color: c.textPrimary, fontSize: typography.base, fontWeight: typography.semibold },
@@ -177,6 +178,7 @@ export default function ProfileScreen() {
   ].filter(Boolean).join(' · ');
   const goPro = () => navigation.navigate('Pro', { source: 'settings' });
   const pushPrefs = usePushPrefs((st) => st.prefs);
+  const alertsOn = anyOn(pushPrefs);
   const setPush = usePushPrefs((st) => st.set);
 
   const handleFontChange = async (font: AppFont) => {
@@ -281,6 +283,23 @@ export default function ProfileScreen() {
       {/* ── Notifications ── */}
       <Text style={styles.groupLabel}>{t('profile.notifications')}</Text>
       <Card style={styles.section}>
+        {/* Main switch: on while any alert is on; it turns all of them on or off. */}
+        <View style={[styles.notifRow, styles.allRow]}>
+          <View style={[styles.alertIcon, { backgroundColor: accent }]}>
+            <Ionicons name="notifications" size={18} color="#fff" />
+          </View>
+          <View style={styles.notifText}>
+            <Text style={styles.notifLabel}>{t('profile.alertAll')}</Text>
+            <Text style={styles.hint}>{t(alertsOn ? 'profile.alertAllOnHint' : 'profile.alertAllOffHint')}</Text>
+          </View>
+          <Toggle
+            value={alertsOn}
+            ph-label="profile-alert-all"
+            onValueChange={() => { void setPush(alertsOn ? ALL_OFF : ALL_ON); }}
+            activeColor={accent}
+            accessibilityLabel={t('profile.alertAll')}
+          />
+        </View>
         {ALERTS.map((a) => (
           <View key={a.key} style={styles.notifRow}>
             <View style={[styles.alertIcon, { backgroundColor: accent + '18' }]}>
