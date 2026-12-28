@@ -58,7 +58,6 @@ jest.mock('@react-native-firebase/messaging', () => () => ({
 
 jest.mock('expo-updates', () => ({
   isEnabled: false,
-  useUpdates: () => ({ currentlyRunning: { isEmbeddedLaunch: true }, isChecking: false, isDownloading: false, isUpdatePending: false }),
   checkForUpdateAsync: jest.fn(),
   fetchUpdateAsync: jest.fn(),
   reloadAsync: jest.fn(),

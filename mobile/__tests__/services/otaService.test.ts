@@ -1,7 +1,7 @@
 import { track } from '@/services/analyticsService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
-import { applyUpdateAtLaunch, downloadUpdate } from '@/services/otaService';
+import { applyUpdateAtLaunch } from '@/services/otaService';
 
 jest.mock('expo-updates', () => ({
   isEnabled: true,
@@ -72,33 +72,5 @@ describe('applyUpdateAtLaunch', () => {
   it('does not reload a launch that came from a notification', async () => {
     expect(await applyUpdateAtLaunch(1000, () => false)).toBe(false);
     expect(reload).not.toHaveBeenCalled();
-  });
-});
-
-describe('downloadUpdate (the Settings button)', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('reports up to date without downloading', async () => {
-    check.mockResolvedValue({ isAvailable: false });
-    expect(await downloadUpdate()).toBe('current');
-    expect(fetchUpdate).not.toHaveBeenCalled();
-  });
-
-  it('downloads a new update and leaves the restart to the user', async () => {
-    check.mockResolvedValue({ isAvailable: true });
-    fetchUpdate.mockResolvedValue({ isNew: true, manifest: { id: 'u2' } });
-    expect(await downloadUpdate()).toBe('ready');
-    expect(reload).not.toHaveBeenCalled();
-  });
-
-  it('applies a rollback to the built-in version', async () => {
-    check.mockResolvedValue({ isAvailable: false, isRollBackToEmbedded: true });
-    fetchUpdate.mockResolvedValue({ isNew: false, isRollBackToEmbedded: true });
-    expect(await downloadUpdate()).toBe('ready');
-  });
-
-  it('throws when the check fails', async () => {
-    check.mockRejectedValue(new Error('offline'));
-    await expect(downloadUpdate()).rejects.toThrow('offline');
   });
 });

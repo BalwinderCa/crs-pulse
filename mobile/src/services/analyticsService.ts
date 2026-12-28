@@ -110,8 +110,6 @@ type EventProperties = {
   /** How long a cold start waited under the splash for an over-the-air update. `held`: downloaded
    *  but not reloaded into (a notification launch). `updated` is sent after the reload. */
   update_wait: { outcome: 'updated' | 'held' | 'none' | 'timeout' | 'error'; wait_ms: number };
-  /** The Settings "Check for updates" button. */
-  update_check: { outcome: 'ready' | 'current' | 'failed' };
   /** A Draws row was tapped and the IRCC rounds page opened (fires only once the browser opens). Public draw data only. */
   draw_opened: { draw_number: number; category: string };
 };

@@ -856,7 +856,9 @@ released).** The Settings alert "Same AOR month" (Pro) became **Shared timelines
 `flushTimelineDigest` on the first cron tick of each hour, never 22:00-08:00 on the device's clock (the 08:00 one covers the night).
 The app registers `{ draws, times, timelines, utcOffset }` (KV metadata `c`, `z`); builds that send `aorMonth` keep the old
 AOR-month digest. **Deploy the worker before the app update**, or the switch turns on and nothing is sent; the policy and Terms go
-live when the branch reaches main. Onboarding is `WelcomeSlide` + `AlertsSlide`. **Build 80 has none of this.** Not tested: a real
+live when the branch reaches main. Onboarding is `WelcomeSlide` + `AlertsSlide`. The Settings "App updates" card and
+its `update_check` event were removed (2026-12-27): the launch check applies updates, and a download that misses the 4 s cap applies on
+the next cold start. **Build 80 has none of this.** Not tested: a real
 push, Android. French unreviewed.
 
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat

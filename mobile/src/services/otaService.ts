@@ -66,13 +66,3 @@ export async function applyUpdateAtLaunch(capMs: number, canReload: () => boolea
     clearTimeout(timer);
   }
 }
-
-export type ManualCheck = 'ready' | 'current';
-
-/** The Settings button: look for an update and download it. Throws if either step fails. */
-export async function downloadUpdate(): Promise<ManualCheck> {
-  const check = await Updates.checkForUpdateAsync();
-  if (!check.isAvailable && !check.isRollBackToEmbedded) return 'current';
-  const fetched = await Updates.fetchUpdateAsync();
-  return fetched.isNew || fetched.isRollBackToEmbedded ? 'ready' : 'current';
-}
