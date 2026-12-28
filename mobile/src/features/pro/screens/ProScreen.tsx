@@ -30,7 +30,7 @@ const SAMPLE: PlanPackage[] = [
   { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'm', price: 3.99, priceString: 'CA$3.99' } },
   { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 24.99, priceString: 'CA$24.99',
     pricePerMonthString: 'CA$2.08' } },
-  { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { identifier: 'l', price: 54.99, priceString: 'CA$54.99' } },
+  { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { identifier: 'l', price: 39.99, priceString: 'CA$39.99' } },
 ];
 
 /** Pro paywall: what Pro unlocks, the plans, how a store trial works, buy and restore. */
