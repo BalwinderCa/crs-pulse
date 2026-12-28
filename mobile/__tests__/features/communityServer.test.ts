@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
 import {
-  DEFAULT_FILTERS, blockTimeline, fetchCommunityPage, publishTimeline, reportTimeline, unpublishTimeline,
+  DEFAULT_FILTERS, blockTimeline, fetchCommunityPage, fetchMyViews, publishTimeline, recordTimelineView, reportTimeline, unpublishTimeline,
 } from '@/features/community/communityApi';
 import { useShareStore } from '@/features/community/shareStore';
 import { useTimelineStore } from '@/store/timelineStore';
@@ -34,6 +34,30 @@ describe('community api (server)', () => {
     fetchMock.mockReturnValueOnce(reply(200, { id: 'row1', key: 'k'.repeat(64) }));
     await publishTimeline(body);
     expect(fetchMock.mock.calls[1][1].headers['X-Community-Key']).toBe('k'.repeat(64));
+  });
+
+  it('counts a timeline once per device, retries after a failure, and sends nothing about the viewer', async () => {
+    await AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY_OWNER, JSON.stringify({ id: 'me', key: 'x' }));
+    fetchMock.mockReturnValueOnce(Promise.reject(new Error('offline')));
+    await recordTimelineView('t1');
+    fetchMock.mockReturnValue(reply(204));
+    await Promise.all([recordTimelineView('t1'), recordTimelineView('t2'), recordTimelineView('t1')]);
+    await recordTimelineView('t2');
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([`${URL}/community/t1/view`, `${URL}/community/t1/view`, `${URL}/community/t2/view`]);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.body).toBeUndefined();
+      expect(init.headers['X-Community-Key']).toBeUndefined();
+    }
+  });
+
+  it('asks for the view count only when sharing, and copes with an older server', async () => {
+    expect(await fetchMyViews()).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY_OWNER, JSON.stringify({ id: 'me', key: 'x' }));
+    fetchMock.mockReturnValueOnce(reply(200, { views: 40 }));
+    expect(await fetchMyViews()).toBe(40);
+    fetchMock.mockReturnValueOnce(reply(404));
+    expect(await fetchMyViews()).toBeNull();
   });
 
   it('marks your own row in the feed, and sends the filters', async () => {

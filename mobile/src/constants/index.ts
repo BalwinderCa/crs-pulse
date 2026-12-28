@@ -111,6 +111,8 @@ export const STORAGE_KEYS = {
   COMMUNITY_BLOCKED: 'crs_pulse.community_blocked',
   /** Timelines opened since the last Community interstitial. */
   COMMUNITY_VIEWS: 'crs_pulse.community_views',
+  /** Ids of the Community timelines already counted as viewed by this device (each is sent once). */
+  COMMUNITY_VIEWED: 'crs_pulse.community_viewed',
   /** Signature of the newest Community timeline seen on the Community tab (drives its red dot). */
   COMMUNITY_SEEN_TOP: 'crs_pulse.community_seen_top',
   /** Release mark of the Settings changes already seen (drives the one-time Settings tab dot). */

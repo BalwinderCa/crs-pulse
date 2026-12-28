@@ -117,6 +117,35 @@ export async function reportTimeline(id: string, reason: ReportReason): Promise<
   });
 }
 
+// The most recent timelines this device has counted; older ones could count again, which is fine.
+const VIEWED_MAX = 1000;
+// One at a time, so two quick opens can't drop each other's id.
+let viewing: Promise<unknown> = Promise.resolve();
+
+/**
+ * POST /community/:id/view, once per timeline per device, for "Seen by N people". The list of
+ * what was opened stays here; the server only adds one. Offline, the next open tries again.
+ */
+export function recordTimelineView(id: string): Promise<void> {
+  const next = viewing.then(async () => {
+    if (!serverUrl()) return;
+    const seen = JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.COMMUNITY_VIEWED)) ?? '[]') as string[];
+    if (seen.includes(id)) return;
+    await call(`/community/${encodeURIComponent(id)}/view`, { method: 'POST' });
+    await AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY_VIEWED, JSON.stringify([...seen, id].slice(-VIEWED_MAX)));
+  }).catch(() => {});
+  viewing = next;
+  return next;
+}
+
+/** GET /community/me → how many people have opened the timeline this device shares; null if unknown. */
+export async function fetchMyViews(): Promise<number | null> {
+  if (!serverUrl()) return null;
+  const owner = await getOwner();
+  if (!owner) return null;
+  return (await call<{ views?: number }>('/community/me', { headers: { 'X-Community-Key': owner.key } }).catch(() => null))?.views ?? null;
+}
+
 const markMine = (t: SharedTimeline, owner: Owner | null): SharedTimeline => (owner && t.id === owner.id ? { ...t, isMine: true } : t);
 
 // Stand-in for network latency, so loading states show in dev.

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/common/AppText';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { spacing, typography, borderRadius } from '@/theme';
 import { useAccentColor } from '@/hooks/useAccentColor';
@@ -11,6 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { useApplicationStore } from '@/store/applicationStore';
 import { MILESTONE_META } from '@/features/timeline/milestoneMeta';
 import type { RootStackParamList } from '@/types';
+import { fetchMyViews } from '../communityApi';
 import { programFromTypeId } from '../model';
 import { MY_TIMELINE_ID, useCommunity } from '../useCommunity';
 import { useProgramLabel } from './TimelineCards';
@@ -32,6 +33,16 @@ export function MyShareCard() {
   const typeId = useApplicationStore((st) => st.application?.typeId);
   const { mine, mySteps, settings } = useCommunity();
   const [sharing, setSharing] = useState(false);
+
+  const isShared = !!mine;
+  const [views, setViews] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!isShared) return;
+    let live = true;
+    // A failed refresh keeps the last number.
+    void fetchMyViews().then((n) => { if (live && n !== null) setViews(n); });
+    return () => { live = false; };
+  }, [isShared]));
 
   const myNow = mySteps[mySteps.length - 1];
   const myProgram = settings?.program ?? programFromTypeId(typeId);
@@ -59,6 +70,12 @@ export function MyShareCard() {
           <View style={s.flex}>
             <Text style={[s.meTitle, { color: c.textPrimary }]} numberOfLines={1}>{myTitle}</Text>
             <Text style={[s.meSub, { color: c.textSecondary }]} numberOfLines={1}>{mySub}</Text>
+            {!!views && (
+              <View style={s.seen}>
+                <Ionicons name="eye-outline" size={14} color={accent} />
+                <Text style={[s.seenTxt, { color: accent }]}>{t('community.seenBy', { count: views })}</Text>
+              </View>
+            )}
           </View>
         </View>
         <View style={s.btns}>
@@ -107,6 +124,8 @@ const s = StyleSheet.create({
   youTxt: { fontSize: typography.xs, fontWeight: typography.bold },
   meTitle: { fontSize: typography.base, fontWeight: typography.bold },
   meSub: { fontSize: typography.sm, fontWeight: typography.medium, marginTop: 2 },
+  seen: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  seenTxt: { fontSize: typography.xs, fontWeight: typography.bold },
   meBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: borderRadius.md },
   meBtnTxt: { color: '#FFFFFF', fontSize: typography.sm, fontWeight: typography.bold },
   btns: { flexDirection: 'row', gap: spacing.sm },

@@ -7,7 +7,10 @@
  *   GET    /community/:id                                        → SharedTimeline | 404
  *   PUT    /community/me     (X-Community-Key: device key)       → { id, key }
  *          (no key on the first share: the server issues one, which the app keeps)
+ *   GET    /community/me     (X-Community-Key: device key)       → { views }, for the owner only
  *   DELETE /community/me     (X-Community-Key: device key)       → 204
+ *   POST   /community/:id/view                                   → 204
+ *          (adds one; the app sends it once per device, and nothing about the viewer is stored)
  *   POST   /community/:id/report { reason }                      → 204
  *          (REPORT_HIDE_AT distinct reporters hide a timeline from every read)
  *
@@ -73,7 +76,7 @@ export type Timeline = { alias: string; program: string; aorMonth?: string; avat
 type Row = {
   id: string; alias: string; program: string; aor_month: string | null;
   steps: string; stage: number; last_day: number; updated_at: number; avatar: string | null;
-  by_admin?: number;
+  by_admin?: number; views?: number;
 };
 
 /** Checks a published timeline and keeps only the allowed fields. Returns an error string if it's invalid. */
@@ -225,6 +228,14 @@ export async function handleCommunity(
     return json(typicalPace(results.map((r) => JSON.parse(r.steps) as Step[])));
   }
 
+  if (sub === 'me' && request.method === 'GET') {
+    const key = request.headers.get('X-Community-Key') ?? '';
+    if (!KEY_RE.test(key)) return json({ message: 'X-Community-Key is required' }, 422);
+    if (await rateLimited('')) return json({ message: 'Too many requests' }, 429);
+    const row = await db.prepare('SELECT views FROM community_timelines WHERE owner = ?').bind(await sha256(key)).first<{ views: number }>();
+    return row ? json({ views: row.views }) : json({ message: 'Not found' }, 404);
+  }
+
   if (sub === 'me' && (request.method === 'PUT' || request.method === 'DELETE')) {
     const sent = request.headers.get('X-Community-Key');
     // The app has no secure random source without a native module, so the server mints the key.
@@ -265,6 +276,14 @@ export async function handleCommunity(
     // An update keeps the row's old id, so a match means this was a first share.
     if (row!.id === newId) onNewTimeline({ id: newId, owner, ...(t.aorMonth ? { aorMonth: t.aorMonth } : {}) });
     return json({ id: row!.id, key });
+  }
+
+  const view = /^([^/]+)\/view$/.exec(sub);
+  if (view && request.method === 'POST') {
+    // By IP only (''): there is no viewer key, and one person can open many timelines quickly.
+    if (await rateLimited('')) return json({ message: 'Too many requests' }, 429);
+    const { meta } = await db.prepare('UPDATE community_timelines SET views = views + 1 WHERE id = ? AND hidden = 0').bind(view[1]!).run();
+    return meta.changes ? new Response(null, { status: 204 }) : json({ message: 'Not found' }, 404);
   }
 
   const report = /^([^/]+)\/report$/.exec(sub);
@@ -332,7 +351,7 @@ type AdminRow = Row & { hidden: number; reports: number };
 const toAdmin = (r: AdminRow) => ({
   id: r.id, alias: r.alias, avatar: r.avatar, program: r.program, aorMonth: r.aor_month,
   steps: JSON.parse(r.steps) as Step[], stage: r.stage, lastDay: r.last_day,
-  updatedAt: r.updated_at, hidden: !!r.hidden, reports: r.reports, byAdmin: !!r.by_admin,
+  updatedAt: r.updated_at, hidden: !!r.hidden, reports: r.reports, byAdmin: !!r.by_admin, views: r.views ?? 0,
 });
 
 const ADMIN_SELECT = `SELECT t.*, (SELECT COUNT(*) FROM community_reports r WHERE r.timeline_id = t.id) AS reports
@@ -383,7 +402,7 @@ export async function handleCommunityAdmin(
     // Column headers on the dashboard sort either way; the feed's named sorts keep their fixed order.
     const byColumn: Record<string, string> = {
       name: `t.alias COLLATE NOCASE ${dir}, t.id`, program: `t.program ${dir}, t.id`,
-      progress: `t.stage ${dir}, t.last_day ${dir}, t.id`, updated: `t.updated_at ${dir}, t.id`, status: `t.hidden ${dir}, t.updated_at DESC, t.id`,
+      progress: `t.stage ${dir}, t.last_day ${dir}, t.id`, updated: `t.updated_at ${dir}, t.id`, status: `t.hidden ${dir}, t.updated_at DESC, t.id`, views: `t.views ${dir}, t.updated_at DESC, t.id`,
     };
     const order = (sort && byColumn[sort]) || (sort === 'longest' ? 't.last_day DESC, t.id' : sort === 'furthest' ? 't.stage DESC, t.last_day ASC, t.id' : 't.updated_at DESC, t.id');
     const w = where.length ? ` WHERE ${where.join(' AND ')}` : '';

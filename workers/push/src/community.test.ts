@@ -7,7 +7,7 @@ import { REPORT_HIDE_AT, aliasAllowed, cleanTimeline, handleCommunity, handleCom
 /** Just enough of D1 over node:sqlite, with the real migration applied. */
 function makeDb() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_community.sql', '0002_community_moderation.sql', '0003_community_by_admin.sql']) {
+  for (const f of ['0001_community.sql', '0002_community_moderation.sql', '0003_community_by_admin.sql', '0005_community_views.sql']) {
     db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
   }
   const prepare = (sql: string) => {
@@ -328,4 +328,31 @@ test('cleanTimeline keeps exact dates only when they are real and agree with the
   assert.equal(clean([{ ...ita, month: '2026-04' }]), 'bad step date');
   assert.equal(clean([ita, { ...aor, day: 39 }]), 'bad step date');
   assert.equal(clean([ita, { type: 'AOR Received', day: 40, month: '2026-04' }]), 'bad step date');
+});
+
+test('views: counted per open, shown to the owner and the dashboard, never in the feed', async () => {
+  const db = makeDb();
+  const { id } = (await call(db, 'PUT', '/community/me', { key: KEY_A, body: timeline() })).body;
+  assert.deepEqual((await call(db, 'GET', '/community/me', { key: KEY_A })).body, { views: 0 });
+  assert.equal((await call(db, 'POST', `/community/${id}/view`)).status, 204);
+  assert.equal((await call(db, 'POST', `/community/${id}/view`)).status, 204);
+  // Updating a timeline keeps its count.
+  await call(db, 'PUT', '/community/me', { key: KEY_A, body: timeline({ alias: 'Moose' }) });
+  assert.deepEqual((await call(db, 'GET', '/community/me', { key: KEY_A })).body, { views: 2 });
+
+  assert.equal('views' in (await call(db, 'GET', '/community')).body.items[0], false);
+  assert.equal('views' in (await call(db, 'GET', `/community/${id}`)).body, false);
+  assert.equal((await call(db, 'GET', '/community/me')).status, 422);
+  assert.equal((await call(db, 'GET', '/community/me', { key: KEY_B })).status, 404);
+  assert.equal((await call(db, 'POST', '/community/nope/view')).status, 404);
+  assert.equal((await call(db, 'POST', `/community/${id}/view`, { auth: false })).status, 401);
+
+  await call(db, 'PUT', '/community/me', { key: KEY_B, body: timeline({ alias: 'Loon' }) });
+  const list = async (dir: string) => {
+    const req = new Request(`https://w.dev/admin/community?sort=views&dir=${dir}`);
+    const res = await handleCommunityAdmin(req, new URL(req.url), db, true);
+    return ((await res!.json()) as any).items.map((t: any) => t.views);
+  };
+  assert.deepEqual(await list('desc'), [2, 0]);
+  assert.deepEqual(await list('asc'), [0, 2]);
 });

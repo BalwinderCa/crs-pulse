@@ -213,7 +213,7 @@ td.gr{color:var(--good);font-weight:600}
 .cm-tools .btn,.cm-tools .cs-btn,.cm-tools input{border:0;background:var(--surface);border-radius:12px}
 .cm-tools .cs-btn:hover{background:var(--raise)}.cm-tools input[type=search]{background-color:var(--surface)}
 #cm-list.card{padding:6px 8px 14px}
-.tl-head,.tl-row{display:grid;grid-template-columns:minmax(180px,2fr) minmax(110px,1fr) minmax(190px,1.7fr) minmax(90px,.8fr) minmax(110px,1fr) 108px;gap:16px;align-items:center}
+.tl-head,.tl-row{display:grid;grid-template-columns:minmax(180px,2fr) minmax(110px,1fr) minmax(190px,1.7fr) 64px minmax(90px,.8fr) minmax(110px,1fr) 108px;gap:16px;align-items:center}
 .th-s{cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:4px}.th-s:hover{color:var(--ink)}
 .th-s::after{content:'↕';opacity:0;font-size:11px}.th-s:hover::after{opacity:.5}
 .th-s[aria-sort=ascending]::after{content:'↑';opacity:1;color:var(--ink)}.th-s[aria-sort=descending]::after{content:'↓';opacity:1;color:var(--ink)}
@@ -229,7 +229,7 @@ th.sortable[aria-sort=ascending]::after{content:' ↑'}th.sortable[aria-sort=des
 .tl-prog{font-weight:600;font-size:12.5px;letter-spacing:.02em}
 .tl-st{display:flex;align-items:center;gap:12px}.tl-st b{font-weight:500;min-width:62px}
 .tl-bar{display:flex;gap:3px;flex:1;max-width:120px}.tl-bar i{flex:1;height:5px;border-radius:99px;background:var(--track)}.tl-bar i.on{background:var(--s1)}
-.c-upd{color:var(--ink2);font-size:13px}
+.c-upd,.c-vw{color:var(--ink2);font-size:13px}.c-vw{font-variant-numeric:tabular-nums}
 .c-state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);flex-wrap:wrap}
 .tl-dot{width:7px;height:7px;border-radius:50%;background:var(--s1)}.tl-dot.off{background:var(--ink3)}
 .tl-rep{border:0;background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:600}
@@ -239,7 +239,7 @@ th.sortable[aria-sort=ascending]::after{content:' ↑'}th.sortable[aria-sort=des
 .ib:hover{background:var(--surface);color:var(--ink)}.ib.dng:hover{color:var(--bad)}
 .rep-row{margin:2px 14px 8px;padding:10px 14px;border-radius:12px;background:var(--raise);font-size:13px}
 @media (max-width:980px){.tl-head{display:none}.tl-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
-.c-prog,.c-upd{display:none}.c-stage{grid-column:1}.c-state{grid-column:1}.c-acts{grid-column:2;grid-row:1/span 3;opacity:1}}
+.c-prog,.c-upd,.c-vw{display:none}.c-stage{grid-column:1}.c-state{grid-column:1}.c-acts{grid-column:2;grid-row:1/span 3;opacity:1}}
 
 /* Header actions: notifications bell + sign out */
 .hwrap{position:relative}
@@ -1149,7 +1149,7 @@ var sub=(CM_PROGRAM_LABELS[t.program]||t.program)+(first?' · Started '+cvMonth(
 return '<div class="cv-body"><div class="cv-head"><div class="cv-who">'+buddySvg(t.avatar,name,56)+'<div><h2 id="cv-name">'+esc(name)+'</h2><div class="sub">'+esc(sub)+'</div>'+
 '<div class="cv-tags">'+cmBy(t)+(t.hidden?'<span class="pill hid">Hidden</span>':'<span class="pill">Visible</span>')+
 (t.reports?'<span class="pill rep">'+t.reports+' report'+(t.reports===1?'':'s')+'</span>':'')+
-'<span class="sub">Updated '+(ago===0?'today':ago===1?'1 day ago':ago+' days ago')+'</span></div></div></div><button type="button" class="btn" data-cv="close">Close</button></div>'+
+'<span class="sub">Seen by '+fmt(t.views||0)+' · Updated '+(ago===0?'today':ago===1?'1 day ago':ago+' days ago')+'</span></div></div></div><button type="button" class="btn" data-cv="close">Close</button></div>'+
 (last?'<div class="cv-now"><span class="cv-stage" style="'+cvTone(last.type)+'">'+cvIcon(last.type)+esc(last.type)+'</span><b>Day '+last.day+'</b></div>':'')+
 '<ol class="cv-steps">'+steps.map(function(x,i){var d=i?x.day-steps[i-1].day:0,gap=i?'+'+d+(d===1?' day':' days'):(x.month?cvMonth(x.month):'Start');
 return '<li class="cv-step'+(i===steps.length-1?' last':'')+'"><span class="cv-ic" style="'+cvTone(x.type)+'">'+cvIcon(x.type)+'</span><span>'+esc(x.type)+'</span><span class="cv-gap">'+esc(gap)+'</span><span class="cv-day">Day '+x.day+'</span></li>'}).join('')+'</ol></div>'}
@@ -1174,13 +1174,14 @@ return '<div class="tl-row'+(t.hidden?' is-hidden':'')+'" data-id="'+t.id+'">'+
 '<div class="c-who">'+buddySvg(t.avatar,name,36)+'<div><b>'+esc(name)+(t.byAdmin?' <span class="pill adm">Admin</span>':'')+'</b><small>'+esc(t.id.slice(0,8))+'</small></div></div>'+
 '<div class="c-prog"><span class="tl-prog">'+esc(t.program.replace('_',' ').toUpperCase())+'</span><small>'+(t.aorMonth?'AOR '+esc(cvMonth(t.aorMonth)):'No AOR month')+'</small></div>'+
 '<div class="c-stage"><div class="tl-st"><b>'+esc(CM_STAGES[t.stage]||'Not started')+'</b>'+bar+'</div><small>'+esc(last?last.type:'')+' · day '+t.lastDay+'</small></div>'+
+'<div class="c-vw" title="Devices that opened this timeline (app 1.0.22 and later)">'+fmt(t.views||0)+'</div>'+
 '<div class="c-upd" title="'+esc(cmDate(t.updatedAt))+'">'+cmAgo(t.updatedAt)+'</div>'+
 '<div class="c-state"><span class="tl-dot'+(t.hidden?' off':'')+'"></span>'+(t.hidden?'Hidden':'Visible')+(t.reports?'<button class="tl-rep" data-act="reports" title="Show reports">'+t.reports+' report'+(t.reports===1?'':'s')+'</button>':'')+'</div>'+
 '<div class="c-acts"><button class="ib" data-act="edit" title="Edit" aria-label="Edit">'+CM_I.edit+'</button>'+
 '<button class="ib" data-act="'+(t.hidden?'unhide':'hide')+'" title="'+(t.hidden?'Show in the app':'Hide from the app')+'" aria-label="'+(t.hidden?'Unhide':'Hide')+'">'+(t.hidden?CM_I.show:CM_I.hide)+'</button>'+
 '<button class="ib dng" data-act="del" title="Delete" aria-label="Delete">'+CM_I.del+'</button></div></div>'}).join('');
 var end=Math.min(d.offset+d.items.length,d.total);
-el.innerHTML='<div class="tl-head">'+thS('Person','name',CM.hs)+thS('Program','program',CM.hs)+thS('Progress','progress',CM.hs)+thS('Updated','updated',CM.hs)+thS('Status','status',CM.hs)+'<span class="c-ah">Actions</span></div><div class="tl-list">'+rows+'</div>'+
+el.innerHTML='<div class="tl-head">'+thS('Person','name',CM.hs)+thS('Program','program',CM.hs)+thS('Progress','progress',CM.hs)+thS('Views','views',CM.hs)+thS('Updated','updated',CM.hs)+thS('Status','status',CM.hs)+'<span class="c-ah">Actions</span></div><div class="tl-list">'+rows+'</div>'+
 cmPager(d,end);csEnhance(el)}
 var CM_I={edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
 hide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>',

@@ -1,6 +1,6 @@
 # CRS Pulse Privacy Policy
 
-**Effective date:** December 27, 2026  
+**Effective date:** December 28, 2026  
 **App:** CRS Pulse – Express Entry Calculator  
 **Contact:** contact@crspulse.com
 
@@ -17,7 +17,7 @@ The app stores locally (via AsyncStorage):
 - Theme and notification preferences
 - Cached IRCC draw history
 - Immigration timeline milestones (if you use the timeline feature)
-- Community sharing choices (display name, avatar, program) and the timelines you have blocked
+- Community sharing choices (display name, avatar, program) and the timelines you have blocked or opened
 
 This data is not transmitted to our servers, except the outline of your timeline if you share it in Community (see below).
 
@@ -63,6 +63,7 @@ Community lets you share an outline of your immigration timeline with other app 
 - **Where it's stored:** our Cloudflare Worker and Cloudflare D1 database, with a random key our server issues to your device. Only a one-way hash of that key is stored with your timeline. Your device's IP address is used briefly to limit abuse and is not stored with your timeline.
 - **Updates:** while you share, changes to your timeline are sent automatically, so your shared outline stays current.
 - **Reports and blocking:** you can report a timeline (spam, offensive name, fake or misleading, other) or block it so you no longer see it; blocking is stored on your device only. A report stores the reason and a one-way hash of the reporter's key, or of their IP address if they have never shared. A timeline reported by three different people is hidden automatically, and we review reports and remove content that breaks these rules, normally within 24 hours.
+- **Views:** when you open someone's shared timeline, the app tells our server to add one to that timeline's view count. We store only the number, never who opened it. The owner can see their own count, and so can we. Your phone keeps a list of the timelines you've already opened so each one is counted once; that list never leaves your device, and **Reset All Data** clears it.
 - **Stopping:** **Stop sharing**, or **Reset All Data** in Settings, deletes your shared timeline and any reports about it from our servers immediately. Removing every milestone from your timeline does the same.
 
 ### App updates (Expo)

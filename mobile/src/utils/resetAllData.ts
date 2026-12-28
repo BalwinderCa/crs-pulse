@@ -49,6 +49,7 @@ export async function resetAllData(): Promise<void> {
     STORAGE_KEYS.DRAW_NOTIFICATIONS,
     STORAGE_KEYS.PUSH_PREFS,
     STORAGE_KEYS.COMMUNITY_BLOCKED,
+    STORAGE_KEYS.COMMUNITY_VIEWED,
   ]).catch(() => { failed = true; });
   usePushPrefs.setState({ prefs: { draws: false, times: false, timelines: false } });
 

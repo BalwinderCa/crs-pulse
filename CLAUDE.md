@@ -814,6 +814,12 @@ Hide exact dates (unticked for new shares, ticked for earlier ones; `showDates`)
 Notes, custom milestones and future-dated steps are never included; tests in `__tests__/features/communityModel.test.ts` check
 it. Your card is rebuilt from the live timeline, so it always shows where you have reached.
 
+**View counts (built 2026-12-28, not deployed):** opening someone else's timeline sends `POST /community/:id/view` once per
+device (`recordTimelineView`; the list of ids stays on the phone, `COMMUNITY_VIEWED`), the worker adds one to
+`community_timelines.views`, the owner's card shows "Seen by N people" (`GET /community/me`) and the dashboard has a sortable
+Views column. Never store or log who viewed. **Release order:** D1 migration `0005_community_views.sql`, then the worker, then
+the policy and dashboard (merge to main), then the app: a view sent to an older worker gets a 404 and is lost.
+
 **COPR on the wire:** builds without the COPR type crash on an unknown step, so the worker returns `COPR`
 only to requests with `?copr=1` and sends it as `Final Decision` to everyone else. Any new milestone type
 needs the same guard, and the worker deployed (it rejects unknown types on `PUT`) before the app shares it.

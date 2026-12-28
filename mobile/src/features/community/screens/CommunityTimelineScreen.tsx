@@ -21,7 +21,7 @@ import { STOPS, currentStep, reachedIndex, stopOf, type SharedTimeline } from '.
 import { useCommunity, useCommunitySummary, useSharedTimeline } from '../useCommunity';
 import { Avatar, useProgramLabel, useStageTone } from '../components/TimelineCards';
 import { FilterSheet } from '../components/FilterSheet';
-import { reportTimeline, type ReportReason } from '../communityApi';
+import { recordTimelineView, reportTimeline, type ReportReason } from '../communityApi';
 import { useBlockedStore } from '../shareStore';
 import { countCommunityView } from '@/services/adsService';
 import { track } from '@/services/analyticsService';
@@ -45,9 +45,9 @@ export default function CommunityTimelineScreen() {
   const tone = useStageTone();
   const { params } = useRoute<RouteProp<RootStackParamList, 'CommunityTimeline'>>();
   const { timeline, loading } = useSharedTimeline(params.id);
-  // One view per opened timeline (not your own); every 6th shows an interstitial.
+  // One view per opened timeline (not your own): counted for its owner, and every 3rd shows an interstitial.
   const viewedId = timeline && !timeline.isMine ? timeline.id : null;
-  useEffect(() => { if (viewedId) void countCommunityView(); }, [viewedId]);
+  useEffect(() => { if (!viewedId) return; void recordTimelineView(viewedId); void countCommunityView(); }, [viewedId]);
   const pace = useCommunitySummary(timeline?.program);
   const { mySteps } = useCommunity();
   const [reporting, setReporting] = useState(false);

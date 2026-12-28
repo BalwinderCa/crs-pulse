@@ -287,6 +287,8 @@ const en = {
     shareWithCommunity: 'Share with community',
     peopleSharing_one: '{{count}} person sharing',
     peopleSharing_other: '{{count}} people sharing',
+    seenBy_one: 'Seen by {{count}} person',
+    seenBy_other: 'Seen by {{count}} people',
     sharedAsCap: 'Shared as {{name}}',
     stops: { ita: 'ITA', aor: 'AOR', bio: 'Biometrics', medical: 'Medical', ppr: 'Passport', decision: 'Decision' },
     programOther: 'Other',
