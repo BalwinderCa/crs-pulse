@@ -851,11 +851,11 @@ only 1.0.21 installs; 1.0.20 installs need a checkout of 1.0.20.
   removed, `vtool -set-build-version ios 15.1 26.0 -replace` on the main binary, re-sign with the dev certificate, install with
   `xcrun devicectl device install app`; it installs beside the real app and Pro purchases don't work in it.
 
-**Free timeline digest + new onboarding (built 2026-12-27 on branch `feature/onboarding-timeline-digest`; not merged, deployed or
-released).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
+**Free timeline digest + new onboarding (built 2026-12-27 on branch `feature/onboarding-timeline-digest`; app not merged or
+released; worker live 2026-12-28 UTC as version `80f6b6ee`, deployed from the branch at `f892b59`, previous `8d0bc67c`).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
 `flushTimelineDigest` on the first cron tick of each hour, never 22:00-08:00 on the device's clock (the 08:00 one covers the night).
 The app registers `{ draws, times, timelines, utcOffset }` (KV metadata `c`, `z`); builds that send `aorMonth` keep the old
-AOR-month digest. **Deploy the worker before the app update**, or the switch turns on and nothing is sent; the policy and Terms go
+AOR-month digest. Until the branch is merged, a worker deploy from `main` would remove the digest. The policy and Terms go
 live when the branch reaches main. Onboarding is `WelcomeSlide` + `AlertsSlide`. The Settings "App updates" card and
 its `update_check` event were removed (2026-12-27): the launch check applies updates, and a download that misses the 4 s cap applies on
 the next cold start. **Build 80 has none of this.** Not tested: a real
