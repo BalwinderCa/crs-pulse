@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { REPORT_HIDE_AT, aliasAllowed, cleanTimeline, handleCommunity, handleCommunityAdmin, randomIdentity } from './community.ts';
+import { REPORT_HIDE_AT, VIEWS_SHOWN_AT, aliasAllowed, cleanTimeline, handleCommunity, handleCommunityAdmin, randomIdentity } from './community.ts';
 
 /** Just enough of D1 over node:sqlite, with the real migration applied. */
 function makeDb() {
@@ -330,7 +330,7 @@ test('cleanTimeline keeps exact dates only when they are real and agree with the
   assert.equal(clean([ita, { type: 'AOR Received', day: 40, month: '2026-04' }]), 'bad step date');
 });
 
-test('views: counted per open, shown to the owner and the dashboard, never in the feed', async () => {
+test('views: counted per open, shown to the owner and the dashboard, and to everyone from VIEWS_SHOWN_AT', async () => {
   const db = makeDb();
   const { id } = (await call(db, 'PUT', '/community/me', { key: KEY_A, body: timeline() })).body;
   assert.deepEqual((await call(db, 'GET', '/community/me', { key: KEY_A })).body, { views: 0 });
@@ -342,6 +342,9 @@ test('views: counted per open, shown to the owner and the dashboard, never in th
 
   assert.equal('views' in (await call(db, 'GET', '/community')).body.items[0], false);
   assert.equal('views' in (await call(db, 'GET', `/community/${id}`)).body, false);
+  for (let i = 2; i < VIEWS_SHOWN_AT; i++) await call(db, 'POST', `/community/${id}/view`);
+  assert.equal((await call(db, 'GET', '/community')).body.items[0].views, VIEWS_SHOWN_AT);
+  assert.equal((await call(db, 'GET', `/community/${id}`)).body.views, VIEWS_SHOWN_AT);
   assert.equal((await call(db, 'GET', '/community/me')).status, 422);
   assert.equal((await call(db, 'GET', '/community/me', { key: KEY_B })).status, 404);
   assert.equal((await call(db, 'POST', '/community/nope/view')).status, 404);
@@ -353,6 +356,6 @@ test('views: counted per open, shown to the owner and the dashboard, never in th
     const res = await handleCommunityAdmin(req, new URL(req.url), db, true);
     return ((await res!.json()) as any).items.map((t: any) => t.views);
   };
-  assert.deepEqual(await list('desc'), [2, 0]);
-  assert.deepEqual(await list('asc'), [0, 2]);
+  assert.deepEqual(await list('desc'), [VIEWS_SHOWN_AT, 0]);
+  assert.deepEqual(await list('asc'), [0, VIEWS_SHOWN_AT]);
 });

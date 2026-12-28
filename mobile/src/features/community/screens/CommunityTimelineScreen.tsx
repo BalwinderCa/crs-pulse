@@ -126,7 +126,7 @@ export default function CommunityTimelineScreen() {
               <Text style={[s.name, { color: c.textPrimary }]} numberOfLines={1}>{alias}</Text>
               <Text style={[s.sub, { color: c.textSecondary }]} numberOfLines={1}>{sub}</Text>
               <View style={s.metaRow}>
-                <Text style={[s.updated, { color: c.textMuted }]}>{updated}</Text>
+                <Text style={[s.updated, { color: c.textMuted }]}>{updated}{timeline.views ? ` · ${t('community.seenBy', { count: timeline.views })}` : ''}</Text>
                 {timeline.byAdmin && (
                   <View style={[s.chip, { backgroundColor: c.surfacePrimary }]}>
                     <Text style={[s.chipTxt, { color: c.textSecondary }]}>{t('community.postedByAdmin')}</Text>

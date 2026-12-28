@@ -71,6 +71,8 @@ export type SharedTimeline = {
   avatar?: string;
   /** Added by CRS Pulse from the dashboard, not shared by its owner from the app. */
   byAdmin?: boolean;
+  /** How many people opened it; the server sends it only from 10 up. */
+  views?: number;
   isMine?: boolean;
 };
 

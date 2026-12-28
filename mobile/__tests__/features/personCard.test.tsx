@@ -39,6 +39,12 @@ describe('PersonCard', () => {
     for (const text of ['352', 'passportRequested', 'Calm Moose 26', 'longestWait', 'waitDays']) expect(getByText(text)).toBeTruthy();
   });
 
+  it('shows the view count only when the server sends one', () => {
+    const t = tl([['ITA', 0], ['AOR Received', 24]]);
+    expect(render(<PersonCard timeline={{ ...t, views: 40 }} />).getByText('40')).toBeTruthy();
+    expect(render(<PersonCard timeline={t} />).queryByText('40')).toBeNull();
+  });
+
   it('leaves the wait out when only one step is shared', () => {
     const { getByText, queryByText } = render(<PersonCard timeline={tl([['ITA', 0]])} />);
     expect(getByText('ita')).toBeTruthy();

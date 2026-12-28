@@ -113,7 +113,8 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
     ? t('community.longestWait', { from: nameOf(longest.from, longest.to), to: nameOf(longest.to, longest.from) }) : '';
   const waitDays = longest ? t('community.waitDays', { count: longest.days }) : '';
   const label = [title, t('community.dayN', { n: now.day }), alias, meta,
-    stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '', waitText && `${waitText}, ${waitDays}`]
+    stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '', waitText && `${waitText}, ${waitDays}`,
+    timeline.views ? t('community.seenBy', { count: timeline.views }) : '']
     .filter(Boolean).join(', ');
 
   return (
@@ -128,7 +129,15 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
         <View style={s.mid}>
           <Text style={[s.title, { color: c.textPrimary }]} numberOfLines={1}>{title}</Text>
           <Text style={[s.name, { color: c.textPrimary }]} numberOfLines={1}>{alias}</Text>
-          <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
+          <View style={s.metaRow}>
+            <Text style={[s.meta, s.metaTxt, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
+            {!!timeline.views && (
+              <>
+                <Ionicons name="eye-outline" size={14} color={c.textMuted} />
+                <Text style={[s.meta, s.views, { color: c.textMuted }]}>{timeline.views.toLocaleString(i18n.language)}</Text>
+              </>
+            )}
+          </View>
         </View>
         {/* With no wait to draw yet, the avatar has no bar to ride on. */}
         {!longest && <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />}
@@ -174,6 +183,9 @@ const s = StyleSheet.create({
   title: { fontSize: typography.md, fontWeight: typography.bold },
   name: { fontSize: typography.sm, fontWeight: typography.semibold, marginTop: 1 },
   meta: { fontSize: typography.xs, fontWeight: typography.medium },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metaTxt: { flex: 1, minWidth: 0 },
+  views: { fontVariant: ['tabular-nums'] },
   track: { height: PIN + 2, marginRight: PIN / 2 },
   seg: { position: 'absolute', top: 12, height: 12, paddingRight: 2 },
   segFill: { flex: 1, borderRadius: 4 },

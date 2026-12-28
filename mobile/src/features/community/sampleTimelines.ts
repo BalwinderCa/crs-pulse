@@ -8,7 +8,7 @@ import type { ProgramId, SharedStep, SharedTimeline } from './model';
  */
 const HAND_WRITTEN: SharedTimeline[] = [
   {
-    id: 's1', alias: 'MapleBound', program: 'cec', updatedDaysAgo: 1,
+    id: 's1', alias: 'MapleBound', program: 'cec', updatedDaysAgo: 1, views: 86,
     steps: [
       { type: 'ITA', day: 0, month: '2026-03' }, { type: 'Application Submitted', day: 21, month: '2026-03' },
       { type: 'AOR Received', day: 24, month: '2026-04' }, { type: 'Biometrics Completed', day: 33, month: '2026-04' },
@@ -23,7 +23,7 @@ const HAND_WRITTEN: SharedTimeline[] = [
     ],
   },
   {
-    id: 's3', alias: 'TorontoTech', program: 'cec', updatedDaysAgo: 0,
+    id: 's3', alias: 'TorontoTech', program: 'cec', updatedDaysAgo: 0, views: 1240,
     steps: [
       { type: 'ITA', day: 0, month: '2026-01' }, { type: 'Application Submitted', day: 18, month: '2026-01' },
       { type: 'AOR Received', day: 19, month: '2026-01' }, { type: 'Biometrics Completed', day: 28, month: '2026-02' },
@@ -55,7 +55,7 @@ const HAND_WRITTEN: SharedTimeline[] = [
     ],
   },
   {
-    id: 's7', alias: 'CalgaryChef', program: 'pnp_ee', updatedDaysAgo: 1,
+    id: 's7', alias: 'CalgaryChef', program: 'pnp_ee', updatedDaysAgo: 1, views: 14,
     steps: [
       { type: 'ITA', day: 0 }, { type: 'Application Submitted', day: 14 }, { type: 'AOR Received', day: 15 },
       { type: 'Biometrics Completed', day: 26 }, { type: 'Medical Passed', day: 35 },

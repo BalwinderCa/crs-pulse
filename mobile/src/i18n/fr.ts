@@ -300,8 +300,8 @@ const fr: TranslationKeys = {
     shareWithCommunity: 'Partager avec la communauté',
     peopleSharing_one: '{{count}} personne partage',
     peopleSharing_other: '{{count}} personnes partagent',
-    seenBy_one: 'Vue par {{count}} personne', // [REVIEW]
-    seenBy_other: 'Vue par {{count}} personnes',
+    seenBy_one: 'Vue par {{count, number}} personne', // [REVIEW]
+    seenBy_other: 'Vue par {{count, number}} personnes',
     sharedAsCap: 'Partagée sous {{name}}',
     stops: { ita: 'ITA', aor: 'AR', bio: 'Biométrie', medical: 'Médical', ppr: 'Passeport', decision: 'Décision' },
     programOther: 'Autre',

@@ -7,7 +7,7 @@
  *   GET    /community/:id                                        → SharedTimeline | 404
  *   PUT    /community/me     (X-Community-Key: device key)       → { id, key }
  *          (no key on the first share: the server issues one, which the app keeps)
- *   GET    /community/me     (X-Community-Key: device key)       → { views }, for the owner only
+ *   GET    /community/me     (X-Community-Key: device key)       → { views }, the owner's exact count
  *   DELETE /community/me     (X-Community-Key: device key)       → 204
  *   POST   /community/:id/view                                   → 204
  *          (adds one; the app sends it once per device, and nothing about the viewer is stored)
@@ -39,6 +39,8 @@ const DAY_MS = 86_400_000;
 const AVATAR_RE = /^[a-z0-9]{1,16}$/;
 export const REPORT_REASONS = ['spam', 'offensive', 'misleading', 'other'] as const;
 export const REPORT_HIDE_AT = 3;
+/** Everyone sees a timeline's view count from here up; below it only the owner and ops do. */
+export const VIEWS_SHOWN_AT = 10;
 
 export type NewTimeline = { id: string; owner: string; aorMonth?: string };
 
@@ -152,6 +154,7 @@ const toTimeline = (r: Row, now: number, copr: boolean) => {
   if (r.aor_month) t.aorMonth = r.aor_month;
   if (r.avatar) t.avatar = r.avatar;
   if (r.by_admin) t.byAdmin = true;
+  if ((r.views ?? 0) >= VIEWS_SHOWN_AT) t.views = r.views;
   return t;
 };
 
