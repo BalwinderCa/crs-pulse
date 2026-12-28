@@ -30,11 +30,8 @@ import { DEFAULT_FILTERS, type CommunityFilters, type CommunitySort } from '../c
 import { MY_TIMELINE_ID, useCommunity } from '../useCommunity';
 import { useCommunityFeed } from '../useCommunityFeed';
 import { useBlockedStore } from '../shareStore';
-import { DayRuler, PersonCard, useProgramLabel } from './TimelineCards';
+import { PersonCard, useProgramLabel } from './TimelineCards';
 import { FilterSheet, type SheetOption } from './FilterSheet';
-
-// The day ruler is a row of its own, so it can stay on screen while the cards scroll.
-const RULER = 'ruler';
 
 type SheetKey = 'program' | 'aor' | 'stage' | 'sort';
 
@@ -69,8 +66,6 @@ export function CommunityFeed({ contentContainerStyle, fromAlert }: {
   useEffect(() => { void loadBlocked(); }, [loadBlocked]);
   useEffect(() => { void prepareCommunityAd(); }, []);
   const items = useMemo(() => feed.items.filter((tl) => !blocked.includes(tl.id)), [feed.items, blocked]);
-
-  const rows = useMemo(() => (items.length ? [RULER, ...items] as const : []), [items]);
 
   const locale = i18n.language?.startsWith('fr') ? fr : enUS;
   const monthLabel = (m: string) => format(parseISO(`${m}-01`), 'MMM yyyy', { locale });
@@ -185,17 +180,15 @@ export function CommunityFeed({ contentContainerStyle, fromAlert }: {
   return (
     <>
       <FlatList
-        data={rows}
-        keyExtractor={(row) => (row === RULER ? RULER : row.id)}
-        renderItem={({ item, index }) => (item === RULER ? <DayRuler /> : (
+        data={items}
+        keyExtractor={(tl) => tl.id}
+        renderItem={({ item, index }) => (
           <>
             <PersonCard timeline={item} onPress={() => navigation.navigate('CommunityTimeline', { id: item.isMine ? MY_TIMELINE_ID : item.id })} />
-            {/* An ad after every 4th person, as in Draws (row 0 is the ruler). */}
-            {index % 4 === 0 && <AdBanner />}
+            {/* An ad after every 4th person, as in Draws. */}
+            {(index + 1) % 4 === 0 && <AdBanner />}
           </>
-        ))}
-        // Counted with the filter row above, which is the list's header.
-        {...(rows.length ? { stickyHeaderIndices: [1] } : {})}
+        )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
@@ -222,11 +215,11 @@ export function CommunityFeed({ contentContainerStyle, fromAlert }: {
   );
 }
 
-function Gap({ leadingItem }: { leadingItem?: unknown }) { return leadingItem === RULER ? null : <View style={{ height: 10 }} />; }
+function Gap() { return <View style={{ height: 10 }} />; }
 
 const s = StyleSheet.create({
   wrap: { paddingTop: spacing.sm },
-  chips: { gap: spacing.sm, paddingVertical: spacing.xs, marginBottom: spacing.xs },
+  chips: { gap: spacing.sm, paddingVertical: spacing.xs, marginBottom: spacing.md },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: borderRadius.full, borderWidth: 1 },
   chipTxt: { fontSize: typography.sm, fontWeight: typography.semibold },
   pad: { paddingVertical: spacing.lg, alignItems: 'center' },

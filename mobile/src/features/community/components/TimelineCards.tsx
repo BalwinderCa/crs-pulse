@@ -74,29 +74,12 @@ const BAR: Record<Stop, string> = {
   ita: '#3B82F6', aor: '#3B82F6', bio: '#22A559', medical: '#22A559', ppr: '#E08A00', decision: '#DC2626',
 };
 
-/** Every card and the ruler above them share this scale; later days sit at its end. */
+/** Every card's bar shares this scale, so lengths compare; later days sit at its end. */
 const SCALE_DAYS = 200;
 const TICKS = [0, 50, 100, 150, 200];
 const PIN = 34;
 const CARD_PAD = 12;
 const at = (day: number) => (Math.min(day, SCALE_DAYS) / SCALE_DAYS) * 100;
-
-/** The day numbers above the cards, lined up with every card's bar. */
-export function DayRuler() {
-  const c = useColors();
-  const { t } = useTranslation();
-  return (
-    <View style={[s.ruler, { backgroundColor: c.surfacePrimary }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={s.rulerTrack}>
-        {TICKS.map((d) => (
-          <Text key={d} style={[s.tickTxt, { left: `${at(d)}%`, color: c.textMuted }]} numberOfLines={1}>
-            {d === 0 ? t('community.dayN', { n: 0 }) : d}
-          </Text>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 /**
  * One shared timeline as a card: the day they are on, their latest step and who they
@@ -181,9 +164,6 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
 const s = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarTxt: { fontWeight: typography.bold },
-  ruler: { paddingHorizontal: CARD_PAD + PIN / 2, paddingBottom: 6, paddingTop: 2 },
-  rulerTrack: { height: 18 },
-  tickTxt: { position: 'absolute', width: 56, marginLeft: -28, textAlign: 'center', fontSize: typography.xs, fontWeight: typography.semibold, fontVariant: ['tabular-nums'] },
   card: { borderRadius: borderRadius.lg, padding: CARD_PAD, gap: spacing.sm,
           shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
