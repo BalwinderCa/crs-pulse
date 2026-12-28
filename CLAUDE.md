@@ -817,7 +817,7 @@ it. Your card is rebuilt from the live timeline, so it always shows where you ha
 **View counts (built 2026-12-28; migration and worker live the same day, version `59a30168` from `19a0e94`,
 previous `f5f3ac80`; app, policy and dashboard still on the branch):** opening someone else's timeline sends `POST /community/:id/view` once per
 device (`recordTimelineView`; the list of ids stays on the phone, `COMMUNITY_VIEWED`), the worker adds one to
-`community_timelines.views`, the owner's card shows "Seen by N people" (`GET /community/me`), everyone sees it on the card and its page from 10 up
+`community_timelines.views`, the owner's card shows "Seen by N people" (`GET /community/me`), everyone sees it on the timeline's page, not the feed card, from 10 up
 (`VIEWS_SHOWN_AT`, enforced by the worker) and the dashboard has a sortable
 Views column. Never store or log who viewed. **Release order:** D1 migration `0005_community_views.sql`, then the worker, then
 the policy and dashboard (merge to main), then the app: a view sent to an older worker gets a 404 and is lost.
