@@ -236,6 +236,13 @@ const en = {
     cancelAnytime: 'Cancel anytime',
     ctaShort: 'See Pro plans',
     active: 'ACTIVE',
+    lifetime: 'Lifetime',
+    lifetimeSub: 'Pay once, no ads for good',
+    oneTime: 'one time',
+    buyOnce: 'Buy once',
+    noRenewal: 'One payment. It never renews.',
+    billedYearly: 'Billed yearly, cancel anytime',
+    lifetimePlan: 'Lifetime · paid once',
     monthlyPlan: 'Monthly plan',
     yearlyPlan: 'Yearly plan',
     renewsOn: 'Renews {{date}}',
@@ -726,7 +733,7 @@ const en = {
     q7: 'Does the app work offline?',
     a7: 'Yes. The calculator works fully offline, and the latest fetched draw history is cached on your device. You only need a connection to refresh draws or receive notifications.',
     q8: 'Is CRS Pulse free?',
-    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and all alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). On iPhone, an optional Pro subscription (monthly or yearly, shown before you buy) removes the ads. Android has no subscription. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
+    a8: 'CRS Pulse is free to use: draw tracking, all calculators, analytics, the timeline and all alerts cost nothing, and no account is needed. The app is supported by ads (Google AdMob). On iPhone, optional Pro (monthly, yearly or a one-time purchase, shown before you buy) removes the ads. Android has no Pro yet. CRS Pulse is an independent tool and is not affiliated with IRCC or the Government of Canada.',
   },
 
   cards: {
@@ -1151,7 +1158,7 @@ Push notifications (if enabled) register your device with our server so we can s
 
 Draw history is fetched directly from the official IRCC public data feed (canada.ca) and cached on-device for offline use.
 
-CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). On iPhone, an optional Pro subscription removes ads; Android has no subscription.
+CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). On iPhone, an optional Pro subscription or one-time purchase removes ads; Android has no Pro yet.
 
 Anonymous usage analytics (PostHog) show us which screens and features are used, never your scores or profile.
 

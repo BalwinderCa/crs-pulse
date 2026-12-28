@@ -12,9 +12,12 @@ export type PlanPackage = {
   };
 };
 
+export type PlanKind = 'monthly' | 'yearly' | 'lifetime';
+
 export type Plan = {
   id: string;
-  yearly: boolean;
+  /** `lifetime` is a one-time purchase: it never renews or ends. */
+  kind: PlanKind;
   price: string;
   /** "CA$2.08" for a yearly plan, so it compares with monthly. */
   perMonth: string | null;
@@ -24,6 +27,10 @@ export type Plan = {
   trialDays: number | null;
   productId: string;
 };
+
+/** RevenueCat's package types we sell, in the order the paywall shows them. */
+const KINDS: Record<string, PlanKind> = { MONTHLY: 'monthly', ANNUAL: 'yearly', LIFETIME: 'lifetime' };
+const ORDER = Object.keys(KINDS);
 
 const DAYS: Record<string, number> = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 };
 
@@ -36,24 +43,25 @@ export function trialDays(p: PlanPackage['product']): number | null {
   return null;
 }
 
-/** Monthly first (the default choice), then yearly with its per-month price and saving. */
+/** Monthly first (the default choice), then yearly with its per-month price and saving, then the one-time purchase. */
 export function toPlans(packages: PlanPackage[]): Plan[] {
   const monthly = packages.find((p) => p.packageType === 'MONTHLY');
   return packages
-    .filter((p) => p.packageType === 'ANNUAL' || p.packageType === 'MONTHLY')
-    .sort((a, b) => (a.packageType === 'MONTHLY' ? -1 : b.packageType === 'MONTHLY' ? 1 : 0))
+    .filter((p) => p.packageType in KINDS)
+    .sort((a, b) => ORDER.indexOf(a.packageType) - ORDER.indexOf(b.packageType))
     .map((p) => {
-      const yearly = p.packageType === 'ANNUAL';
+      const kind = KINDS[p.packageType]!;
+      const yearly = kind === 'yearly';
       const save = yearly && monthly && monthly.product.price > 0
         ? Math.round((1 - p.product.price / (monthly.product.price * 12)) * 100)
         : null;
       return {
         id: p.identifier,
-        yearly,
+        kind,
         price: p.product.priceString,
         perMonth: yearly ? p.product.pricePerMonthString ?? null : null,
         savePct: save !== null && save > 0 ? save : null,
-        trialDays: trialDays(p.product),
+        trialDays: kind === 'lifetime' ? null : trialDays(p.product),
         productId: p.product.identifier,
       };
     });

@@ -63,7 +63,7 @@ export const ANALYTICS_AUTOCAPTURE: PostHogAutocaptureOptions = {
  */
 export type ReviewTrigger = 'checklist' | 'moments';
 export type ProSource = 'header' | 'settings' | 'notice' | 'ended';
-export type PlanKind = 'monthly' | 'yearly';
+export type PlanKind = 'monthly' | 'yearly' | 'lifetime';
 
 type EventProperties = {
   crs_calculated: undefined;

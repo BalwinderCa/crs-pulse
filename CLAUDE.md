@@ -861,7 +861,9 @@ its `update_check` event were removed (2026-12-27): the launch check applies upd
 the next cold start. Native ads were added at the top
 of Processing Times and the Document Checklists list (`<AdBanner reserve />` holds the card's height so a late ad can't shift rows) and at
 the bottom of the CRS, FSW, BC PNP and SINP calculators. **Pro is now only "no ads"**: appearance is free for everyone,
-`isProOn`, `ProBadge` and the `pro_locked` event are gone. **Build 80 has none of this.** Not tested: a real
+`isProOn`, `ProBadge` and the `pro_locked` event are gone. **Lifetime (one-time purchase, code only):** the paywall shows a RevenueCat
+`LIFETIME` package when the `default` offering has one (planned non-consumable `crspulse_pro_lifetime`, package `$rc_lifetime`, entitlement
+`pro`; not created in App Store Connect or RevenueCat as of 2026-12-27); a Pro entitlement with no end date is shown as Lifetime. **Build 80 has none of this.** Not tested: a real
 push, Android. French unreviewed.
 
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat

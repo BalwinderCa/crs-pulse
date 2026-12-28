@@ -149,7 +149,9 @@ export default function ProfileScreen() {
       : { type: 'error', text1: t('pro.restoreFailed') });
   };
   const proDate = proExpires ? new Date(proExpires).toLocaleDateString(i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
-  const proPlanLine = [
+  // No end date = the one-time purchase: nothing renews, so there is nothing to manage.
+  const proForever = proPaid && proExpires === null;
+  const proPlanLine = proForever ? t('pro.lifetimePlan') : [
     proProduct ? t(proProduct.includes('year') ? 'pro.yearlyPlan' : 'pro.monthlyPlan') : null,
     proDate ? t(proRenews ? 'pro.renewsOn' : 'pro.endsOn', { date: proDate }) : null,
   ].filter(Boolean).join(' · ');
@@ -206,10 +208,12 @@ export default function ProfileScreen() {
             </View>
           </View>
           <View style={styles.proActions}>
-            <TouchableOpacity ph-label="profile-pro-manage" onPress={() => { void Linking.openURL(MANAGE_SUBSCRIPTIONS_URL); }}
-              style={[styles.proAction, { borderColor: accent }]} accessibilityRole="button">
-              <Text style={[styles.proActionTxt, { color: accent }]}>{t('pro.manage')}</Text>
-            </TouchableOpacity>
+            {!proForever && (
+              <TouchableOpacity ph-label="profile-pro-manage" onPress={() => { void Linking.openURL(MANAGE_SUBSCRIPTIONS_URL); }}
+                style={[styles.proAction, { borderColor: accent }]} accessibilityRole="button">
+                <Text style={[styles.proActionTxt, { color: accent }]}>{t('pro.manage')}</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity ph-label="profile-pro-restore" onPress={() => { void restore(); }} disabled={restoring}
               style={[styles.proAction, { borderColor: colors.border }]} accessibilityRole="button">
               <Text style={[styles.proActionTxt, { color: colors.textSecondary }]}>{t('pro.restore')}</Text>

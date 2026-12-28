@@ -30,6 +30,7 @@ const SAMPLE: PlanPackage[] = [
   { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'm', price: 3.99, priceString: 'CA$3.99' } },
   { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 24.99, priceString: 'CA$24.99',
     pricePerMonthString: 'CA$2.08' } },
+  { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { identifier: 'l', price: 54.99, priceString: 'CA$54.99' } },
 ];
 
 /** Pro paywall: what Pro unlocks, the plans, how a store trial works, buy and restore. */
@@ -40,7 +41,8 @@ export default function ProScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { active } = useProStore();
+  const { active, expires } = useProStore();
+  const ownsForever = active && expires === null;
 
   const [packages, setPackages] = useState<PlanPackage[] | null>(null);
   const [ineligible, setIneligible] = useState<Set<string>>(new Set());
@@ -79,13 +81,14 @@ export default function ProScreen() {
   useEffect(() => { if (!chosen && plans[0]) setChosen(plans[0].id); }, [plans, chosen]);
   const plan = plans.find((p) => p.id === chosen) ?? null;
   const trial = plan?.trialDays ?? null;
+  const once = plan?.kind === 'lifetime';
 
   const buy = async () => {
     const P = purchasesModule();
     const pkg = (packages as unknown as PurchasesPackage[] | null)?.find((p) => p.identifier === chosen);
     if (!P || !pkg) return;
     setBusy(true);
-    const kind = plan?.yearly ? 'yearly' : 'monthly';
+    const kind = plan?.kind ?? 'monthly';
     track('purchase_started', { plan: kind });
     try {
       await P.purchasePackage(pkg);
@@ -131,21 +134,23 @@ export default function ProScreen() {
               {plans.map((p) => {
                 const on = p.id === chosen;
                 return (
-                  <TouchableOpacity key={p.id} ph-label={`pro-plan-${p.yearly ? 'yearly' : 'monthly'}`} activeOpacity={0.85}
+                  <TouchableOpacity key={p.id} ph-label={`pro-plan-${p.kind}`} activeOpacity={0.85}
                     onPress={() => setChosen(p.id)} accessibilityRole="radio" accessibilityState={{ selected: on }}
                     style={[s.plan, { backgroundColor: on ? accent + '10' : c.surfaceCard, borderColor: on ? accent : c.border }]}>
                     <View style={[s.radio, { borderColor: on ? accent : c.textMuted }]}>
                       {on && <View style={[s.radioDot, { backgroundColor: accent }]} />}
                     </View>
                     <View style={s.flex}>
-                      <Text style={[s.planName, { color: c.textPrimary }]}>{t(p.yearly ? 'pro.yearly' : 'pro.monthly')}</Text>
+                      <Text style={[s.planName, { color: c.textPrimary }]}>{t(`pro.${p.kind}`)}</Text>
                       <Text style={[s.planSub, { color: c.textMuted }]}>
-                        {p.yearly && p.perMonth ? t('pro.perMonthBilledYearly', { price: p.perMonth }) : t('pro.billedMonthly')}
+                        {p.kind === 'lifetime' ? t('pro.lifetimeSub')
+                          : p.kind === 'yearly' ? (p.perMonth ? t('pro.perMonthBilledYearly', { price: p.perMonth }) : t('pro.billedYearly'))
+                          : t('pro.billedMonthly')}
                       </Text>
                     </View>
                     <View style={s.planRight}>
                       <Text style={[s.planPrice, { color: c.textPrimary }]}>{p.price}</Text>
-                      <Text style={[s.planPer, { color: c.textMuted }]}>{t(p.yearly ? 'pro.perYear' : 'pro.perMonth')}</Text>
+                      <Text style={[s.planPer, { color: c.textMuted }]}>{t(p.kind === 'lifetime' ? 'pro.oneTime' : p.kind === 'yearly' ? 'pro.perYear' : 'pro.perMonth')}</Text>
                     </View>
                     {p.savePct !== null && (
                       <View style={[s.save, { backgroundColor: accent }]}>
@@ -180,7 +185,7 @@ export default function ProScreen() {
               {[
                 { icon: 'lock-open' as const, when: t('pro.today'), what: t('pro.todayDesc') },
                 { icon: 'notifications' as const, when: t('pro.dayN', { n: Math.max(1, trial - 1) }), what: t('pro.cancelBefore', { store: STORE }) },
-                { icon: 'star' as const, when: t('pro.dayN', { n: trial }), what: t(plan.yearly ? 'pro.startsYearly' : 'pro.startsMonthly', { price: plan.price }) },
+                { icon: 'star' as const, when: t('pro.dayN', { n: trial }), what: t(plan.kind === 'yearly' ? 'pro.startsYearly' : 'pro.startsMonthly', { price: plan.price }) },
               ].map((step, i, all) => (
                 <View key={step.icon} style={s.step}>
                   <View style={s.stepRail}>
@@ -214,14 +219,14 @@ export default function ProScreen() {
 
       {/* Pinned action */}
       <View style={[s.bar, { paddingBottom: insets.bottom + spacing.sm, backgroundColor: c.surfacePrimary, borderTopColor: c.border }]}>
-        {active ? (
+        {ownsForever ? null : active ? (
           <Button title={t('pro.manage')} variant="outline" fullWidth size="lg" onPress={() => { void Linking.openURL(MANAGE_SUBSCRIPTIONS_URL); }} />
         ) : showPlans ? (
           <>
-            <Button ph-label="pro-buy" title={trial !== null ? t('pro.startTrial', { count: trial }) : t('pro.subscribe')}
+            <Button ph-label="pro-buy" title={trial !== null ? t('pro.startTrial', { count: trial }) : t(once ? 'pro.buyOnce' : 'pro.subscribe')}
               fullWidth size="lg" onPress={buy} disabled={busy || !chosen || !canBuy} loading={busy} />
             <Text style={[s.reassure, { color: c.textMuted }]}>
-              {trial !== null ? t('pro.noPaymentNow') : t('pro.cancelAnytime')}
+              {trial !== null ? t('pro.noPaymentNow') : t(once ? 'pro.noRenewal' : 'pro.cancelAnytime')}
             </Text>
           </>
         ) : null}
@@ -238,7 +243,7 @@ export default function ProScreen() {
             <Text style={[s.link, { color: c.textSecondary }]}>{t('pro.privacy')}</Text>
           </TouchableOpacity>
         </View>
-        {showPlans && <Text style={[s.legal, { color: c.textMuted }]}>{t('pro.autoRenew')}</Text>}
+        {showPlans && !once && <Text style={[s.legal, { color: c.textMuted }]}>{t('pro.autoRenew')}</Text>}
       </View>
     </View>
   );

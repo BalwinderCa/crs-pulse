@@ -25,6 +25,7 @@ jest.mock('react-native-purchases', () => ({
     getOfferings: async () => ({ current: { availablePackages: [
       { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'm', price: 3.99, priceString: 'CA$3.99' } },
       { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 24.99, priceString: 'CA$24.99' } },
+      { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { identifier: 'l', price: 54.99, priceString: 'CA$54.99' } },
     ] } }),
     checkTrialOrIntroductoryPriceEligibility: async () => ({}),
     purchasePackage: (p: unknown) => mockBuy(p),
@@ -63,6 +64,22 @@ describe('buying Pro', () => {
     expect(mockNav.goBack).toHaveBeenCalled();
     // RevenueCat's listener then marks Pro active.
     set({ active: true, productId: 'y' });
+    expect(isProAdFree(useProStore.getState())).toBe(true);
+  });
+
+  it('sells the one-time purchase without renewal wording, then has nothing to manage', async () => {
+    mockBuy.mockResolvedValue({});
+    useProStore.setState(unpaid());
+    const ui = render(<ProScreen />);
+    await waitFor(() => expect(ui.getByText('CA$54.99')).toBeTruthy());
+    expect(ui.getByText('autoRenew')).toBeTruthy();
+    fireEvent.press(ui.getByText('lifetime'));
+    expect(ui.queryByText('autoRenew')).toBeNull();
+    await act(async () => { fireEvent.press(ui.getByText('buyOnce')); });
+    expect(mockBuy.mock.calls[0][0].identifier).toBe('$rc_lifetime');
+    expect(track).toHaveBeenCalledWith('purchase_result', { plan: 'lifetime', outcome: 'success' });
+    set({ active: true, expires: null, productId: 'l' });
+    expect(ui.queryByText('manage')).toBeNull();
     expect(isProAdFree(useProStore.getState())).toBe(true);
   });
 

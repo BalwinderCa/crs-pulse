@@ -245,6 +245,14 @@ const fr: TranslationKeys = {
     cancelAnytime: 'Annulable à tout moment',
     ctaShort: 'Voir les offres Pro',
     active: 'ACTIF',
+    // [REVIEW]
+    lifetime: 'À vie',
+    lifetimeSub: 'Un seul paiement, sans pub pour de bon',
+    oneTime: 'une seule fois',
+    buyOnce: 'Acheter une fois',
+    noRenewal: 'Un seul paiement. Aucun renouvellement.',
+    billedYearly: 'Facturé chaque année, annulable à tout moment',
+    lifetimePlan: 'À vie · payé une fois',
     monthlyPlan: 'Forfait mensuel',
     yearlyPlan: 'Forfait annuel',
     renewsOn: 'Renouvelé le {{date}}',
@@ -741,7 +749,7 @@ const fr: TranslationKeys = {
     a7: 'Oui. Le calculateur fonctionne entièrement hors ligne, et le dernier historique de tirage récupéré est mis en cache sur votre appareil. Vous n\'avez besoin d\'une connexion que pour actualiser les tirages ou recevoir des notifications.',
     q8: 'CRS Pulse est-il gratuit?',
     // [REVIEW]
-    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et toutes les alertes sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, un abonnement Pro facultatif (mensuel ou annuel, affiché avant l’achat) retire les publicités. Android n’a aucun abonnement. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
+    a8: 'CRS Pulse est gratuit : le suivi des tirages, toutes les calculatrices, les analyses, la chronologie et toutes les alertes sont sans frais, sans compte. L’application est financée par des publicités (Google AdMob). Sur iPhone, Pro, facultatif (mensuel, annuel ou en un seul achat, prix affiché avant l’achat), retire les publicités. Pro n’est pas encore offert sur Android. CRS Pulse est un outil indépendant, non affilié à IRCC ni au gouvernement du Canada.',
   },
 
   cards: {
@@ -1163,7 +1171,7 @@ Les notifications push (si activées) enregistrent votre appareil auprès de not
 
 L’historique des tirages est récupéré directement du flux de données public officiel d’IRCC (canada.ca) et mis en cache sur l’appareil pour une utilisation hors ligne.
 
-CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Sur iPhone, un abonnement Pro facultatif retire les publicités; Android n’a aucun abonnement.
+CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Sur iPhone, Pro, facultatif (abonnement ou achat unique), retire les publicités; Pro n’est pas encore offert sur Android.
 
 Des statistiques d’utilisation anonymes (PostHog) nous indiquent quels écrans et fonctionnalités sont utilisés, jamais vos scores ni votre profil.
 
