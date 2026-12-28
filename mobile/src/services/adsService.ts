@@ -255,6 +255,9 @@ export function showAppOpenAd(timeoutMs: number): Promise<boolean> {
 /** Every this-many-th Community timeline a user opens shows an interstitial. */
 export const INTERSTITIAL_EVERY = 3;
 let interstitial: AppOpenAdHandle | null = null;
+let interstitialAt = 0;
+/** AdMob drops a loaded interstitial after an hour; stop just short of that. */
+const INTERSTITIAL_MAX_AGE_MS = 55 * 60 * 1000;
 let interstitialLoading = false;
 
 function interstitialUnitId(mod: AdsModule): string {
@@ -263,6 +266,7 @@ function interstitialUnitId(mod: AdsModule): string {
 }
 
 function preloadInterstitial(mod: AdsModule, unitId: string): void {
+  if (interstitial && Date.now() - interstitialAt > INTERSTITIAL_MAX_AGE_MS) interstitial = null;
   if (interstitial || interstitialLoading || !mod.InterstitialAd || !mod.AdEventType) return;
   interstitialLoading = true;
   const { AdEventType } = mod;
@@ -270,7 +274,7 @@ function preloadInterstitial(mod: AdsModule, unitId: string): void {
     .then(() => {
       const ad = mod.InterstitialAd!.createForAdRequest(unitId);
       const offs = [
-        ad.addAdEventListener(AdEventType.LOADED, () => { interstitialLoading = false; interstitial = ad; }),
+        ad.addAdEventListener(AdEventType.LOADED, () => { interstitialLoading = false; interstitial = ad; interstitialAt = Date.now(); }),
         ad.addAdEventListener(AdEventType.ERROR, () => { interstitialLoading = false; offs.forEach((off) => off()); }),
       ];
       ad.load();
@@ -278,12 +282,38 @@ function preloadInterstitial(mod: AdsModule, unitId: string): void {
     .catch(() => { interstitialLoading = false; });
 }
 
-/** The unit to use if this user gets Community ads, else null. */
-function communityAds(): { mod: AdsModule; unitId: string } | null {
+/** The unit to use if this user gets full-screen ads inside the app, else null. */
+function interstitialAds(): { mod: AdsModule; unitId: string } | null {
   if (!MONETIZATION_ENABLED || isAdFree(useAdFreeStore.getState().until) || isProAdFree(useProStore.getState())) return null;
   const mod = loadAdsModule();
   const unitId = mod ? interstitialUnitId(mod) : '';
   return mod?.InterstitialAd && mod.AdEventType && unitId ? { mod, unitId } : null;
+}
+
+/** Call when Analytics gets focus, so the ad is ready by the time Your Plan is tapped. */
+export function preparePlanAd(): void {
+  const ads = interstitialAds();
+  if (ads) preloadInterstitial(ads.mod, ads.unitId);
+}
+
+/**
+ * Call each time the user switches to Your Plan (not when it is already open):
+ * shows an interstitial every time one is ready, and never makes the user wait.
+ * Switching back to Draws must stay ad-free: AdMob allows at most one
+ * interstitial per two user actions.
+ */
+export function showPlanAd(): void {
+  const ads = interstitialAds();
+  if (!ads) return;
+  const ad = interstitial && Date.now() - interstitialAt <= INTERSTITIAL_MAX_AGE_MS ? interstitial : null;
+  if (ad) {
+    interstitial = null;
+    try {
+      ad.show();
+      track('ad_shown', { format: 'interstitial', placement: 'plan' });
+    } catch {}
+  }
+  preloadInterstitial(ads.mod, ads.unitId);
 }
 
 /** Timelines opened since the last interstitial; saved, so closing the app doesn't start over. */
@@ -295,7 +325,7 @@ const openedCount = async (): Promise<number> =>
  * now, or someone who opens one timeline per visit would never have it ready.
  */
 export async function prepareCommunityAd(): Promise<void> {
-  const ads = communityAds();
+  const ads = interstitialAds();
   if (ads && (await openedCount().catch(() => 0)) >= INTERSTITIAL_EVERY - 1) preloadInterstitial(ads.mod, ads.unitId);
 }
 
@@ -310,7 +340,7 @@ let counting: Promise<unknown> = Promise.resolve();
  */
 export function countCommunityView(): Promise<void> {
   const next = counting.then(async () => {
-    const ads = communityAds();
+    const ads = interstitialAds();
     if (!ads) return;
     let count = (await openedCount()) + 1;
     if (count >= INTERSTITIAL_EVERY && interstitial) {

@@ -860,7 +860,9 @@ live when the branch reaches main. Onboarding is `WelcomeSlide` + `AlertsSlide`.
 its `update_check` event were removed (2026-12-27): the launch check applies updates, and a download that misses the 4 s cap applies on
 the next cold start. Native ads were added at the top
 of Processing Times and the Document Checklists list (`<AdBanner reserve />` holds the card's height so a late ad can't shift rows) and at
-the bottom of the CRS, FSW, BC PNP and SINP calculators. **Pro is now only "no ads"**: appearance is free for everyone,
+the bottom of the CRS, FSW, BC PNP and SINP calculators. Every switch to Analytics' Your Plan tab
+shows an interstitial if one is loaded (`showPlanAd`, `ad_shown` `placement: plan`, same unit as Community); keep the Draws tab free of them, since
+AdMob allows at most one interstitial per two user actions. **Pro is now only "no ads"**: appearance is free for everyone,
 `isProOn`, `ProBadge` and the `pro_locked` event are gone. **Lifetime (one-time purchase, code only):** the paywall shows a RevenueCat
 `LIFETIME` package when the `default` offering has one (planned non-consumable `crspulse_pro_lifetime`, package `$rc_lifetime`, entitlement
 `pro`; not created in App Store Connect or RevenueCat as of 2026-12-27); a Pro entitlement with no end date is shown as Lifetime. **Build 80 has none of this.** Not tested: a real

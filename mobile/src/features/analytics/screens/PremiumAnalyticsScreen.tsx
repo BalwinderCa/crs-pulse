@@ -13,6 +13,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { AdBanner } from '@/components/common/AdBanner';
+import { preparePlanAd, showPlanAd } from '@/services/adsService';
 import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
@@ -53,6 +54,8 @@ export default function PremiumAnalyticsScreen() {
     { key: 'draws', label: t('analytics.drawsTab') },
     { key: 'plan', label: t('analytics.yourPlanTab') },
   ];
+
+  useFocusEffect(useCallback(() => { preparePlanAd(); }, []));
 
   // Refresh draws when the tab regains focus. load() is cache-first and
   // staleness-guarded (returns early if <1h old), so this is cheap and only
@@ -179,7 +182,11 @@ export default function PremiumAnalyticsScreen() {
               <TouchableOpacity ph-label={`analytics-tab-${t.key}`}
                 key={t.key}
                 style={[s.segBtn, active && { backgroundColor: accent }]}
-                onPress={() => setTab(t.key)}
+                onPress={() => {
+                  if (active) return;
+                  setTab(t.key);
+                  if (t.key === 'plan') showPlanAd();
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >

@@ -28,6 +28,7 @@ const mockCreateForAdRequest = jest.fn(() => ({
 const mockTrack = jest.fn();
 jest.mock('@/services/analyticsService', () => ({
   track: (...a: unknown[]) => mockTrack(...a),
+  setProFlag: jest.fn(),
 }));
 
 jest.mock('@/constants', () => ({ ...jest.requireActual('@/constants'), MONETIZATION_ENABLED: true }));
@@ -376,5 +377,63 @@ describe('adsService.countCommunityView — interstitial every 3rd timeline', ()
     emit('loaded');
     await open(ads, 1);
     expect(mockAppOpenShow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('adsService.showPlanAd — interstitial on every switch to Your Plan', () => {
+  const fresh = () => {
+    let ads!: typeof import('../../src/services/adsService');
+    let pro!: typeof import('../../src/store/proStore');
+    jest.isolateModules(() => {
+      ads = require('../../src/services/adsService');
+      pro = require('../../src/store/proStore');
+    });
+    return { ads, pro };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    adListeners = {};
+    mockInitialize.mockResolvedValue(undefined);
+    mockAdsDefault.mockReturnValue({ initialize: mockInitialize });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('loads when Analytics opens and shows on every switch, loading the next one each time', async () => {
+    const { ads } = fresh();
+    ads.preparePlanAd();
+    for (let i = 1; i <= 3; i++) {
+      await flush();
+      expect(mockAppOpenLoad).toHaveBeenCalledTimes(i);
+      emit('loaded');
+      adListeners = {};
+      ads.showPlanAd();
+      expect(mockAppOpenShow).toHaveBeenCalledTimes(i);
+    }
+    expect(mockTrack).toHaveBeenCalledWith('ad_shown', { format: 'interstitial', placement: 'plan' });
+  });
+
+  it('opens the tab without an ad when none is ready, or when the loaded one is too old', async () => {
+    const { ads } = fresh();
+    ads.showPlanAd();
+    await flush();
+    expect(mockAppOpenShow).not.toHaveBeenCalled();
+    emit('loaded');
+    const now = Date.now();
+    jest.spyOn(Date, 'now').mockReturnValue(now + 60 * 60 * 1000);
+    ads.showPlanAd();
+    await flush();
+    expect(mockAppOpenShow).not.toHaveBeenCalled();
+    expect(mockAppOpenLoad).toHaveBeenCalledTimes(2);
+  });
+
+  it('never loads or shows one for Pro', async () => {
+    const { ads, pro } = fresh();
+    pro.useProStore.setState({ active: true });
+    ads.preparePlanAd();
+    ads.showPlanAd();
+    await flush();
+    expect(mockAppOpenLoad).not.toHaveBeenCalled();
+    expect(mockAppOpenShow).not.toHaveBeenCalled();
   });
 });
