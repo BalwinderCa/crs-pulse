@@ -128,7 +128,7 @@ const en = {
     alertTimes: 'Processing times updates',
     alertTimesHint: 'When IRCC updates its processing times',
     alertTimelines: 'Shared timelines',
-    alertTimelinesHint: 'New timelines in one digest, every hour from 8 am to 10 pm',
+    alertTimelinesHint: 'When other applicants share their progress. Quiet at night.',
     manageNotifs: 'Manage draw alerts and view recent draws',
     appearance: 'Appearance',
     themeSystem: 'System',

@@ -136,7 +136,7 @@ const fr: TranslationKeys = {
     alertTimes: 'Mises à jour des délais de traitement',
     alertTimesHint: 'Quand IRCC met à jour ses délais de traitement',
     alertTimelines: 'Chronologies partagées', // [REVIEW]
-    alertTimelinesHint: 'Les nouvelles chronologies en un résumé, chaque heure de 8 h à 22 h',
+    alertTimelinesHint: 'Quand d’autres candidats partagent leur parcours. Silencieux la nuit.', // [REVIEW]
     manageNotifs: 'Gérer les alertes de tirage et voir les tirages récents',
     appearance: 'Apparence',
     themeSystem: 'Système',
