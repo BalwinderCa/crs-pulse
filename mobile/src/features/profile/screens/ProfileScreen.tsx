@@ -399,6 +399,7 @@ export default function ProfileScreen() {
       {/* ── Danger Zone ── */}
       <Card style={styles.section}>
         <Text style={styles.dangerTitle}>{t('profile.dangerZone')}</Text>
+        <Text style={styles.hint}>{t('profile.resetHint')}</Text>
         <Button ph-label="profile-reset-data"
           title={t('profile.resetAllData')}
           variant="danger"

@@ -151,6 +151,7 @@ const en = {
     french: 'Français',
     dangerZone: 'Danger Zone',
     resetAllData: 'Reset All Data',
+    resetHint: 'Erases everything you’ve entered in the app, turns off your alerts and removes your shared timeline from Community. This can’t be undone.',
     resetTitle: 'Reset All Data',
     resetMsg: 'This permanently erases your CRS profile, tracked application, timeline milestones, checklist progress, and notification settings on this device. This cannot be undone.',
     cancel: 'Cancel',

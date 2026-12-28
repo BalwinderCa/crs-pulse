@@ -159,6 +159,8 @@ const fr: TranslationKeys = {
     french: 'Français',
     dangerZone: 'Zone de danger',
     resetAllData: 'Réinitialiser toutes les données',
+    // [REVIEW]
+    resetHint: 'Efface tout ce que vous avez saisi dans l’application, désactive vos alertes et retire votre chronologie partagée de la communauté. Cette action est irréversible.',
     resetTitle: 'Réinitialiser toutes les données',
     resetMsg: 'Ceci efface définitivement votre profil CRS, la demande suivie, les jalons de la chronologie, la progression des listes de contrôle et les paramètres de notification sur cet appareil. Cette action est irréversible.',
     cancel: 'Annuler',
