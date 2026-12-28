@@ -6,7 +6,7 @@
 
 ## Summary
 
-CRS Pulse is a free, local-first mobile app supported by ads (served by Google AdMob), with an optional **Pro** subscription that removes ads and adds themes and fonts. Purchases are handled by Apple or Google and managed through RevenueCat; we never see your payment details. Your CRS profile data stays on your device, and we do not operate user accounts. The only data we send to **our own** servers is an anonymous push token and your alert choices, if you turn on notifications, and an anonymous outline of your timeline, if you choose to share it in Community. The app also sends anonymous usage analytics (which screens and features are used) to PostHog, which you can turn off in Settings. We never collect your CRS profile off-device. The website, crspulse.com, may show ads served by Google AdSense.
+CRS Pulse is a free, local-first mobile app supported by ads (served by Google AdMob), with an optional **Pro** subscription that removes ads. Purchases are handled by Apple or Google and managed through RevenueCat; we never see your payment details. Your CRS profile data stays on your device, and we do not operate user accounts. The only data we send to **our own** servers is an anonymous push token and your alert choices, if you turn on notifications, and an anonymous outline of your timeline, if you choose to share it in Community. The app also sends anonymous usage analytics (which screens and features are used) to PostHog, which you can turn off in Settings. We never collect your CRS profile off-device. The website, crspulse.com, may show ads served by Google AdSense.
 
 ## Data stored on your device
 

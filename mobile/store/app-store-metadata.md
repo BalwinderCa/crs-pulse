@@ -160,7 +160,8 @@ What changed for users: no free week (Pro is paid-only), processing-times alerts
 • Processing-times alerts are now free for everyone, with a switch right on the Processing Times page.
 • New alert, free for everyone: newly shared Community timelines in one digest, at most once an hour and never at night. It replaces the same-AOR-month alert that was part of Pro.
 • A new welcome, with one button to turn on your alerts.
-• Pro (no ads, themes and fonts) is now a plain monthly or yearly subscription; the 7-day free week has been removed.
+• Themes, colours and fonts are now free for everyone.
+• Pro now simply removes all ads. It is a plain monthly or yearly subscription; the 7-day free week has been removed.
 • New installs get red dots that point to the main features.
 • Small fixes and improvements.
 ```
@@ -169,7 +170,8 @@ _fr-CA [REVIEW]:_
 • Les alertes de délais de traitement sont maintenant gratuites pour tout le monde, avec un interrupteur directement sur la page Délais de traitement.
 • Nouvelle alerte gratuite pour tout le monde : les nouvelles chronologies de la communauté en un seul résumé, au plus une fois par heure et jamais la nuit. Elle remplace l'alerte du même mois d'AR, qui faisait partie de Pro.
 • Un nouvel accueil, avec un seul bouton pour activer vos alertes.
-• Pro (sans publicité, thèmes et polices) est maintenant un simple abonnement mensuel ou annuel; la semaine gratuite de 7 jours a été retirée.
+• Les thèmes, couleurs et polices sont maintenant gratuits pour tout le monde.
+• Pro retire maintenant simplement toutes les publicités. C'est un simple abonnement mensuel ou annuel; la semaine gratuite de 7 jours a été retirée.
 • Les nouvelles installations affichent des pastilles rouges qui mènent aux principales fonctions.
 • Petites corrections et améliorations.
 ```
@@ -180,15 +182,13 @@ _fr-CA [REVIEW]:_
 ```
 IRCC TRACKER PRO (optional subscription)
 • Removes all ads
-• Themes, colours and fonts
-Monthly or yearly, charged to your Apple Account. Renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in your Apple Account settings. Everything else in the app, including all alerts, stays free.
+Monthly or yearly, charged to your Apple Account. Renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in your Apple Account settings. Everything else in the app, including all alerts, themes and fonts, stays free.
 ```
 _fr-CA [REVIEW]:_
 ```
 IRCC TRACKER PRO (abonnement facultatif)
 • Supprime toutes les publicités
-• Thèmes, couleurs et polices
-Mensuel ou annuel, facturé à votre compte Apple. Se renouvelle automatiquement, sauf annulation au moins 24 heures avant la fin de la période. Gérez ou annulez à tout moment dans les réglages de votre compte Apple. Tout le reste de l'appli, y compris toutes les alertes, reste gratuit.
+Mensuel ou annuel, facturé à votre compte Apple. Se renouvelle automatiquement, sauf annulation au moins 24 heures avant la fin de la période. Gérez ou annulez à tout moment dans les réglages de votre compte Apple. Tout le reste de l'appli, y compris toutes les alertes, les thèmes et les polices, reste gratuit.
 ```
 3. Keep the Terms of Use and Privacy Policy links at the end of both descriptions.
 
@@ -196,7 +196,7 @@ Mensuel ou annuel, facturé à votre compte Apple. Se renouvelle automatiquement
 ```
 - All user data is stored locally on-device. No login/account is required, so no demo credentials are needed.
 - The app shows ads via Google AdMob and requests App Tracking Transparency on first launch.
-- Optional auto-renewing subscription "IRCC Tracker Pro" (monthly crspulse_pro_monthly, yearly crspulse_pro_yearly), sold with RevenueCat. It removes ads and adds appearance choices (theme, colour, font). There is no free trial in the app. To see it: Settings tab > "Go Pro" card > pick a plan > Continue. "Restore purchases" is on the same screen and in Settings once subscribed. Terms of Use and Privacy Policy links are on the purchase screen.
+- Optional auto-renewing subscription "IRCC Tracker Pro" (monthly crspulse_pro_monthly, yearly crspulse_pro_yearly), sold with RevenueCat. It only removes ads; every feature is free, including appearance (theme, colour, font). There is no free trial in the app. To see it: Settings tab > "Go Pro" card > pick a plan > Continue. "Restore purchases" is on the same screen and in Settings once subscribed. Terms of Use and Privacy Policy links are on the purchase screen.
 - All alerts (new draws, processing times, shared timelines) are free and need no purchase.
 - Community timelines (Timeline tab > Community) are user-generated and anonymous (random display names). Each timeline has Report and Block, 3 reports hide a timeline, and reported items are reviewed by the developer.
 - Live draw data is fetched from public IRCC sources for informational/estimate purposes only.

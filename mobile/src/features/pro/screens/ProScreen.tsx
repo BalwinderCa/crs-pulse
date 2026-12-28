@@ -18,8 +18,9 @@ import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
 import type { RootStackParamList } from '@/types';
 
 const BENEFITS = [
-  { icon: 'ban', title: 'pro.benefitAds', desc: 'pro.benefitAdsDesc' },
-  { icon: 'color-palette', title: 'pro.benefitLook', desc: 'pro.benefitLookDesc' },
+  { icon: 'expand', title: 'pro.benefitFull', desc: 'pro.benefitFullDesc' },
+  { icon: 'list', title: 'pro.benefitPages', desc: 'pro.benefitPagesDesc' },
+  { icon: 'heart', title: 'pro.benefitSupport', desc: 'pro.benefitSupportDesc' },
 ] as const;
 
 const STORE = Platform.OS === 'ios' ? 'App Store' : 'Google Play';

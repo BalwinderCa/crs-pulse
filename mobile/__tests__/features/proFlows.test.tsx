@@ -3,7 +3,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Toast from 'react-native-toast-message';
 import { STORAGE_KEYS } from '@/constants';
-import { isProAdFree, isProOn, useProStore } from '@/store/proStore';
+import { isProAdFree, useProStore } from '@/store/proStore';
 import ProScreen from '@/features/pro/screens/ProScreen';
 import { track } from '@/services/analyticsService';
 
@@ -63,7 +63,6 @@ describe('buying Pro', () => {
     expect(mockNav.goBack).toHaveBeenCalled();
     // RevenueCat's listener then marks Pro active.
     set({ active: true, productId: 'y' });
-    expect(isProOn(useProStore.getState())).toBe(true);
     expect(isProAdFree(useProStore.getState())).toBe(true);
   });
 

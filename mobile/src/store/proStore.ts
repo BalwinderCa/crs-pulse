@@ -117,21 +117,8 @@ async function loadOnce(): Promise<void> {
   })();
 }
 
-type ProState = Pick<ProStore, 'active'>;
-
-/**
- * Pro features (extra alerts, changing the look) are open to subscribers, and on a
- * build that can't sell Pro (nothing locks where it can't be bought).
- */
-export const isProOn = (st: ProState, _now = Date.now(), canBuy = purchasesAvailable()): boolean =>
-  !canBuy || st.active;
-
-/** No ads for subscribers only. A build that can't sell Pro keeps its ads. */
-export const isProAdFree = (st: ProState, _now = Date.now(), _canBuy = purchasesAvailable()): boolean => st.active;
-
-export function useIsPro(): boolean {
-  return useProStore((st) => isProOn(st));
-}
+/** All Pro does: no ads, for subscribers only. A build that can't sell Pro keeps its ads. */
+export const isProAdFree = (st: Pick<ProStore, 'active'>): boolean => st.active;
 
 export function useIsProAdFree(): boolean {
   return useProStore((st) => isProAdFree(st));

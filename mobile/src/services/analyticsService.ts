@@ -62,7 +62,7 @@ export const ANALYTICS_AUTOCAPTURE: PostHogAutocaptureOptions = {
  * checklist contents) from slipping in as an ad-hoc property.
  */
 export type ReviewTrigger = 'checklist' | 'moments';
-export type ProSource = 'header' | 'settings' | 'notice' | 'ended' | 'lock';
+export type ProSource = 'header' | 'settings' | 'notice' | 'ended';
 export type PlanKind = 'monthly' | 'yearly';
 
 type EventProperties = {
@@ -96,8 +96,6 @@ type EventProperties = {
   restore_result: { outcome: 'restored' | 'none' | 'failed' };
   /** The paywall had no plans to sell. */
   plans_unavailable: { reason: 'empty' | 'error' };
-  /** A locked control was tapped by someone without Pro. */
-  pro_locked: { feature: 'look' };
   onboarding_completed: { skipped: boolean };
   /** First input change on a visit. Which calculator only: never inputs or scores. */
   calculator_used: { calculator: 'fsw' | 'sinp' | 'bcpnp' };

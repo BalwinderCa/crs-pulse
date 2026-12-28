@@ -24,12 +24,10 @@ import type { Colors } from '@/theme/colors';
 import { Toggle } from '@/components/common/Toggle';
 import { usePushPrefs, type PushPrefs } from '@/hooks/useDrawNotifications';
 import { FONT_OPTIONS, loadAppFont, type AppFont } from '@/theme/fonts';
-import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useIsPro, useProStore } from '@/store/proStore';
+import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, restorePro, useProStore } from '@/store/proStore';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { summarizeProfile } from '../utils/profileSummary';
-import { track } from '@/services/analyticsService';
 import { GoProCard } from '@/features/pro/components/GoProCard';
-import { ProBadge } from '@/features/pro/components/ProBadge';
 
 // Accent choices. Each keeps roughly the default red's contrast on both the
 // light and dark card surfaces, since the accent is used for text as well as fills.
@@ -100,9 +98,6 @@ function makeStyles(c: Colors, accent: string) {
     fontRow:    { gap: spacing.xs },
     fontBtn:    { flex: 0, paddingHorizontal: spacing.md },
     subTitle:   { color: c.textMuted, fontSize: typography.xs, fontWeight: typography.bold, letterSpacing: 0.8, textTransform: 'uppercase', marginTop: spacing.sm },
-    groupHead:  { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.xs, paddingHorizontal: spacing.xs },
-    groupLabelInline: { marginTop: 0, marginBottom: 0, paddingHorizontal: 0 },
-    locked:     { opacity: 0.45 },
     proCard:    { padding: spacing.base, borderRadius: borderRadius.lg, borderWidth: 1, marginBottom: spacing.sm, gap: spacing.md },
     proHead:    { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     proTitle:   { color: c.textPrimary, fontSize: typography.lg, fontWeight: typography.bold },
@@ -142,7 +137,6 @@ export default function ProfileScreen() {
     { label: t('profile.french'),  value: 'fr', icon: 'chatbubble-outline' },
   ];
 
-  const isPro = useIsPro();
   const proPaid = useProStore((st) => st.active);
   const { productId: proProduct, expires: proExpires, willRenew: proRenews } = useProStore();
   const [restoring, setRestoring] = useState(false);
@@ -160,10 +154,6 @@ export default function ProfileScreen() {
     proDate ? t(proRenews ? 'pro.renewsOn' : 'pro.endsOn', { date: proDate }) : null,
   ].filter(Boolean).join(' · ');
   const goPro = () => navigation.navigate('Pro', { source: 'settings' });
-  const openLocked = () => {
-    track('pro_locked', { feature: 'look' });
-    navigation.navigate('Pro', { source: 'lock' });
-  };
   const pushPrefs = usePushPrefs((st) => st.prefs);
   const setPush = usePushPrefs((st) => st.set);
 
@@ -288,11 +278,8 @@ export default function ProfileScreen() {
       </Card>
 
       {/* ── Appearance ── */}
-      <View style={styles.groupHead}>
-        <Text style={[styles.groupLabel, styles.groupLabelInline]}>{t('profile.appearance')}</Text>
-        {!isPro && <ProBadge accent={accent} label={t('pro.proBadge')} />}
-      </View>
-      <Card style={[styles.section, !isPro && styles.locked]}>
+      <Text style={styles.groupLabel}>{t('profile.appearance')}</Text>
+      <Card style={styles.section}>
         <Text style={styles.sectionTitle}>{t('profile.themeTitle')}</Text>
         <View style={styles.themeRow}>
           {THEME_OPTIONS.map((opt) => {
@@ -301,7 +288,7 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 key={opt.value}
                 ph-label={`profile-theme-${opt.value}`}
-                onPress={isPro ? () => save({ theme: opt.value }) : () => openLocked()}
+                onPress={() => save({ theme: opt.value })}
                 style={[styles.themeBtn, selected && styles.themeBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -328,7 +315,7 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 key={opt.value}
                 ph-label={`profile-font-${opt.value}`}
-                onPress={isPro ? () => { void handleFontChange(opt.value); } : () => openLocked()}
+                onPress={() => { void handleFontChange(opt.value); }}
                 style={[styles.themeBtn, styles.fontBtn, selected && styles.themeBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -350,7 +337,7 @@ export default function ProfileScreen() {
               <View key={opt.value} style={styles.swatchCell}>
                 <TouchableOpacity
                   ph-label={`profile-accent-${opt.labelKey.replace('profile.color', '').toLowerCase()}`}
-                  onPress={isPro ? () => save({ accent_color: opt.value }) : () => openLocked()}
+                  onPress={() => save({ accent_color: opt.value })}
                   style={[styles.swatchRing, selected && { borderColor: opt.value }]}
                   hitSlop={6}
                   accessibilityRole="button"

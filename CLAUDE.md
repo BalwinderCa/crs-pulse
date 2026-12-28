@@ -860,7 +860,8 @@ live when the branch reaches main. Onboarding is `WelcomeSlide` + `AlertsSlide`.
 its `update_check` event were removed (2026-12-27): the launch check applies updates, and a download that misses the 4 s cap applies on
 the next cold start. Native ads were added at the top
 of Processing Times and the Document Checklists list (`<AdBanner reserve />` holds the card's height so a late ad can't shift rows) and at
-the bottom of the CRS, FSW, BC PNP and SINP calculators. **Build 80 has none of this.** Not tested: a real
+the bottom of the CRS, FSW, BC PNP and SINP calculators. **Pro is now only "no ads"**: appearance is free for everyone,
+`isProOn`, `ProBadge` and the `pro_locked` event are gone. **Build 80 has none of this.** Not tested: a real
 push, Android. French unreviewed.
 
 **Pro (built 2026-11-18, postponed, restored 2026-11-30 for 1.0.20, iOS first):** a RevenueCat

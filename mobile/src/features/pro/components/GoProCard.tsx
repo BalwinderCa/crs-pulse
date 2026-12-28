@@ -5,11 +5,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '@/components/common/AppText';
 import { borderRadius, palette, spacing, typography } from '@/theme';
 
-const POINTS = [
-  { icon: 'ban', label: 'pro.pointAds' },
-  { icon: 'color-palette', label: 'pro.pointLook' },
-] as const;
-
 type Props = {
   accent: string;
   onPress: () => void;
@@ -33,14 +28,6 @@ export function GoProCard({ accent, onPress }: Props) {
           <Text style={s.sub}>{sub}</Text>
         </View>
       </View>
-      <View style={s.points}>
-        {POINTS.map((p) => (
-          <View key={p.label} style={s.point}>
-            <Ionicons name={p.icon} size={15} color={palette.white} />
-            <Text style={s.pointTxt}>{t(p.label)}</Text>
-          </View>
-        ))}
-      </View>
       <View style={s.cta}>
         <Text style={[s.ctaTxt, { color: accent }]}>{t('pro.ctaShort')}</Text>
         <Ionicons name="arrow-forward" size={17} color={accent} />
@@ -60,10 +47,6 @@ const s = StyleSheet.create({
            transform: [{ rotate: '-6deg' }] },
   title: { color: palette.white, fontSize: typography.xl, fontWeight: '800' },
   sub: { color: palette.white, fontSize: typography.sm, fontWeight: typography.medium, marginTop: 1 },
-  points: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
-  point: { width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF1F',
-           borderRadius: borderRadius.md, paddingHorizontal: 10, paddingVertical: 9 },
-  pointTxt: { flexShrink: 1, color: palette.white, fontSize: typography.xs, fontWeight: typography.bold },
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, backgroundColor: palette.white,
          borderRadius: borderRadius.md, paddingVertical: 12 },
   ctaTxt: { fontSize: typography.base, fontWeight: '800' },
