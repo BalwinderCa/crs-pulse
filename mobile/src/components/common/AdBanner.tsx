@@ -116,8 +116,11 @@ function useSeenOnScreen(enabled: boolean): [React.RefObject<View | null>, boole
  * banner. The ad is requested only once the slot reaches the screen. Renders
  * nothing when monetization is off, when the native module is unavailable,
  * when the ad fails to fill, or while the user has earned ad-free time.
+ *
+ * `reserve` holds the card's height while it loads. Use it above other content, so a late ad can't
+ * push a row away from under someone's finger (and turn that tap into an ad click).
  */
-export function AdBanner() {
+export function AdBanner({ reserve = false }: { reserve?: boolean }) {
   const [failed, setFailed] = useState(false);
   // Off for Pro, and while a rewarded ad's "3 days without ads" reward is running.
   const rewarded = useAdFreeStore((st) => isAdFree(st.until));
@@ -127,8 +130,8 @@ export function AdBanner() {
 
   if (!enabled || !ads) return null;
   // collapsable={false} keeps this a real native view, so it can be measured.
-  if (!seen) return <View ref={ref} collapsable={false} style={s.sentinel} />;
-  if (NATIVE_UNIT_ID && ads.NativeAd && ads.NativeAdView) return <NativeAdCard />;
+  if (!seen) return <View ref={ref} collapsable={false} style={reserve ? s.reserved : s.sentinel} />;
+  if (NATIVE_UNIT_ID && ads.NativeAd && ads.NativeAdView) return <NativeAdCard reserve={reserve} />;
 
   if (!BANNER_UNIT_ID || !ads.BannerAd || !ads.BannerAdSize) return null;
   const { BannerAd, BannerAdSize } = ads;
@@ -144,10 +147,11 @@ export function AdBanner() {
   );
 }
 
-function NativeAdCard() {
+function NativeAdCard({ reserve }: { reserve: boolean }) {
   const { t } = useTranslation();
   const colors = useColors();
   const [ad, setAd] = useState<LoadedNativeAd | null>(null);
+  const [noFill, setNoFill] = useState(false);
 
   useEffect(() => {
     let loaded: LoadedNativeAd | null = null;
@@ -162,14 +166,14 @@ function NativeAdCard() {
           track('ad_shown', { format: 'native' });
         }
       })
-      .catch(() => undefined); // no fill — the slot just stays empty
+      .catch(() => { if (!cancelled) setNoFill(true); }); // no fill: the slot stays empty
     return () => {
       cancelled = true;
       loaded?.destroy();
     };
   }, []);
 
-  if (!ad) return null;
+  if (!ad) return reserve && !noFill ? <View style={s.reserved} /> : null;
 
   const AdView = ads!.NativeAdView!;
   const Asset = ads!.NativeAsset!;
@@ -221,6 +225,8 @@ function NativeAdCard() {
 
 const s = StyleSheet.create({
   sentinel: { height: 1 },
+  // The native card's usual height (two-line body and a button).
+  reserved: { height: 128, marginVertical: spacing.sm },
   wrap: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.sm },
   card: {
     width: '100%',

@@ -8,6 +8,7 @@ import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors } from '@/hooks/useColors';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useAccentColor } from '@/hooks/useAccentColor';
+import { AdBanner } from '@/components/common/AdBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
 import {
   calculateSirs,
@@ -285,6 +286,8 @@ export default function BcSirsCalculatorScreen() {
           occupation skill level, wage requirements) applies separately. Verify with the official
           BC PNP program guide on welcomebc.ca.
         </Text>
+
+        <AdBanner />
       </ScrollView>
     </View>
   );

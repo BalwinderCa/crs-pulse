@@ -11,6 +11,7 @@ import { useDrawsStore } from '@/store/drawsStore';
 import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
+import { AdBanner } from '@/components/common/AdBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
 import {
   calculateCRS, suggestCategory, toCLB, getClbBreakpoints, getClbBand,
@@ -738,6 +739,8 @@ export default function DashboardScreen() {
         <Text style={[st.disclaimer, { color: c.textMuted }]}>
           {t('crsCalculator.disclaimer')}
         </Text>
+
+        <AdBanner />
       </ScrollView>
 
       {/* ── Floating score pill (taps pass through to the inputs below) ── */}

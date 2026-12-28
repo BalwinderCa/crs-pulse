@@ -4,6 +4,7 @@ import { Text } from '@/components/common/AppText';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { AdBanner } from '@/components/common/AdBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { spacing, typography, borderRadius } from '@/theme';
 import { useColors } from '@/hooks/useColors';
@@ -50,6 +51,7 @@ export default function ProcessingTimesScreen() {
         contentContainerStyle={[s.body, contentFrameStyle, { paddingBottom: insets.bottom + spacing['2xl'] }]}
         showsVerticalScrollIndicator={false}
       >
+        <AdBanner reserve />
         <Text style={[s.intro, { color: c.textSecondary }]}>
           {t('processingTimes.intro', { label: updatedLabel })}
         </Text>

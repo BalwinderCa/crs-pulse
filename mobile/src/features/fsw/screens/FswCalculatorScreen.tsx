@@ -9,6 +9,7 @@ import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { AdBanner } from '@/components/common/AdBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
 import {
   calculateFsw,
@@ -368,6 +369,8 @@ export default function FswCalculatorScreen() {
           funds (unless authorized to work in Canada with a valid job offer) and an ECA for foreign
           education. Verify with the official IRCC tool.
         </Text>
+
+        <AdBanner />
       </ScrollView>
     </View>
   );

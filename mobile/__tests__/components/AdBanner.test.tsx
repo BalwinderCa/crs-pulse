@@ -86,4 +86,16 @@ describe('AdBanner', () => {
     act(() => jest.advanceTimersByTime(2000));
     expect(mockCreateForAdRequest).not.toHaveBeenCalled();
   });
+
+  it('a reserved slot holds its height until the ad arrives, and closes when there is none', async () => {
+    placeSlotAt(100);
+    let refuse: (e: Error) => void = () => {};
+    mockCreateForAdRequest.mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }));
+    const { toJSON } = render(<AdBanner reserve />);
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockCreateForAdRequest).toHaveBeenCalledTimes(1);
+    expect(toJSON()).toHaveStyle({ height: 128 });
+    await act(async () => refuse(new Error('no fill')));
+    expect(toJSON()).toBeNull();
+  });
 });

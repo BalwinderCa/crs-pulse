@@ -9,6 +9,7 @@ import { palette, spacing, typography, borderRadius } from '@/theme';
 import { useColors } from '@/hooks/useColors';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useAccentColor } from '@/hooks/useAccentColor';
+import { AdBanner } from '@/components/common/AdBanner';
 import { AppHeader } from '@/components/layout/AppHeader';
 import {
   calculateSinp,
@@ -296,6 +297,8 @@ export default function SinpCalculatorScreen() {
           requires an in-demand occupation, ECA, and licensure where applicable. Always verify with
           the official SINP assessment on saskatchewan.ca.
         </Text>
+
+        <AdBanner />
       </ScrollView>
     </View>
   );
