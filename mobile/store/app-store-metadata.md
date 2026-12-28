@@ -196,7 +196,7 @@ Achat unique, ou abonnement mensuel ou annuel, facturé à votre compte Apple. L
 ```
 - All user data is stored locally on-device. No login/account is required, so no demo credentials are needed.
 - The app shows ads via Google AdMob and requests App Tracking Transparency on first launch.
-- Optional auto-renewing subscription "IRCC Tracker Pro" (monthly crspulse_pro_monthly, yearly crspulse_pro_yearly) or one-time non-consumable purchase (crspulse_pro_lifetime), sold with RevenueCat. Pro only removes ads; every feature is free, including appearance (theme, colour, font). There is no free trial in the app. To see it: Settings tab > "Go Pro" card > pick a plan > Continue. "Restore purchases" is on the same screen and in Settings once subscribed. Terms of Use and Privacy Policy links are on the purchase screen.
+- Optional auto-renewing subscription "IRCC Tracker Pro" (monthly crspulse_pro_monthly, yearly crspulse_pro_yearly) or one-time non-consumable purchase (crspulse_pro_lifetime), sold with RevenueCat. Pro only removes ads; every feature is free, including appearance (theme, colour, font). There is no free trial in the app. To see it: Profile tab > "Go Pro" card > pick a plan > Continue. "Restore purchases" is on the same screen and in Settings once subscribed. Terms of Use and Privacy Policy links are on the purchase screen.
 - All alerts (new draws, processing times, shared timelines) are free and need no purchase.
 - Community timelines (Timeline tab > Community) are user-generated and anonymous (random display names). Each timeline has Report and Block, 3 reports hide a timeline, and reported items are reviewed by the developer.
 - Live draw data is fetched from public IRCC sources for informational/estimate purposes only.
