@@ -76,7 +76,6 @@ const BAR: Record<Stop, string> = {
 
 /** Every card's bar shares this scale, so lengths compare; later days sit at its end. */
 const SCALE_DAYS = 200;
-const TICKS = [0, 50, 100, 150, 200];
 const PIN = 34;
 const CARD_PAD = 12;
 const at = (day: number) => (Math.min(day, SCALE_DAYS) / SCALE_DAYS) * 100;
@@ -137,7 +136,6 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
       {longest && (
         <>
           <View style={s.track}>
-            {TICKS.map((d) => <View key={d} style={[s.tick, { left: `${at(d)}%`, backgroundColor: c.border }]} />)}
             {waits.map((w) => {
               const left = at(w.from.day);
               const stop = stopOf(w.to.type) ?? stopOf(w.from.type) ?? 'ita';
@@ -147,7 +145,8 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
                 </View>
               );
             })}
-            <View style={[s.pin, { left: `${at(now.day)}%`, backgroundColor: c.surfaceCard }]}>
+            {/* Kept inside the card for someone only a few days in. */}
+            <View style={[s.pin, { left: `${Math.max(at(now.day), 6)}%`, backgroundColor: c.surfaceCard }]}>
               <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />
             </View>
           </View>
@@ -167,16 +166,15 @@ const s = StyleSheet.create({
   card: { borderRadius: borderRadius.lg, padding: CARD_PAD, gap: spacing.sm,
           shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  tile: { width: 76, minHeight: 62, borderRadius: borderRadius.md, paddingHorizontal: 6, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 58, minHeight: 50, borderRadius: borderRadius.md, paddingHorizontal: 4, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   tileUnit: { fontSize: typography.xs, lineHeight: 14, fontWeight: typography.bold },
-  tileDay: { fontSize: 31, lineHeight: 36, fontWeight: typography.extrabold, letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  tileDayLong: { fontSize: 24 },
+  tileDay: { fontSize: 22, lineHeight: 26, fontWeight: typography.extrabold, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  tileDayLong: { fontSize: 18 },
   mid: { flex: 1, minWidth: 0 },
   title: { fontSize: typography.md, fontWeight: typography.bold },
   name: { fontSize: typography.sm, fontWeight: typography.semibold, marginTop: 1 },
   meta: { fontSize: typography.xs, fontWeight: typography.medium },
-  track: { height: PIN + 2, marginHorizontal: PIN / 2 },
-  tick: { position: 'absolute', top: 0, bottom: 0, width: 1 },
+  track: { height: PIN + 2, marginRight: PIN / 2 },
   seg: { position: 'absolute', top: 12, height: 12, paddingRight: 2 },
   segFill: { flex: 1, borderRadius: 4 },
   pin: { position: 'absolute', top: -1, marginLeft: -(PIN / 2 + 2), padding: 2, borderRadius: PIN },
