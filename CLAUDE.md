@@ -823,7 +823,7 @@ Views column. Never store or log who viewed. **Release order:** D1 migration `00
 the policy and dashboard (merge to main), then the app: a view sent to an older worker gets a 404 and is lost.
 
 **View alerts (built 2026-12-28; migration and worker live 2026-12-29 UTC, version `24e25375` from `da4bc46`, previous
-`59a30168`; app and policy still on the branch):** "Your timeline reached 50 views" to the owner at 10, 25, 50, 100, 200, 500,
+`59a30168`; app and policy still on the branch):** "50 people saw your timeline" to the owner at 10, 25, 50, 100, 200, 500,
 1,000, 2,000, then every 1,000 (`flushViewMilestones`, hourly, never 22:00-08:00, only the highest when several passed). The
 fourth Settings alert `views` (KV metadata `v`; on by default for anyone with an alert on). `PUT /community/me` with
 `X-View-Alerts: 1` stores the push token in `community_timelines.push_token`; any PUT without it, `/revoke` or Stop sharing
@@ -947,6 +947,13 @@ US$15.99, set 2026-12-28; existing subscribers there renew at the lower price. E
 "20% OFF" from `YEARLY_CUT` in `features/pro/plans.ts` (per currency, only while the store charges exactly
 the new price), else "SAVE n%" against 12 monthly payments. Remove the entry once the cut is old news. Simulators show
 sample Canadian prices (`SAMPLE` in `ProScreen.tsx`), not the store's.
+
+**1.0.22 (bumped 2026-12-28 on `feature/onboarding-timeline-digest`, tag `ios-build-1.0.22`):** everything on that branch,
+after an independent pre-release test. Worker live 2026-12-29 UTC as `66679052` (from `de6cac6`, previous `24e25375`): Expo
+requests are retried and view alerts read "50 people saw your timeline 🎉". **Before releasing the app:** open the build on
+a device, buy Lifetime with a sandbox account (it must show CA$29.99), merge the branch to main so the policy, Terms and
+dashboard are live, and submit `crspulse_pro_lifetime` with the version. Store text is in
+`mobile/store/app-store-metadata.md`. No Android 1.0.22 build exists.
 
 ### Testing
 
