@@ -964,7 +964,8 @@ countries unchanged. The "20% OFF" badge is iOS only, since nobody on Android wa
 build: versionCode **39** (EAS `3606c38c`, from `c8b686c`), sent to Alpha with the `alpha` submit profile and in Google's review from 2026-12-29. **Lifetime was
 bought on 39 from Alpha on the developer's S23 on 2026-12-29 (licence-tester test purchase): it worked and the ads went away.** Monthly,
 yearly and restore are untested on Android. Builds from `09be536`: iOS **83** (tag `ios-build-1.0.22-b3`, in TestFlight) and Android **40**
-(EAS `5164f707`, for Alpha). `eas build --profile device-test --platform android` makes
+(EAS `5164f707`, never submitted), both replaced by the final pair from `1f04be9`: iOS tag `ios-build-1.0.22-b4` (expected build 84) and
+Android **41** (EAS `f75f0fe7`, for Alpha). `eas build --profile device-test --platform android` makes
 an APK with Google's test ads and no analytics (one is on the developer's Galaxy S23, sideloaded).
 
 ### Testing
