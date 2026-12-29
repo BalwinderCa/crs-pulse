@@ -120,6 +120,7 @@ _fr-CA [REVIEW]:_ `L'appli s'affiche maintenant sous le nom « IRCC Tracker » s
 ---
 
 ## App Review notes (paste into "Notes" in the Submit form)
+_Old (1.0.18, before any purchase existed). Use the notes under the newest version below._
 ```
 - All user data is stored locally on-device. No login/account is required, so no demo credentials are needed.
 - The app shows ads via Google AdMob (free tier) and requests App Tracking Transparency on first launch.
@@ -146,6 +147,44 @@ Based on this app's actual behavior:
   (`ITSAppUsesNonExemptEncryption = false`) — App Store Connect won't ask again.
 </content>
 </invoke>
+
+---
+
+## 1.0.22 (drafted 2026-12-28, not built yet)
+
+Submit the new in-app purchase `crspulse_pro_lifetime` **together with this version**. Manual release. Before submitting: the push worker and the privacy policy (merge to main) must be live, and the description must match "Description edits" under 1.0.21.
+
+### What's New in This Version  (1.0.22)
+```
+• New draw cards: the CRS cutoff and invitations now stand out at a glance.
+• New alert: hear when others share their timeline, at most once an hour and never at night.
+• See how many people viewed your shared timeline, and get an alert when it reaches a milestone.
+• One switch for all notifications.
+• Themes, colours and fonts are now free for everyone.
+• Pro simply removes all ads. Subscribe, or pay once for good.
+• A new welcome, easier-to-read Community timelines, and better support for large text.
+```
+_fr-CA [REVIEW]:_
+```
+• Nouvelles cartes de tirage : la note minimale et les invitations ressortent d'un coup d'œil.
+• Nouvelle alerte lorsque d'autres partagent leur chronologie, au plus une fois par heure et jamais la nuit.
+• Voyez combien de personnes ont consulté votre chronologie partagée, avec une alerte à chaque étape importante.
+• Un seul interrupteur pour toutes les notifications.
+• Les thèmes, couleurs et polices sont maintenant gratuits pour tout le monde.
+• Pro retire simplement toutes les publicités. Abonnez-vous, ou payez une seule fois.
+• Un nouvel accueil, des chronologies de la communauté plus faciles à lire et une meilleure prise en charge des grands caractères.
+```
+
+### App Review notes (1.0.22)
+```
+- All user data is stored locally on-device. No login/account is required, so no demo credentials are needed.
+- The app shows ads via Google AdMob and requests App Tracking Transparency on first launch.
+- NEW in this version: a one-time non-consumable purchase, "Pro Lifetime" (crspulse_pro_lifetime), beside the existing subscriptions (crspulse_pro_monthly, crspulse_pro_yearly), sold with RevenueCat. Pro only removes ads; every feature is free. There is no free trial. To see it: tap the crown at the top of any main tab, or Profile tab > "Go Pro". "Restore purchases", Terms of Use and Privacy Policy are on the same screen.
+- The "20% OFF" badge on the yearly plan reflects a real price cut on December 30, 2026 in Canada (CA$24.99 to CA$19.99) and the United States (US$19.99 to US$15.99).
+- All alerts (new draws, processing times, shared timelines, views on your timeline) are optional, free and can be turned off in Profile > Notifications.
+- Community timelines (Timeline tab > Community) are user-generated and anonymous (random display names). Each timeline has Report and Block, 3 reports hide a timeline, and reported items are reviewed by the developer.
+- Live draw data is fetched from public IRCC sources for informational/estimate purposes only.
+```
 
 ---
 
