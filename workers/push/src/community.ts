@@ -17,6 +17,7 @@
  * The shapes match mobile/src/features/community/communityApi.ts. STOPS and
  * STOP_OF are copied from mobile/src/features/community/model.ts; keep in sync.
  */
+import { isValidExpoToken } from './tokenStore.ts';
 
 export const PROGRAMS = ['cec', 'fsw', 'fst', 'pnp_ee', 'pnp', 'aip', 'other'] as const;
 export const STOPS = ['ita', 'aor', 'bio', 'medical', 'ppr', 'decision'] as const;
@@ -261,12 +262,15 @@ export async function handleCommunity(
     const t = cleanTimeline(body);
     if (typeof t === 'string') return json({ message: t }, 422);
     const newId = crypto.randomUUID();
+    // Only a build that asks for view alerts links its push token; any other PUT clears the link.
+    const pushToken = request.headers.get('X-Push-Token');
+    const viewsTo = request.headers.get('X-View-Alerts') === '1' && pushToken && isValidExpoToken(pushToken) ? pushToken : null;
     const row = await db.prepare(
-      `INSERT INTO community_timelines (id, owner, alias, program, aor_month, steps, stage, last_day, updated_at, avatar)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO community_timelines (id, owner, alias, program, aor_month, steps, stage, last_day, updated_at, avatar, push_token)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(owner) DO UPDATE SET alias = excluded.alias, program = excluded.program, avatar = excluded.avatar,
          aor_month = excluded.aor_month, steps = excluded.steps, stage = excluded.stage,
-         last_day = excluded.last_day,
+         last_day = excluded.last_day, push_token = excluded.push_token,
          -- Re-sending the same timeline (the app syncs on launch) doesn't count as an update.
          updated_at = CASE WHEN community_timelines.steps IS excluded.steps AND community_timelines.alias IS excluded.alias
            AND community_timelines.program IS excluded.program AND community_timelines.aor_month IS excluded.aor_month
@@ -274,7 +278,7 @@ export async function handleCommunity(
        RETURNING id`,
     ).bind(
       newId, owner, t.alias, t.program, t.aorMonth ?? null, JSON.stringify(t.steps),
-      stageOf(t.steps), t.steps[t.steps.length - 1]!.day, Date.now(), t.avatar ?? null,
+      stageOf(t.steps), t.steps[t.steps.length - 1]!.day, Date.now(), t.avatar ?? null, viewsTo,
     ).first<{ id: string }>();
     // An update keeps the row's old id, so a match means this was a first share.
     if (row!.id === newId) onNewTimeline({ id: newId, owner, ...(t.aorMonth ? { aorMonth: t.aorMonth } : {}) });

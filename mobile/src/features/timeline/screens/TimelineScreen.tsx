@@ -377,10 +377,16 @@ export default function TimelineScreen() {
   useEffect(() => { load(); }, [load]);
 
   // A tapped "your AOR month" alert opens Community on that month.
-  const fromAlert = useRoute<RouteProp<MainTabParamList, 'Timeline'>>().params?.community;
+  const alertParams = useRoute<RouteProp<MainTabParamList, 'Timeline'>>().params;
+  const fromAlert = alertParams?.community;
   useEffect(() => {
     if (fromAlert) setTab('community');
   }, [fromAlert]);
+  // A tapped "your timeline reached N views" alert opens your own.
+  const mineAlert = alertParams?.mine;
+  useEffect(() => {
+    if (mineAlert) setTab('mine');
+  }, [mineAlert]);
 
   // Red dot on Community (and the Timeline tab): looking at the feed clears it, and
   // opening the tab re-checks so the dot doesn't come back for what's on screen now.

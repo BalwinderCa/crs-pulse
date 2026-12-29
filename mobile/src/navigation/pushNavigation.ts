@@ -5,6 +5,7 @@ import type { RootStackParamList } from '@/types';
 export type PushTarget =
   | { screen: 'Draws' }
   | { screen: 'ProcessingTimes' }
+  | { screen: 'MyTimeline' }
   | { screen: 'Community'; aorMonth: string | null };
 
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -26,7 +27,8 @@ function go(target: PushTarget): void {
   // popTo, so a screen open above the tabs is closed instead of a second Main being stacked.
   navigationRef.dispatch(StackActions.popTo('Main', target.screen === 'Draws'
     ? { screen: 'Draws' }
-    // `at` makes a repeat tap for the same month apply the filter again.
+    // `at` makes a repeat tap apply again.
+    : target.screen === 'MyTimeline' ? { screen: 'Timeline', params: { mine: Date.now() } }
     : { screen: 'Timeline', params: { community: { aorMonth: target.aorMonth, at: Date.now() } } }));
 }
 

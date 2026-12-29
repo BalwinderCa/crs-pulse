@@ -33,11 +33,30 @@ export async function syncLastSeenDraw(draws: { draw_number: number }[]) {
   } catch {}
 }
 
-export type PushPrefs = { draws: boolean; times: boolean; timelines: boolean };
-export const ALL_OFF: PushPrefs = { draws: false, times: false, timelines: false };
+export type PushPrefs = { draws: boolean; times: boolean; timelines: boolean; views: boolean };
+export const ALL_OFF: PushPrefs = { draws: false, times: false, timelines: false, views: false };
 /** What onboarding and the main Settings switch turn on. */
-export const ALL_ON: PushPrefs = { draws: true, times: true, timelines: true };
-export const anyOn = (p: PushPrefs) => p.draws || p.times || p.timelines;
+export const ALL_ON: PushPrefs = { draws: true, times: true, timelines: true, views: true };
+export const anyOn = (p: PushPrefs) => p.draws || p.times || p.timelines || p.views;
+
+/** The saved choices, straight from storage. */
+async function readPrefs(): Promise<PushPrefs> {
+  const [draws, saved] = await Promise.all([
+    AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS),
+    AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS),
+  ]);
+  const d = draws === 'true';
+  // Before 1.0.19 one switch sent draws and processing times together.
+  const rest = saved ? (JSON.parse(saved) as Partial<PushPrefs> & { aor?: boolean }) : { times: d };
+  const times = rest.times === true;
+  // Up to 1.0.21 this alert was only for the same AOR month, saved as `aor`.
+  const timelines = (rest.timelines ?? rest.aor) === true;
+  // New in 1.0.22: on for anyone who already had an alert on.
+  return { draws: d, times, timelines, views: rest.views ?? (d || times || timelines) };
+}
+
+/** Whether to link this phone to its shared timeline for view alerts. Read from storage, so it's right before `load`. */
+export const wantsViewAlerts = (): Promise<boolean> => readPrefs().then((p) => p.views, () => false);
 
 function failureKey(reason: PushRegisterFailure): string {
   const map: Record<PushRegisterFailure, string> = {
@@ -56,14 +75,16 @@ async function register(p: PushPrefs) {
   // Every alert is free, so nothing about Pro is sent: a registration without it also lifts a limit
   // the worker stored for this token on an earlier version.
   return registerForPushNotifications({
-    draws: p.draws, times: p.times, timelines: p.timelines,
-    // Minutes east of UTC, so the timeline digest isn't sent at night. Only that alert needs it.
-    ...(p.timelines ? { utcOffset: -new Date().getTimezoneOffset() } : {}),
+    draws: p.draws, times: p.times, timelines: p.timelines, views: p.views,
+    // Minutes east of UTC, so the two Community alerts aren't sent at night. Only they need it.
+    ...(p.timelines || p.views ? { utcOffset: -new Date().getTimezoneOffset() } : {}),
   });
 }
 
 type PushPrefsStore = {
   prefs: PushPrefs;
+  /** The view alert as last saved (null until loaded); shareStore re-sends the shared timeline when it changes. */
+  savedViews: boolean | null;
   loading: boolean;
   /** Reads saved prefs and re-registers so the server always has them. */
   load: () => Promise<void>;
@@ -74,21 +95,13 @@ let busy = false;
 
 export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
   prefs: ALL_OFF,
+  savedViews: null,
   loading: true,
 
   load: async () => {
     try {
-      const [draws, saved] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS),
-        AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS),
-      ]);
-      const d = draws === 'true';
-      // Before 1.0.19 one switch sent draws and processing times together.
-      const rest = saved ? (JSON.parse(saved) as Partial<PushPrefs> & { aor?: boolean }) : { times: d };
-      const prefs = { draws: d, times: rest.times === true,
-        // Up to 1.0.21 this alert was only for the same AOR month, saved as `aor`.
-        timelines: (rest.timelines ?? rest.aor) === true };
-      setState({ prefs });
+      const prefs = await readPrefs();
+      setState({ prefs, savedViews: prefs.views });
       if (anyOn(prefs)) await register(prefs);
     } catch {
       // keep ALL_OFF
@@ -128,8 +141,9 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
       if (anyOn(next) !== anyOn(prev)) track(anyOn(next) ? 'push_enabled' : 'push_disabled');
       await AsyncStorage.multiSet([
         [STORAGE_KEYS.DRAW_NOTIFICATIONS, next.draws ? 'true' : 'false'],
-        [STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: next.times, timelines: next.timelines })],
+        [STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: next.times, timelines: next.timelines, views: next.views })],
       ]);
+      setState({ savedViews: next.views });
     } catch {
       setState({ prefs: prev }); // unexpected throw: show the state we actually have
     } finally {

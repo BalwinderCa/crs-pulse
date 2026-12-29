@@ -21,7 +21,7 @@ describe('AlertsSlide', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    usePushPrefs.setState({ prefs: { draws: false, times: false, timelines: false }, loading: false });
+    usePushPrefs.setState({ prefs: { draws: false, times: false, timelines: false, views: false }, loading: false });
     useDrawsStore.setState({ draws: [] });
   });
 
@@ -30,7 +30,7 @@ describe('AlertsSlide', () => {
     const ui = await show();
     fireEvent.press(ui.getByText('alertsTurnOn'));
     await waitFor(() => ui.getByText('alertsOn'));
-    expect(usePushPrefs.getState().prefs).toEqual({ draws: true, times: true, timelines: true });
+    expect(usePushPrefs.getState().prefs).toEqual({ draws: true, times: true, timelines: true, views: true });
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.press(ui.getByText('getStarted'));
     expect(onDone).toHaveBeenCalledTimes(1);

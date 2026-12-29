@@ -27,41 +27,41 @@ describe('usePushPrefs', () => {
     jest.clearAllMocks();
     await AsyncStorage.clear();
     jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    usePushPrefs.setState({ prefs: { draws: false, times: false, timelines: false }, loading: true });
+    usePushPrefs.setState({ prefs: ALL_OFF, savedViews: null, loading: true });
   });
 
   it('carries a pre-1.0.19 single switch over to draws + processing times', async () => {
     await AsyncStorage.setItem(STORAGE_KEYS.DRAW_NOTIFICATIONS, 'true');
     register.mockResolvedValue({ ok: true });
     await usePushPrefs.getState().load();
-    expect(prefs()).toEqual({ draws: true, times: true, timelines: false });
-    expect(register).toHaveBeenCalledWith({ draws: true, times: true, timelines: false });
+    expect(prefs()).toEqual({ draws: true, times: true, timelines: false, views: true }); // the view alert joins alerts already on
+    expect(register).toHaveBeenCalledWith({ draws: true, times: true, timelines: false, views: true, utcOffset: expect.any(Number) });
   });
 
   it('registers and saves the shared-timelines alert', async () => {
     register.mockResolvedValue({ ok: true });
     await set({ timelines: true });
-    expect(register).toHaveBeenCalledWith({ draws: false, times: false, timelines: true, utcOffset: expect.any(Number) });
-    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: false, timelines: true });
+    expect(register).toHaveBeenCalledWith({ draws: false, times: false, timelines: true, views: false, utcOffset: expect.any(Number) });
+    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: false, timelines: true, views: false });
   });
 
   it('turns every alert on, then off, in one tap each', async () => {
     register.mockResolvedValue({ ok: true });
     await set({ draws: true });
     await set(ALL_ON);
-    expect(register).toHaveBeenLastCalledWith({ draws: true, times: true, timelines: true, utcOffset: expect.any(Number) });
+    expect(register).toHaveBeenLastCalledWith({ draws: true, times: true, timelines: true, views: true, utcOffset: expect.any(Number) });
     await set(ALL_OFF);
-    expect(prefs()).toEqual({ draws: false, times: false, timelines: false });
+    expect(prefs()).toEqual(ALL_OFF);
     expect(unregister).toHaveBeenCalledTimes(1);
     expect(await AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS)).toBe('false');
-    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: false, timelines: false });
+    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: false, timelines: false, views: false });
   });
 
   it('carries the old same-AOR-month alert over', async () => {
     await AsyncStorage.setItem(STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: false, aor: true }));
     register.mockResolvedValue({ ok: true });
     await usePushPrefs.getState().load();
-    expect(prefs()).toEqual({ draws: false, times: false, timelines: true });
+    expect(prefs()).toEqual({ draws: false, times: false, timelines: true, views: true });
   });
 
   it('flips on immediately, before registration finishes', async () => {
@@ -89,7 +89,7 @@ describe('usePushPrefs', () => {
     await set({ draws: true, times: true });
     await set({ draws: false });
     expect(unregister).not.toHaveBeenCalled();
-    expect(register).toHaveBeenLastCalledWith({ draws: false, times: true, timelines: false });
+    expect(register).toHaveBeenLastCalledWith({ draws: false, times: true, timelines: false, views: false });
     await set({ times: false });
     expect(unregister).toHaveBeenCalledTimes(1);
     expect(await AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS)).toBe('false');

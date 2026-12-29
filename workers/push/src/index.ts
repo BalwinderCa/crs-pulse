@@ -1,6 +1,7 @@
 import { listPushLog, logPush } from './pushLog.ts';
 import { handleCommunity, handleCommunityAdmin, type NewTimeline } from './community.ts';
 import {
+  isValidExpoToken,
   listTokens,
   listTokenPrefs,
   migrateLegacyTokens,
@@ -90,8 +91,6 @@ export interface Env {
   RL_TOKEN?: RateLimit;
 }
 
-const EXPO_TOKEN_RE = /^(ExponentPushToken|ExpoPushToken)\[[^\]]+\]$/;
-
 interface LatestDraw {
   draw_number: number;
   cutoff: number;
@@ -173,10 +172,6 @@ export function isAuthorized(request: Request, secret: string | undefined): bool
   const auth = request.headers.get('Authorization');
   if (!auth) return false;
   return timingSafeEqualStr(auth, `Bearer ${secret}`);
-}
-
-function isValidExpoToken(token: string): boolean {
-  return EXPO_TOKEN_RE.test(token) && token.length <= 256;
 }
 
 /**
@@ -749,6 +744,57 @@ export async function flushTimelineDigest(
   return { timelines: covered.size, sent };
 }
 
+const VIEW_MILESTONES = [10, 25, 50, 100, 200, 500, 1000, 2000];
+
+/** The highest view milestone reached (then every 1,000 after 2,000); 0 below the first. */
+export function viewMilestone(views: number): number {
+  if (views >= 3000) return Math.floor(views / 1000) * 1000;
+  return VIEW_MILESTONES.filter((m) => m <= views).pop() ?? 0;
+}
+
+/**
+ * Hourly: tells owners who asked for it that their shared timeline reached a view milestone. Each is
+ * sent once, only the highest when several were passed, and at night it waits for the morning.
+ */
+export async function flushViewMilestones(
+  kv: KVNamespace,
+  db: D1Database | undefined,
+  now = Date.now(),
+  send: (tokens: string[], title: string, body: string, data: Record<string, string>) => Promise<SendResult> = sendExpoPush,
+): Promise<{ sent: number }> {
+  if (!db) return { sent: 0 };
+  const { results } = await db
+    .prepare('SELECT id, views, views_notified, push_token FROM community_timelines WHERE push_token IS NOT NULL AND hidden = 0 AND views >= ? AND views > views_notified')
+    .bind(VIEW_MILESTONES[0]!).all<{ id: string; views: number; views_notified: number; push_token: string }>();
+  // Owners reaching the same milestone share one send: the text is the same.
+  const groups = new Map<number, string[]>();
+  for (const r of results) {
+    const reached = viewMilestone(r.views);
+    if (reached <= r.views_notified) continue;
+    const device = await getTokenPrefs(kv, r.push_token);
+    if (!device.exists) {
+      // Alerts are off or the app is gone: forget the link. A later launch with alerts on restores it.
+      await db.prepare('UPDATE community_timelines SET push_token = NULL WHERE id = ? AND push_token = ?').bind(r.id, r.push_token).run();
+      continue;
+    }
+    if (device.prefs?.v !== 1 || !isAwake(now, device.prefs.z)) continue;
+    // Marked before sending, so a failure part-way can't send the same one twice.
+    await db.prepare('UPDATE community_timelines SET views_notified = ? WHERE id = ?').bind(reached, r.id).run();
+    groups.set(reached, [...(groups.get(reached) ?? []), r.push_token]);
+  }
+
+  let sent = 0;
+  for (const [reached, tokens] of groups) {
+    const n = reached.toLocaleString('en-CA');
+    const r = await send(tokens, `Your timeline reached ${n} views 🎉`, `${n} people have looked at your timeline. Tap to see it.`, { type: 'community_views' });
+    if (r.unregistered.length > 0) await revokeTokens(kv, r.unregistered);
+    if (r.receipts.length > 0) await storeReceipts(kv, r.receipts);
+    await logPush(db, { kind: 'community', label: `Reached ${n} views`, targeted: tokens.length, accepted: r.receipts.length, rejected: r.unregistered.length });
+    sent += tokens.length;
+  }
+  return { sent };
+}
+
 /** "3 people with AOR in March 2026 shared…" text for a digest of `n` shares. */
 export function aorDigestText(aorMonth: string, n: number): { title: string; body: string } {
   const month = monthName(aorMonth);
@@ -1135,21 +1181,21 @@ export async function proUntil(env: Pick<Env, 'REVENUECAT_SECRET'>, id: unknown,
   }
 }
 
-/** `{ draws, times, timelines, utcOffset }` from the app (`aorMonth` instead of `timelines` up to 1.0.21); absent = legacy, all-but-AOR on. */
+/** `{ draws, times, timelines, views, utcOffset }` from the app (`aorMonth` instead of `timelines` up to 1.0.21); absent = legacy, all-but-AOR on. */
 export function parsePushPrefs(raw: unknown): PushPrefs | undefined | 'invalid' {
   if (raw === undefined) return undefined;
   if (!raw || typeof raw !== 'object') return 'invalid';
-  const { draws, times, aorMonth, timelines, utcOffset } = raw as Record<string, unknown>;
+  const { draws, times, aorMonth, timelines, views, utcOffset } = raw as Record<string, unknown>;
   if (typeof draws !== 'boolean' || typeof times !== 'boolean') return 'invalid';
   if (timelines !== undefined && typeof timelines !== 'boolean') return 'invalid';
+  if (views !== undefined && typeof views !== 'boolean') return 'invalid';
   if (utcOffset !== undefined && (!Number.isInteger(utcOffset) || Math.abs(utcOffset as number) > 14 * 60)) return 'invalid';
   if (aorMonth != null && (typeof aorMonth !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(aorMonth))) return 'invalid';
   const prefs: PushPrefs = { d: draws ? 1 : 0, t: times ? 1 : 0 };
   if (aorMonth) prefs.a = aorMonth as string;
-  if (timelines) {
-    prefs.c = 1;
-    if (utcOffset !== undefined) prefs.z = utcOffset as number;
-  }
+  if (timelines) prefs.c = 1;
+  if (views) prefs.v = 1;
+  if ((timelines || views) && utcOffset !== undefined) prefs.z = utcOffset as number;
   return prefs;
 }
 
@@ -1266,6 +1312,9 @@ export default {
       }
 
       await revokeToken(env.TOKENS_KV, body.token);
+      // Alerts are off on this phone, so forget which shared timeline is its.
+      await env.COMMUNITY_DB?.prepare('UPDATE community_timelines SET push_token = NULL WHERE push_token = ?').bind(body.token).run()
+        .catch((e) => console.log(`unlink_error ${String(e)}`));
       return json({ message: 'Push token revoked.' });
     }
 
@@ -1378,6 +1427,7 @@ export default {
     await flushAorDigests(env.TOKENS_KV, Date.now(), undefined, env.COMMUNITY_DB).catch((e) => console.log(`aor_digest_error ${String(e)}`));
     if (isHourlyTick(event.scheduledTime)) {
       await flushTimelineDigest(env.TOKENS_KV, env.COMMUNITY_DB, event.scheduledTime).catch((e) => console.log(`timeline_digest_error ${String(e)}`));
+      await flushViewMilestones(env.TOKENS_KV, env.COMMUNITY_DB, event.scheduledTime).catch((e) => console.log(`view_milestone_error ${String(e)}`));
     }
     await checkMirrorFreshness(env.TOKENS_KV, env);
     await checkMirrorRuns(env.TOKENS_KV, env);

@@ -41,7 +41,7 @@ Draw history is fetched directly from the official public JSON feed at `canada.c
 
 ### Push notifications (optional)
 
-If you turn on any alert (new draws, processing times or shared timelines), the app registers an anonymous Expo push token with our Cloudflare Worker so we can send it to you. We store the device token, the platform (iOS/Android) and which alerts you turned on. No CRS profile data is included.
+If you turn on any alert (new draws, processing times, shared timelines or views on your timeline), the app registers an anonymous Expo push token with our Cloudflare Worker so we can send it to you. We store the device token, the platform (iOS/Android) and which alerts you turned on. No CRS profile data is included.
 
 If you turn on the shared-timelines alert, the app also sends your device's current offset from UTC (for example, 5 hours behind), so we don't send that alert at night. It is a number of minutes, not your location or the name of your time zone. The alert lists the programs and AOR months of newly shared Community timelines, never display names.
 
@@ -64,6 +64,7 @@ Community lets you share an outline of your immigration timeline with other app 
 - **Updates:** while you share, changes to your timeline are sent automatically, so your shared outline stays current.
 - **Reports and blocking:** you can report a timeline (spam, offensive name, fake or misleading, other) or block it so you no longer see it; blocking is stored on your device only. A report stores the reason and a one-way hash of the reporter's key, or of their IP address if they have never shared. A timeline reported by three different people is hidden automatically, and we review reports and remove content that breaks these rules, normally within 24 hours.
 - **Views:** when you open someone's shared timeline, the app tells our server to add one to that timeline's view count. We store only the number, never who opened it. The owner can see their own count, and so can we; once it reaches 10, it also shows on the timeline for everyone using Community. Your phone keeps a list of the timelines you've already opened so each one is counted once; that list never leaves your device, and **Reset All Data** clears it.
+- **View alerts:** if you share a timeline and turn on **Views on your timeline**, our server keeps your phone's anonymous push token with your timeline so it can tell you when it reaches 10, 25, 50 views and so on. We never show that link to anyone. It is deleted when you turn the alert off or stop sharing.
 - **Stopping:** **Stop sharing**, or **Reset All Data** in Settings, deletes your shared timeline and any reports about it from our servers immediately. Removing every milestone from your timeline does the same.
 
 ### App updates (Expo)

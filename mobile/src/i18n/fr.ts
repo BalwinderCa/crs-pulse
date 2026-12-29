@@ -140,6 +140,8 @@ const fr: TranslationKeys = {
     alertTimesHint: 'Quand IRCC met à jour ses délais de traitement',
     alertTimelines: 'Chronologies partagées', // [REVIEW]
     alertTimelinesHint: 'Quand d’autres candidats partagent leur parcours. Silencieux la nuit.', // [REVIEW]
+    alertViews: 'Vues de votre chronologie', // [REVIEW]
+    alertViewsHint: 'Quand la chronologie que vous partagez atteint 10, 25, 50 vues et plus', // [REVIEW]
     manageNotifs: 'Gérer les alertes de tirage et voir les tirages récents',
     appearance: 'Apparence',
     themeSystem: 'Système',

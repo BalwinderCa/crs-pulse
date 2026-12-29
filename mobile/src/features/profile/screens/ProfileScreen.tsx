@@ -48,6 +48,7 @@ const ALERTS: { key: keyof PushPrefs; label: string; hint: string; icon: keyof t
   { key: 'draws', label: 'profile.alertDraws', hint: 'profile.alertDrawsHint', icon: 'megaphone-outline' },
   { key: 'times', label: 'profile.alertTimes', hint: 'profile.alertTimesHint', icon: 'time-outline' },
   { key: 'timelines', label: 'profile.alertTimelines', hint: 'profile.alertTimelinesHint', icon: 'people-outline' },
+  { key: 'views', label: 'profile.alertViews', hint: 'profile.alertViewsHint', icon: 'eye-outline' },
 ];
 
 

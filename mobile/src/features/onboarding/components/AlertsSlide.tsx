@@ -8,7 +8,7 @@ import { Text } from '@/components/common/AppText';
 import { palette, spacing, typography } from '@/theme';
 import { useColors, useResolvedScheme } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';
-import { ALL_ON, usePushPrefs } from '@/hooks/useDrawNotifications';
+import { ALL_ON, anyOn, usePushPrefs } from '@/hooks/useDrawNotifications';
 import { useDrawsStore } from '@/store/drawsStore';
 import { BuddyAvatar } from '@/features/community/components/BuddyAvatar';
 import { CARD_LOOP_MS, bobMotion, useLoops } from '../motion';
@@ -36,7 +36,7 @@ export function AlertsSlide({ width, languageButton, onDone }: {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { t, i18n } = useTranslation();
-  const on = usePushPrefs((st) => st.prefs.draws || st.prefs.times || st.prefs.timelines);
+  const on = usePushPrefs((st) => anyOn(st.prefs));
   const setPush = usePushPrefs((st) => st.set);
   const latest = useDrawsStore((st) => st.draws[0]);
   const loops = useLoops();

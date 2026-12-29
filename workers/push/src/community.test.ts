@@ -7,7 +7,7 @@ import { REPORT_HIDE_AT, VIEWS_SHOWN_AT, aliasAllowed, cleanTimeline, handleComm
 /** Just enough of D1 over node:sqlite, with the real migration applied. */
 function makeDb() {
   const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_community.sql', '0002_community_moderation.sql', '0003_community_by_admin.sql', '0005_community_views.sql']) {
+  for (const f of ['0001_community.sql', '0002_community_moderation.sql', '0003_community_by_admin.sql', '0004_push_log.sql', '0005_community_views.sql', '0006_view_alerts.sql']) {
     db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
   }
   const prepare = (sql: string) => {
@@ -33,9 +33,11 @@ const timeline = (over: Record<string, unknown> = {}) => ({
 });
 
 async function call(db: D1Database, method: string, path: string,
-  opts: { key?: string; body?: unknown; auth?: boolean; ip?: string; onReport?: () => Promise<void> } = {}) {
+  opts: { key?: string; body?: unknown; auth?: boolean; ip?: string; push?: string; viewAlerts?: boolean; onReport?: () => Promise<void> } = {}) {
   const headers: Record<string, string> = {};
   if (opts.key) headers['X-Community-Key'] = opts.key;
+  if (opts.push) headers['X-Push-Token'] = opts.push;
+  if (opts.viewAlerts) headers['X-View-Alerts'] = '1';
   if (opts.ip) headers['CF-Connecting-IP'] = opts.ip;
   const req = new Request(`https://w.dev${path}`, {
     method, headers, ...(opts.body ? { body: JSON.stringify(opts.body) } : {}),
@@ -358,4 +360,58 @@ test('views: counted per open, shown to the owner and the dashboard, and to ever
   };
   assert.deepEqual(await list('desc'), [VIEWS_SHOWN_AT, 0]);
   assert.deepEqual(await list('asc'), [0, VIEWS_SHOWN_AT]);
+});
+
+test('view milestones: 10, 25, 50 … 2000, then every 1000', async () => {
+  const { viewMilestone } = await import('./index.ts');
+  const cases = [[9, 0], [10, 10], [24, 10], [25, 25], [99, 50], [100, 100], [499, 200], [999, 500], [2999, 2000], [3000, 3000], [12_345, 12_000]] as const;
+  for (const [views, want] of cases) assert.equal(viewMilestone(views), want, String(views));
+});
+
+test('view alerts: once per milestone, by day, only to owners who asked, and the link never leaks', async () => {
+  const { flushViewMilestones } = await import('./index.ts');
+  const db = makeDb();
+  const A = 'ExpoPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
+  const B = 'ExpoPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
+  const devices: Record<string, object> = { [A]: { d: 1, t: 1, v: 1, z: 0 }, [B]: { d: 1, t: 1, z: 0 } };
+  const kv = { getWithMetadata: async (k: string) => {
+    const m = devices[k.replace('token:', '')];
+    return { value: m ? 'ios' : null, metadata: m ?? null };
+  } } as unknown as KVNamespace;
+  const sent: { tokens: string[]; title: string; type?: string }[] = [];
+  const send = async (tokens: string[], title: string, _b: string, data: Record<string, string>) => {
+    sent.push({ tokens, title, type: data.type }); return { unregistered: [], receipts: [] };
+  };
+  const link = async (id: string) => (await db.prepare('SELECT push_token FROM community_timelines WHERE id = ?').bind(id).first<{ push_token: string | null }>())!.push_token;
+  const views = (id: string, n: number) => db.prepare('UPDATE community_timelines SET views = ? WHERE id = ?').bind(n, id).run();
+  const noon = Date.UTC(2026, 11, 28, 12);
+
+  const share = { key: KEY_A, body: timeline(), push: A, viewAlerts: true };
+  const { id } = (await call(db, 'PUT', '/community/me', share)).body;
+  const older = (await call(db, 'PUT', '/community/me', { key: KEY_B, body: timeline({ alias: 'Loon' }), push: B })).body.id;
+  assert.equal(await link(id), A);
+  assert.equal(await link(older), null); // a build that doesn't ask is never linked
+
+  await views(id, 9); await views(older, 500);
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 0 });
+  await views(id, 60); // passed 10, 25 and 50 at once
+  assert.deepEqual(await flushViewMilestones(kv, db, noon + 11 * 3600_000, send), { sent: 0 }); // 23:00
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 1 });
+  assert.deepEqual(sent, [{ tokens: [A], title: 'Your timeline reached 50 views 🎉', type: 'community_views' }]);
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 0 });
+  await call(db, 'PUT', '/community/me', { ...share, body: timeline({ alias: 'Moose' }) }); // an edit doesn't repeat it
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 0 });
+
+  for (const path of ['/community', `/community/${id}`]) {
+    assert.ok(!JSON.stringify((await call(db, 'GET', path)).body).includes('PushToken'), path);
+  }
+  const req = new Request('https://w.dev/admin/community');
+  assert.ok(!(await (await handleCommunityAdmin(req, new URL(req.url), db, true))!.text()).includes('PushToken'));
+
+  delete devices[A]; await views(id, 100); // alerts off or app deleted
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 0 });
+  assert.equal(await link(id), null);
+  await call(db, 'PUT', '/community/me', share);
+  await call(db, 'PUT', '/community/me', { ...share, viewAlerts: false }); // switched off in Settings
+  assert.equal(await link(id), null);
 });

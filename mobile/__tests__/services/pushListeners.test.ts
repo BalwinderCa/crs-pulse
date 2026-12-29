@@ -143,10 +143,12 @@ describe('setupPushListeners routing', () => {
       response!(tap({ type: 'processing_times' }, 'b'));
       response!(tap({ type: 'community', aor_month: '2026-05' }, 'c'));
       response!(tap({ type: 'app_update' }, 'd'));
+      response!(tap({ type: 'community_views' }, 'e'));
       expect(onOpen.mock.calls).toEqual([
         [{ screen: 'Draws' }],
         [{ screen: 'ProcessingTimes' }],
         [{ screen: 'Community', aorMonth: '2026-05' }],
+        [{ screen: 'MyTimeline' }],
       ]);
     });
 

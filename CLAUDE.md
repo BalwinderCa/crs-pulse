@@ -822,6 +822,13 @@ device (`recordTimelineView`; the list of ids stays on the phone, `COMMUNITY_VIE
 Views column. Never store or log who viewed. **Release order:** D1 migration `0005_community_views.sql`, then the worker, then
 the policy and dashboard (merge to main), then the app: a view sent to an older worker gets a 404 and is lost.
 
+**View alerts (built 2026-12-28, not deployed):** "Your timeline reached 50 views" to the owner at 10, 25, 50, 100, 200, 500,
+1,000, 2,000, then every 1,000 (`flushViewMilestones`, hourly, never 22:00-08:00, only the highest when several passed). The
+fourth Settings alert `views` (KV metadata `v`; on by default for anyone with an alert on). `PUT /community/me` with
+`X-View-Alerts: 1` stores the push token in `community_timelines.push_token`; any PUT without it, `/revoke` or Stop sharing
+clears it. Never return that column from any route, dashboard included. **Run D1 migration `0006_view_alerts.sql` before deploying
+the worker** (its PUT writes the new column, so sharing breaks without it). Then the policy, then the app.
+
 **COPR on the wire:** builds without the COPR type crash on an unknown step, so the worker returns `COPR`
 only to requests with `?copr=1` and sends it as `Final Decision` to everyone else. Any new milestone type
 needs the same guard, and the worker deployed (it rejects unknown types on `PUT`) before the app shares it.

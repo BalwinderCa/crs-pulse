@@ -34,6 +34,12 @@ async function isRevoked(kv: KVNamespace, token: string): Promise<boolean> {
   return (await kv.get(REVOKED_PREFIX + token)) !== null;
 }
 
+const EXPO_TOKEN_RE = /^(ExponentPushToken|ExpoPushToken)\[[^\]]+\]$/;
+
+export function isValidExpoToken(token: string): boolean {
+  return EXPO_TOKEN_RE.test(token) && token.length <= 256;
+}
+
 export type Platform = 'ios' | 'android';
 
 export interface StoredToken {
@@ -58,7 +64,9 @@ export interface PushPrefs {
   t?: 0 | 1;
   a?: string;
   c?: 1;
-  /** Minutes east of UTC, sent with `c` so the digest stays quiet at night there. */
+  /** Tell the owner when their shared timeline reaches a view milestone. */
+  v?: 1;
+  /** Minutes east of UTC, sent with `c` or `v` so those alerts stay quiet at night there. */
   z?: number;
   /** First registration with prefs (ms): the 7-day Pro trial counts from here. */
   g?: number;
@@ -102,7 +110,7 @@ export async function getTokenPrefs(
  * writes a day).
  */
 export function samePrefs(a: PushPrefs | undefined, b: PushPrefs | undefined): boolean {
-  const keys = ['d', 't', 'a', 'c', 'z', 'g', 'x'] as const;
+  const keys = ['d', 't', 'a', 'c', 'v', 'z', 'g', 'x'] as const;
   return keys.every((k) => (a?.[k] ?? null) === (b?.[k] ?? null))
     // metadata present vs absent is a real difference (it decides the alert filters)
     && (a === undefined) === (b === undefined);

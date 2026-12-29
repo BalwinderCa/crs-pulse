@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
 import { useTimelineStore } from '@/store/timelineStore';
+import { usePushPrefs } from '@/hooks/useDrawNotifications';
 import { sharedAorMonth, toSharedSteps, type ProgramId } from './model';
 import { CommunityError, blockTimeline, getBlocked, publishTimeline, unpublishTimeline } from './communityApi';
 import { track } from '@/services/analyticsService';
@@ -133,4 +134,10 @@ export const useBlockedStore = create<{ ids: string[]; load: () => Promise<void>
 useTimelineStore.subscribe((st, prev) => {
   const { settings } = useShareStore.getState();
   if (settings && st.milestones !== prev.milestones) sync(settings).catch(() => {});
+});
+
+// Turning the view alert on or off links or unlinks this phone on the server right away.
+usePushPrefs.subscribe((st, prev) => {
+  const { settings } = useShareStore.getState();
+  if (settings && prev.savedViews !== null && st.savedViews !== prev.savedViews) sync(settings).catch(() => {});
 });

@@ -132,6 +132,8 @@ const en = {
     alertTimesHint: 'When IRCC updates its processing times',
     alertTimelines: 'Shared timelines',
     alertTimelinesHint: 'When other applicants share their progress. Quiet at night.',
+    alertViews: 'Views on your timeline',
+    alertViewsHint: 'When the timeline you share reaches 10, 25, 50 views and more',
     manageNotifs: 'Manage draw alerts and view recent draws',
     appearance: 'Appearance',
     themeSystem: 'System',

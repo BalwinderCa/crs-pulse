@@ -36,6 +36,14 @@ describe('push navigation', () => {
     });
   });
 
+  it('opens your own timeline for a view alert', () => {
+    ready = true;
+    openFromPush({ screen: 'MyTimeline' });
+    expect(dispatch.mock.calls[0][0].payload).toMatchObject({
+      name: 'Main', params: { screen: 'Timeline', params: { mine: expect.any(Number) } },
+    });
+  });
+
   it('does not skip onboarding', () => {
     ready = true;
     current = 'Onboarding';

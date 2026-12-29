@@ -3,6 +3,7 @@ import { STORAGE_KEYS } from '@/constants';
 import {
   DEFAULT_FILTERS, blockTimeline, fetchCommunityPage, fetchMyViews, publishTimeline, recordTimelineView, reportTimeline, unpublishTimeline,
 } from '@/features/community/communityApi';
+import { usePushPrefs } from '@/hooks/useDrawNotifications';
 import { useShareStore } from '@/features/community/shareStore';
 import { useTimelineStore } from '@/store/timelineStore';
 import { buddyChoices, isBuddyId, randomBuddyId } from '@/features/community/components/BuddyAvatar';
@@ -58,6 +59,37 @@ describe('community api (server)', () => {
     expect(await fetchMyViews()).toBe(40);
     fetchMock.mockReturnValueOnce(reply(404));
     expect(await fetchMyViews()).toBeNull();
+  });
+
+  it('links this phone for view alerts only while that alert is on', async () => {
+    const flag = () => fetchMock.mock.calls.at(-1)![1].headers['X-View-Alerts'];
+    fetchMock.mockReturnValue(reply(200, { id: 'row1', key: 'k'.repeat(64) }));
+    await AsyncStorage.setItem(STORAGE_KEYS.PUSH_TOKEN, 'ExponentPushToken[me]');
+    await publishTimeline(body);
+    expect(flag()).toBeUndefined(); // no alerts on
+    await AsyncStorage.setItem(STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: false, timelines: false, views: true }));
+    await publishTimeline(body);
+    expect(flag()).toBe('1');
+    await AsyncStorage.removeItem(STORAGE_KEYS.PUSH_TOKEN);
+    await publishTimeline(body);
+    expect(flag()).toBeUndefined();
+  });
+
+  it('re-sends a shared timeline when the view alert is switched, not when prefs load', async () => {
+    fetchMock.mockReturnValue(reply(200, { id: 'row1', key: 'k'.repeat(64) }));
+    useTimelineStore.setState({ milestones: [{ id: 'a', type: 'ITA', date: '2026-01-05', note: '' }] as never });
+    useShareStore.setState({ settings: { alias: 'Maple', program: 'cec', showMonths: true, sharedAt: '2026-01-06' }, loaded: true });
+    await new Promise((r) => setTimeout(r, 20));
+    fetchMock.mockClear();
+    usePushPrefs.setState({ savedViews: null });
+    usePushPrefs.setState({ savedViews: true });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+    usePushPrefs.setState({ savedViews: false });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock.mock.calls.map((c) => [c[1].method, c[0]])).toEqual([['PUT', `${URL}/community/me`]]);
+    useShareStore.setState({ settings: null });
+    useTimelineStore.setState({ milestones: [] });
   });
 
   it('marks your own row in the feed, and sends the filters', async () => {

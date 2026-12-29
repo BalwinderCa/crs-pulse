@@ -7,7 +7,7 @@ import { useTimelineStore } from '@/store/timelineStore';
 import { useNotificationsStore } from '@/features/notifications/store/notificationsStore';
 import { unregisterPushNotifications } from '@/services/pushService';
 import { useShareStore } from '@/features/community/shareStore';
-import { usePushPrefs } from '@/hooks/useDrawNotifications';
+import { ALL_OFF, usePushPrefs } from '@/hooks/useDrawNotifications';
 
 /**
  * Wipes ALL user data, on-device and off:
@@ -51,7 +51,7 @@ export async function resetAllData(): Promise<void> {
     STORAGE_KEYS.COMMUNITY_BLOCKED,
     STORAGE_KEYS.COMMUNITY_VIEWED,
   ]).catch(() => { failed = true; });
-  usePushPrefs.setState({ prefs: { draws: false, times: false, timelines: false } });
+  usePushPrefs.setState({ prefs: ALL_OFF, savedViews: false });
 
   if (failed) throw new Error('resetAllData: some steps failed');
 }

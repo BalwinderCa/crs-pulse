@@ -1,6 +1,7 @@
 import { STOPS, reachedIndex, currentStep, typicalPace, type ProgramId, type SharedStep, type SharedTimeline, type Stop } from './model';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '@/constants';
+import { wantsViewAlerts } from '@/hooks/useDrawNotifications';
 import { buildPushHeaders } from '@/services/pushService';
 import { SAMPLE_TIMELINES } from './sampleTimelines';
 
@@ -204,9 +205,12 @@ export async function publishTimeline(body: PublishBody): Promise<void> {
   const owner = await getOwner();
   // Lets the server leave this device out of the "your AOR month" push about its own share.
   const pushToken = await AsyncStorage.getItem(STORAGE_KEYS.PUSH_TOKEN).catch(() => null);
+  // Without this flag the server forgets which phone the timeline belongs to.
+  const viewAlerts = !!pushToken && await wantsViewAlerts();
   const res = await call<Owner>('/community/me', {
     method: 'PUT',
-    headers: { ...(owner ? { 'X-Community-Key': owner.key } : {}), ...(pushToken ? { 'X-Push-Token': pushToken } : {}) },
+    headers: { ...(owner ? { 'X-Community-Key': owner.key } : {}), ...(pushToken ? { 'X-Push-Token': pushToken } : {}),
+      ...(viewAlerts ? { 'X-View-Alerts': '1' } : {}) },
     body: JSON.stringify(body),
   });
   if (res && (res.id !== owner?.id || res.key !== owner?.key)) {

@@ -16,7 +16,7 @@ The app does not require an account. Your profile and calculator inputs are stor
 
 ## 3. Free features, ads and Pro
 
-The calculators, live draws, analytics, timeline, Community, appearance settings and all alerts (new draws, processing times and shared timelines) are free. The free app shows ads (Google AdMob).
+The calculators, live draws, analytics, timeline, Community, appearance settings and all alerts (new draws, processing times, shared timelines and views on your timeline) are free. The free app shows ads (Google AdMob).
 
 On iOS, **Pro** is optional and removes ads. Everything else in the app is free. You can buy it as an auto-renewing subscription (monthly or yearly) or as a one-time purchase that doesn't renew. The price is shown before you buy, and payment is charged to your Apple Account. A subscription renews unless you cancel at least 24 hours before the period ends, in your account settings. Buying the one-time purchase does not cancel a subscription you already have. On Android, Pro is not currently available.
 

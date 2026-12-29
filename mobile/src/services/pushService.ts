@@ -57,7 +57,7 @@ export type PushRegisterFailure =
 
 export type PushRegisterResult = { ok: true } | { ok: false; reason: PushRegisterFailure };
 
-export type ServerPushPrefs = { draws: boolean; times: boolean; timelines: boolean; utcOffset?: number };
+export type ServerPushPrefs = { draws: boolean; times: boolean; timelines: boolean; views: boolean; utcOffset?: number };
 
 export async function registerForPushNotifications(prefs: ServerPushPrefs): Promise<PushRegisterResult> {
   if (!Device.isDevice) return { ok: false, reason: 'simulator' };
@@ -144,6 +144,7 @@ export type PushHandlers = {
 function targetOf(data: Record<string, unknown> | null | undefined): PushTarget | null {
   if (data?.type === 'new_draw') return { screen: 'Draws' };
   if (data?.type === 'processing_times') return { screen: 'ProcessingTimes' };
+  if (data?.type === 'community_views') return { screen: 'MyTimeline' };
   if (data?.type === 'community') {
     const month = data.aor_month;
     return { screen: 'Community', aorMonth: typeof month === 'string' && /^\d{4}-\d{2}$/.test(month) ? month : null };
@@ -163,7 +164,7 @@ function dispatch(type: unknown, handlers: PushHandlers): void {
 
 // expo-notifications' DEFAULT_ACTION_IDENTIFIER: the user tapped the alert itself.
 const DEFAULT_ACTION = 'expo.modules.notifications.actions.DEFAULT';
-const KNOWN_TYPES = ['new_draw', 'processing_times', 'app_update', 'community'] as const;
+const KNOWN_TYPES = ['new_draw', 'processing_times', 'app_update', 'community', 'community_views'] as const;
 
 type TapResponse = {
   actionIdentifier?: string;
