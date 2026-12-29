@@ -36,6 +36,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   Education: 'Education Occupations',
   Managers: 'Senior Managers (Canadian Experience)',
   Transport: 'Transport Occupations',
+  Researchers: 'Researchers (Canadian Experience)',
+  'Military Recruits': 'Skilled Military Recruits',
 };
 
 export const CRS_MIN = 0;

@@ -1076,6 +1076,8 @@ const en = {
     Education: 'Education Occupations',
     Managers: 'Senior Managers (Canadian Experience)',
     Transport: 'Transport Occupations',
+    Researchers: 'Researchers (Canadian Experience)',
+    'Military Recruits': 'Skilled Military Recruits',
   },
 
   predictionLabels: {

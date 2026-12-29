@@ -35,6 +35,8 @@ function mapCategory(name: string): string {
   // rounds ("…with Canadian work experience") never matched /health/.
   if (/senior manager|executive/i.test(name)) return 'Managers';
   if (/transport/i.test(name)) return 'Transport';
+  if (/researcher/i.test(name)) return 'Researchers';
+  if (/military/i.test(name)) return 'Military Recruits';
   if (/physician|nurs|social service/i.test(name)) return 'Healthcare';
   if (/french/i.test(name)) return 'French';
   if (/stem/i.test(name)) return 'STEM';

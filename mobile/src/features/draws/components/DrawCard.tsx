@@ -21,7 +21,7 @@ type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
 const CATEGORY_BADGE: Record<string, BadgeVariant> = {
   CEC: 'success', General: 'neutral', Healthcare: 'info', STEM: 'info', Trades: 'warning', French: 'danger',
-  Managers: 'neutral', Transport: 'warning',
+  Managers: 'neutral', Transport: 'warning', Researchers: 'info',
 };
 
 const CATEGORY_COLOR: Record<string, string> = {
@@ -33,6 +33,8 @@ const CATEGORY_COLOR: Record<string, string> = {
   French: palette.danger,
   Managers: palette.purple,
   Transport: palette.orange,
+  Researchers: palette.blueMid,
+  'Military Recruits': palette.gray500,
 };
 
 type Props = { draw: Draw; userScore?: number };
@@ -49,21 +51,19 @@ function makeStyles(c: Colors, _accentColor: string) {
     },
     leftBorder: { width: 3 },
     inner:       { flex: 1, padding: spacing.base, gap: spacing.md },
-    headerRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+    headerRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    numberWrap:  { gap: 1 },
-    drawLabel:   { color: c.textMuted, fontSize: typography.xs, fontWeight: typography.semibold, letterSpacing: 1, textTransform: 'uppercase' },
-    drawNumber:  { color: c.textPrimary, fontSize: typography.xl, fontWeight: typography.black },
-    date:        { color: c.textSecondary, fontSize: typography.sm },
-    statsRow:    { flexDirection: 'row', gap: spacing.xl },
-    stat:        { gap: 3 },
+    date:        { flexShrink: 1, color: c.textPrimary, fontSize: typography.base, fontWeight: typography.bold },
+    statsRow:    { flexDirection: 'row', gap: spacing.md },
+    stat:        { flex: 1, gap: 2 },
     statLabel:   { color: c.textMuted, fontSize: typography.xs, fontWeight: typography.medium, textTransform: 'uppercase', letterSpacing: 0.5 },
-    statValue:   { color: c.textPrimary, fontSize: typography.lg, fontWeight: typography.bold },
-    cutoff:      { fontSize: typography['2xl'], fontWeight: typography.black, letterSpacing: -0.5 },
+    // The two numbers people open this screen for: the same size, the biggest thing on the card.
+    statValue:   { color: c.textPrimary, fontSize: 30, lineHeight: 36, fontWeight: typography.black, letterSpacing: -0.8 },
+    footer:      { gap: 2 },
     diffPositive:{ color: palette.success },
     diffNegNear: { color: palette.warning },
     diffNegFar:  { color: palette.danger },
-    tieBraking:  { color: c.textMuted, fontSize: typography.xs },
+    small:       { color: c.textMuted, fontSize: typography.xs },
     arrow:       { color: c.textMuted },
   });
 }
@@ -101,22 +101,17 @@ export function DrawCard({ draw, userScore }: Props) {
 
         <View style={styles.inner}>
           <View style={styles.headerRow}>
-            <View style={styles.numberWrap}>
-              <Text style={styles.drawLabel}>{t('cards.draw')}</Text>
-              <Text style={styles.drawNumber}>#{draw.draw_number}</Text>
-            </View>
+            <Text style={styles.date}>{format(parseISO(draw.date.slice(0, 10)), 'MMMM d, yyyy')}</Text>
             <View style={styles.headerRight}>
               <Badge label={draw.category} variant={CATEGORY_BADGE[draw.category] ?? 'neutral'} />
               <Ionicons name="open-outline" size={14} style={styles.arrow} />
             </View>
           </View>
 
-          <Text style={styles.date}>{format(parseISO(draw.date.slice(0, 10)), 'MMMM d, yyyy')}</Text>
-
           <View style={styles.statsRow}>
             <View style={styles.stat}>
               <Text style={styles.statLabel}>{t('cards.cutoff')}</Text>
-              <Text style={[styles.statValue, styles.cutoff, { color: accent }]}>{draw.cutoff_score}</Text>
+              <Text style={[styles.statValue, { color: accent }]}>{draw.cutoff_score}</Text>
             </View>
             <View style={styles.stat}>
               <Text style={styles.statLabel}>{t('cards.invitations')}</Text>
@@ -135,9 +130,12 @@ export function DrawCard({ draw, userScore }: Props) {
             )}
           </View>
 
-          {draw.tie_breaking_rule && (
-            <Text style={styles.tieBraking} numberOfLines={1}>{t('cards.tieBreak', { rule: draw.tie_breaking_rule })}</Text>
-          )}
+          <View style={styles.footer}>
+            <Text style={styles.small}>{t('cards.draw')} #{draw.draw_number}</Text>
+            {draw.tie_breaking_rule && (
+              <Text style={styles.small} numberOfLines={1}>{t('cards.tieBreak', { rule: draw.tie_breaking_rule })}</Text>
+            )}
+          </View>
         </View>
       </View>
     </TouchableOpacity>

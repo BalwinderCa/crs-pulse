@@ -1087,6 +1087,8 @@ const fr: TranslationKeys = {
     // [REVIEW] nouvelles catégories
     Managers: 'Cadres supérieurs (expérience canadienne)',
     Transport: 'Professions du transport',
+    Researchers: 'Chercheurs (expérience canadienne)', // [REVIEW]
+    'Military Recruits': 'Recrues militaires qualifiées', // [REVIEW]
   },
 
   predictionLabels: {

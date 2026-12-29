@@ -20,6 +20,8 @@ export const DRAW_CATEGORIES = [
   'Education',
   'Managers',
   'Transport',
+  'Researchers',
+  'Military Recruits',
 ] as const;
 
 export type Category = (typeof DRAW_CATEGORIES)[number];

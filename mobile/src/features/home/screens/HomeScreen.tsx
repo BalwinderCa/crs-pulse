@@ -30,6 +30,8 @@ const CAT_DOT_COLOR: Record<string, string> = {
   French: palette.danger,
   Managers: palette.purple,
   Transport: palette.orange,
+  Researchers: palette.blueMid,
+  'Military Recruits': palette.gray500,
 };
 import { useColors } from '@/hooks/useColors';
 import { useAccentColor } from '@/hooks/useAccentColor';

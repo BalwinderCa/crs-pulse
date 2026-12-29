@@ -57,6 +57,8 @@ describe('drawsStore category mapping', () => {
       ['Senior managers with Canadian work experience (2026-1)', 'Managers'],
       ['Transport occupations (2025-1)', 'Transport'],
       ['Physicians with Canadian work experience (2026-1)', 'Healthcare'],
+      ['Researchers with Canadian Work Experience, 2026-Version 2', 'Researchers'],
+      ['Skilled Military Recruits, 2026-Version 1', 'Military Recruits'],
       ['Healthcare and social services occupations (2026-1)', 'Healthcare'],
       ['Canadian Experience Class', 'CEC'],
       ['No Program Specified', 'General'],
