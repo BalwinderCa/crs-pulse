@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /** Just the parts of a RevenueCat package the paywall reads (kept loose so tests can build them). */
 export type PlanPackage = {
   identifier: string;
@@ -48,8 +50,8 @@ export function trialDays(p: PlanPackage['product']): number | null {
 
 /**
  * The yearly price cut of December 30, 2026 (Canada and the United States). Only a store charging exactly the new
- * price shows "% OFF", since many other countries are billed in US dollars at prices of their own. Remove an entry
- * once its old price is old news.
+ * price shows "% OFF", since many other countries are billed in US dollars at prices of their own. iOS only: nobody
+ * on Android was ever charged the old price. Remove an entry once its old price is old news.
  */
 const YEARLY_CUT: Record<string, { before: number; now: number }> = {
   CAD: { before: 24.99, now: 19.99 },
@@ -58,7 +60,7 @@ const YEARLY_CUT: Record<string, { before: number; now: number }> = {
 
 function offPercent({ price, currencyCode }: PlanPackage['product']): number | null {
   const cut = YEARLY_CUT[currencyCode ?? ''];
-  if (!cut || Math.abs(price - cut.now) > 0.001) return null;
+  if (Platform.OS !== 'ios' || !cut || Math.abs(price - cut.now) > 0.001) return null;
   return Math.round((1 - cut.now / cut.before) * 100);
 }
 

@@ -1311,7 +1311,7 @@ When IRCC changes a rule, we update the calculator and the guides together. If y
 
 ## How it is funded
 
-CRS Pulse is free. The app shows Google AdMob ads and the website may show Google AdSense ads. On iPhone, optional Pro (monthly, yearly or a one-time purchase) removes the app's ads; everything else is free for everyone. Ads never affect scores, data or the content of the guides.
+CRS Pulse is free. The app shows Google AdMob ads and the website may show Google AdSense ads. Optional Pro (monthly, yearly or a one-time purchase) removes the app's ads; everything else is free for everyone. Ads never affect scores, data or the content of the guides.
 
 ## Your privacy
 
