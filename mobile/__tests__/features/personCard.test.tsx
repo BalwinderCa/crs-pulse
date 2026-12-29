@@ -34,9 +34,12 @@ describe('stageWaits', () => {
 });
 
 describe('PersonCard', () => {
-  it('shows the day, the latest step, the person and the longest wait', () => {
-    const { getByText } = render(<PersonCard timeline={tl([['ITA', 0], ['AOR Received', 24], ['Passport Requested', 352]])} />);
-    for (const text of ['352', 'passportRequested', 'Calm Moose 26', 'longestWait', 'waitDays']) expect(getByText(text)).toBeTruthy();
+  it('shows the day, the latest step and the longest wait, but not the name', () => {
+    const { getByText, queryByText, queryByLabelText } = render(<PersonCard timeline={tl([['ITA', 0], ['AOR Received', 24], ['Passport Requested', 352]])} />);
+    for (const text of ['352', 'passportRequested', 'longestWait', 'waitDays']) expect(getByText(text)).toBeTruthy();
+    // The name shows only once the timeline is opened.
+    expect(queryByText('Calm Moose 26')).toBeNull();
+    expect(queryByLabelText(/Calm Moose/)).toBeNull();
   });
 
   it('leaves the view count to the timeline page', () => {

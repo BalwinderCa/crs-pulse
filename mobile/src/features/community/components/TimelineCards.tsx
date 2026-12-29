@@ -80,8 +80,8 @@ const PIN = 34;
 const at = (day: number) => (Math.min(day, SCALE_DAYS) / SCALE_DAYS) * 100;
 
 /**
- * One shared timeline as a card: the day they are on, their latest step and who they
- * are, then their waits on the shared day scale with the longest one picked out.
+ * One shared timeline as a card: the day they are on, their latest step, program and AOR
+ * month (the name shows only once it is opened), then their waits on the shared day scale with the longest one picked out.
  * The frame matches DrawCard, with the left edge in the colour of their stage.
  */
 export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; onPress?: () => void }) {
@@ -113,7 +113,7 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
   const waitText = longest
     ? t('community.longestWait', { from: nameOf(longest.from, longest.to), to: nameOf(longest.to, longest.from) }) : '';
   const waitDays = longest ? t('community.waitDays', { count: longest.days }) : '';
-  const label = [title, t('community.dayN', { n: now.day }), alias, meta,
+  const label = [title, t('community.dayN', { n: now.day }), meta,
     stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '', waitText && `${waitText}, ${waitDays}`]
     .filter(Boolean).join(', ');
 
@@ -130,8 +130,7 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
           </View>
           <View style={s.mid}>
             <Text style={[s.title, { color: c.textPrimary }]} numberOfLines={1}>{title}</Text>
-            <Text style={[s.name, { color: c.textPrimary }]} numberOfLines={1}>{alias}</Text>
-            <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
+              <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
           </View>
           {/* With no wait to draw yet, the avatar has no bar to ride on. */}
           {!longest && <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />}
@@ -175,9 +174,8 @@ const s = StyleSheet.create({
   tileUnit: { fontSize: typography.xs, lineHeight: 14, fontWeight: typography.bold },
   tileDay: { fontSize: 22, lineHeight: 26, fontWeight: typography.extrabold, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   tileDayLong: { fontSize: 18 },
-  mid: { flex: 1, minWidth: 0 },
+  mid: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: typography.md, fontWeight: typography.bold },
-  name: { fontSize: typography.sm, fontWeight: typography.semibold, marginTop: 1 },
   meta: { fontSize: typography.xs, fontWeight: typography.medium },
   track: { height: PIN + 2, marginRight: PIN / 2 },
   seg: { position: 'absolute', top: 12, height: 12, paddingRight: 2 },

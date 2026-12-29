@@ -794,7 +794,7 @@ and day, and a full-width "Share with community" button, "Edit" once shared). **
 (`FilterSheet`): My month (your program + AOR month), Program, AOR month, Stage, and Sort (recently
 updated, longest waiting, furthest along). There is no "N people sharing" count. The feed starts on the
 user's shared program, except "Other", which shows all. Each person is a white card (`PersonCard`, design J, 2026-12-28:
-a stage-tinted day tile, latest step, name, program · AOR month, then their waits (`stageWaits`) on a day 0-200 scale
+a stage-tinted day tile, latest step, program · AOR month (the name only on the opened timeline, since 2026-12-29), then their waits (`stageWaits`) on a day 0-200 scale
 shared by every card, avatar at their day, longest wait picked out; past day 200 sits at the end). There is no
 day ruler above the cards (removed the same day). The list reads through
 `fetchCommunityPage(filters, cursor)` in `features/community/communityApi.ts`, shaped like the planned
