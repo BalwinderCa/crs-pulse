@@ -174,7 +174,7 @@ const s = StyleSheet.create({
   tileUnit: { fontSize: typography.xs, lineHeight: 14, fontWeight: typography.bold },
   tileDay: { fontSize: 22, lineHeight: 26, fontWeight: typography.extrabold, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   tileDayLong: { fontSize: 18 },
-  mid: { flex: 1, minWidth: 0, gap: 2 },
+  mid: { flex: 1, minWidth: 0, gap: 6 },
   title: { fontSize: typography.md, fontWeight: typography.bold },
   meta: { fontSize: typography.xs, fontWeight: typography.medium },
   track: { height: PIN + 2, marginRight: PIN / 2 },
