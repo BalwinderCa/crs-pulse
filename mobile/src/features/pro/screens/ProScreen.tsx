@@ -24,8 +24,8 @@ const INK = { bg: '#18141A', card: '#262027', line: '#4A404B', close: '#352D36',
 // The real Canadian prices, for simulators and builds without a RevenueCat key. Never in a release build.
 const SAMPLE: PlanPackage[] = [
   { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'm', price: 3.99, priceString: 'CA$3.99' } },
-  { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 24.99, priceString: 'CA$24.99',
-    pricePerMonthString: 'CA$2.08' } },
+  { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 19.99, priceString: 'CA$19.99',
+    pricePerMonthString: 'CA$1.67' } },
   { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { identifier: 'l', price: 29.99, priceString: 'CA$29.99' } },
 ];
 
@@ -154,7 +154,10 @@ export default function ProScreen() {
                     {on && <View style={s.radioDot} />}
                   </View>
                   <View style={s.flex}>
-                    <Text style={s.planName}>{t(`pro.${p.kind}`)}</Text>
+                    <View style={s.nameRow}>
+                      <Text style={s.planName}>{t(`pro.${p.kind}`)}</Text>
+                      {p.savePercent !== null && <Text style={s.save}>{t('pro.save', { percent: p.savePercent })}</Text>}
+                    </View>
                     <Text style={s.planSub}>
                       {p.kind === 'lifetime' ? t('pro.lifetimeSub')
                         : p.kind === 'yearly' && p.perMonth ? t('pro.aMonth', { price: p.perMonth })
@@ -225,6 +228,9 @@ const s = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: INK.muted, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.white },
   planName: { fontSize: typography.base, fontWeight: typography.bold, color: palette.white },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  save: { overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: palette.success,
+          fontSize: typography.xs, fontWeight: '800', color: INK.bg },
   planSub: { fontSize: typography.sm, marginTop: 1, color: INK.muted },
   planRight: { alignItems: 'flex-end' },
   planPrice: { fontSize: typography.lg, fontWeight: '800', color: palette.white },

@@ -21,6 +21,8 @@ export type Plan = {
   price: string;
   /** "CA$2.08" for a yearly plan, so it compares with monthly. */
   perMonth: string | null;
+  /** How much less a year costs than 12 monthly payments, in whole percent, or null when it isn't worth saying. */
+  savePercent: number | null;
   /** Length of the store's free trial in days, or null when there isn't one. */
   trialDays: number | null;
   productId: string;
@@ -41,6 +43,16 @@ export function trialDays(p: PlanPackage['product']): number | null {
   return null;
 }
 
+/** Always worked out from the store's own prices, so the badge can never claim a discount that isn't there. */
+function savePercent(packages: PlanPackage[]): number | null {
+  const price = (type: string) => packages.find((p) => p.packageType === type)?.product.price ?? 0;
+  const twelveMonths = price('MONTHLY') * 12;
+  const year = price('ANNUAL');
+  if (twelveMonths <= 0 || year <= 0) return null;
+  const percent = Math.floor((1 - year / twelveMonths) * 100);
+  return percent >= 10 ? percent : null;
+}
+
 /** The one-time purchase first (the default choice), then yearly with its per-month price, then monthly. */
 export function toPlans(packages: PlanPackage[]): Plan[] {
   return packages
@@ -54,6 +66,7 @@ export function toPlans(packages: PlanPackage[]): Plan[] {
         kind,
         price: p.product.priceString,
         perMonth: yearly ? p.product.pricePerMonthString ?? null : null,
+        savePercent: yearly ? savePercent(packages) : null,
         trialDays: kind === 'lifetime' ? null : trialDays(p.product),
         productId: p.product.identifier,
       };

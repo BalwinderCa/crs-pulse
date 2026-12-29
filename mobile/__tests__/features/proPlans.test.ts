@@ -14,6 +14,14 @@ describe('Pro plans', () => {
     expect(m).toMatchObject({ kind: 'monthly', price: 'CA$3.99', perMonth: null, trialDays: 7 });
   });
 
+  it('works out the yearly saving from the real prices, and says nothing when there is none', () => {
+    const at = (price: number) => ({ ...yearly, product: { ...yearly.product, price } });
+    expect(toPlans([monthly, at(19.99)]).map((p) => p.savePercent)).toEqual([58, null]);
+    expect(toPlans([monthly, at(24.99)])[0]?.savePercent).toBe(47);
+    expect(toPlans([monthly, at(47.88)])[0]?.savePercent).toBeNull();
+    expect(toPlans([yearly])[0]?.savePercent).toBeNull();
+  });
+
   it('reads free trials from iOS intro prices and Android free phases, and ignores paid intros', () => {
     expect(trialDays(monthly.product)).toBe(7);
     expect(trialDays(yearly.product)).toBe(7);
