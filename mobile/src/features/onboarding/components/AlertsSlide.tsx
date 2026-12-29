@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,8 @@ const CARD_STAGGER_MS = 800;
 const CARD_IN_MS = 540;
 const CARD_OUT_MS = 8300;
 const CLOCK = '9:41';
+/** Long enough to read "Notifications are on" before Home opens by itself. */
+const ON_PAUSE_MS = 900;
 
 /** Onboarding's second page: sample alerts landing on a lock screen, and one button that turns every alert on. */
 export function AlertsSlide({ width, languageButton, onDone }: {
@@ -40,6 +42,22 @@ export function AlertsSlide({ width, languageButton, onDone }: {
   const setPush = usePushPrefs((st) => st.set);
   const latest = useDrawsStore((st) => st.draws[0]);
   const loops = useLoops();
+
+  // Leaves once, whether by a tap or by itself.
+  const left = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); left.current = true; }, []);
+  const leave = () => {
+    if (left.current) return;
+    left.current = true;
+    onDone();
+  };
+  /** Turns every alert on, then opens Home. If it was refused, the page stays, so they can retry or pick Not now. */
+  const turnOn = async () => {
+    await setPush(ALL_ON);
+    if (left.current || !anyOn(usePushPrefs.getState().prefs)) return;
+    timer.current = setTimeout(leave, ON_PAUSE_MS);
+  };
 
   // Smaller phones drop the faces, then the date, so the alerts and the buttons always fit.
   const room = height - insets.top - insets.bottom;
@@ -149,7 +167,7 @@ export function AlertsSlide({ width, languageButton, onDone }: {
         <TouchableOpacity
           ph-label={on ? 'onboarding-get-started' : 'onboarding-notify-on'}
           style={[s.cta, { backgroundColor: accent }]}
-          onPress={on ? onDone : () => { void setPush(ALL_ON); }}
+          onPress={on ? leave : () => { void turnOn(); }}
           activeOpacity={0.8}
           accessibilityRole="button"
         >
@@ -162,7 +180,7 @@ export function AlertsSlide({ width, languageButton, onDone }: {
             <Text style={[s.secondText, { color: dark ? palette.success : '#047857' }]} maxFontSizeMultiplier={1.2}>{t('onboarding.alertsOn')}</Text>
           </View>
         ) : (
-          <TouchableOpacity ph-label="onboarding-not-now" style={s.second} onPress={onDone} accessibilityRole="button">
+          <TouchableOpacity ph-label="onboarding-not-now" style={s.second} onPress={leave} accessibilityRole="button">
             <Text style={[s.secondText, { color: c.textSecondary }]} maxFontSizeMultiplier={1.2}>{t('onboarding.alertsNotNow')}</Text>
           </TouchableOpacity>
         )}

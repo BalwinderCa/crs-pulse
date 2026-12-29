@@ -1,5 +1,5 @@
 import React from 'react';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, Alert, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AlertsSlide } from '@/features/onboarding/components/AlertsSlide';
 import { registerForPushNotifications } from '@/services/pushService';
@@ -25,15 +25,27 @@ describe('AlertsSlide', () => {
     useDrawsStore.setState({ draws: [] });
   });
 
-  it('turns every alert on with one tap, then offers Get Started', async () => {
+  it('turns every alert on with one tap, then moves on by itself, once', async () => {
     register.mockResolvedValue({ ok: true });
     const ui = await show();
     fireEvent.press(ui.getByText('alertsTurnOn'));
     await waitFor(() => ui.getByText('alertsOn'));
     expect(usePushPrefs.getState().prefs).toEqual({ draws: true, times: true, timelines: true, views: true });
-    expect(onDone).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled(); // "Notifications are on" gets a moment
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1), { timeout: 5000 });
     fireEvent.press(ui.getByText('getStarted'));
     expect(onDone).toHaveBeenCalledTimes(1);
+  }, 20000);
+
+  it('stays on the page when the permission is refused', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    register.mockResolvedValue({ ok: false, reason: 'permission_denied' });
+    const ui = await show();
+    fireEvent.press(ui.getByText('alertsTurnOn'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    await act(async () => { await new Promise((r) => setTimeout(r, 1100)); });
+    expect(onDone).not.toHaveBeenCalled();
+    ui.getByText('alertsTurnOn');
   }, 20000);
 
   it('Not now leaves alerts off and moves on', async () => {
