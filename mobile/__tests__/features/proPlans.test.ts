@@ -22,6 +22,14 @@ describe('Pro plans', () => {
     expect(toPlans([yearly])[0]?.savePercent).toBeNull();
   });
 
+  it('says 20% off only where the yearly price was really cut', () => {
+    const at = (price: number, currencyCode: string) =>
+      toPlans([monthly, { ...yearly, product: { ...yearly.product, price, currencyCode } }])[0]?.offPercent;
+    expect(at(19.99, 'CAD')).toBe(20);
+    expect(at(24.99, 'CAD')).toBeNull(); // the old price: Android, or before December 30
+    expect(at(19.99, 'USD')).toBeNull(); // the United States still pays what it always did
+  });
+
   it('reads free trials from iOS intro prices and Android free phases, and ignores paid intros', () => {
     expect(trialDays(monthly.product)).toBe(7);
     expect(trialDays(yearly.product)).toBe(7);

@@ -24,7 +24,7 @@ const INK = { bg: '#18141A', card: '#262027', line: '#4A404B', close: '#352D36',
 // The real Canadian prices, for simulators and builds without a RevenueCat key. Never in a release build.
 const SAMPLE: PlanPackage[] = [
   { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'm', price: 3.99, priceString: 'CA$3.99' } },
-  { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 19.99, priceString: 'CA$19.99',
+  { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 19.99, priceString: 'CA$19.99', currencyCode: 'CAD',
     pricePerMonthString: 'CA$1.67' } },
   { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { identifier: 'l', price: 29.99, priceString: 'CA$29.99' } },
 ];
@@ -156,7 +156,8 @@ export default function ProScreen() {
                   <View style={s.flex}>
                     <View style={s.nameRow}>
                       <Text style={s.planName}>{t(`pro.${p.kind}`)}</Text>
-                      {p.savePercent !== null && <Text style={s.save}>{t('pro.save', { percent: p.savePercent })}</Text>}
+                      {p.offPercent !== null ? <Text style={s.save}>{t('pro.off', { percent: p.offPercent })}</Text>
+                        : p.savePercent !== null && <Text style={s.save}>{t('pro.save', { percent: p.savePercent })}</Text>}
                     </View>
                     <Text style={s.planSub}>
                       {p.kind === 'lifetime' ? t('pro.lifetimeSub')

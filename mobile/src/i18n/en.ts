@@ -243,6 +243,7 @@ const en = {
     switchLabel: 'Ads off',
     aMonth: '{{price}} a month',
     save: 'SAVE {{percent}}%',
+    off: '{{percent}}% OFF',
     buyYear: 'Get a year for {{price}}',
     buyMonth: 'Get a month for {{price}}',
     renewsYearly: 'Renews at {{price}} a year until you cancel.',

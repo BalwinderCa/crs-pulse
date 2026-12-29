@@ -253,7 +253,8 @@ const fr: TranslationKeys = {
     switchOff: 'NON',
     switchLabel: 'Publicités désactivées',
     aMonth: '{{price}} par mois',
-    save: '−{{percent}} %', // [REVIEW]
+    save: 'ÉCONOMISEZ {{percent}} %', // [REVIEW]
+    off: '−{{percent}} %', // [REVIEW]
     buyYear: 'Un an pour {{price}}',
     buyMonth: 'Un mois pour {{price}}',
     renewsYearly: 'Renouvelé à {{price}} par an jusqu’à l’annulation.',

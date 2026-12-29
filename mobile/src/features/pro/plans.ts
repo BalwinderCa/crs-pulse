@@ -6,6 +6,7 @@ export type PlanPackage = {
     identifier: string;
     price: number;
     priceString: string;
+    currencyCode?: string;
     pricePerMonthString?: string | null;
     introPrice?: { price: number; periodUnit: string; periodNumberOfUnits: number } | null;
     defaultOption?: { freePhase?: { billingPeriod: { unit: string; value: number } } | null } | null;
@@ -21,6 +22,8 @@ export type Plan = {
   price: string;
   /** "CA$2.08" for a yearly plan, so it compares with monthly. */
   perMonth: string | null;
+  /** The yearly plan's price cut, in whole percent, where the store charges less than it used to. */
+  offPercent: number | null;
   /** How much less a year costs than 12 monthly payments, in whole percent, or null when it isn't worth saying. */
   savePercent: number | null;
   /** Length of the store's free trial in days, or null when there isn't one. */
@@ -41,6 +44,18 @@ export function trialDays(p: PlanPackage['product']): number | null {
   const free = p.defaultOption?.freePhase?.billingPeriod;
   if (free) return (DAYS[free.unit] ?? 0) * free.value || null;
   return null;
+}
+
+/**
+ * What a year cost before the price cut of December 30, 2026, in each currency that was cut. A currency that isn't
+ * here, or a store still charging this price, shows no "% OFF". Remove an entry once its old price is old news.
+ */
+const YEARLY_BEFORE: Record<string, number> = { CAD: 24.99 };
+
+function offPercent({ price, currencyCode }: PlanPackage['product']): number | null {
+  const before = YEARLY_BEFORE[currencyCode ?? ''];
+  if (!before || price <= 0 || price >= before) return null;
+  return Math.round((1 - price / before) * 100) || null;
 }
 
 /** Always worked out from the store's own prices, so the badge can never claim a discount that isn't there. */
@@ -66,6 +81,7 @@ export function toPlans(packages: PlanPackage[]): Plan[] {
         kind,
         price: p.product.priceString,
         perMonth: yearly ? p.product.pricePerMonthString ?? null : null,
+        offPercent: yearly ? offPercent(p.product) : null,
         savePercent: yearly ? savePercent(packages) : null,
         trialDays: kind === 'lifetime' ? null : trialDays(p.product),
         productId: p.product.identifier,
