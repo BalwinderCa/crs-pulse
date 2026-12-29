@@ -27,7 +27,9 @@ describe('Pro plans', () => {
       toPlans([monthly, { ...yearly, product: { ...yearly.product, price, currencyCode } }])[0]?.offPercent;
     expect(at(19.99, 'CAD')).toBe(20);
     expect(at(24.99, 'CAD')).toBeNull(); // the old price: Android, or before December 30
-    expect(at(19.99, 'USD')).toBeNull(); // the United States still pays what it always did
+    expect(at(15.99, 'USD')).toBe(20);
+    expect(at(19.99, 'USD')).toBeNull(); // other countries billed in US dollars, where nothing changed
+    expect(at(15.99, 'EUR')).toBeNull();
   });
 
   it('reads free trials from iOS intro prices and Android free phases, and ignores paid intros', () => {

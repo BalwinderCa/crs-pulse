@@ -50,7 +50,7 @@ export function trialDays(p: PlanPackage['product']): number | null {
  * What a year cost before the price cut of December 30, 2026, in each currency that was cut. A currency that isn't
  * here, or a store still charging this price, shows no "% OFF". Remove an entry once its old price is old news.
  */
-const YEARLY_BEFORE: Record<string, number> = { CAD: 24.99 };
+const YEARLY_BEFORE: Record<string, number> = { CAD: 24.99, USD: 19.99 };
 
 function offPercent({ price, currencyCode }: PlanPackage['product']): number | null {
   const before = YEARLY_BEFORE[currencyCode ?? ''];

@@ -942,8 +942,8 @@ in-app reward, stated before the ad, and declining must cost nothing.
 
 Removed with it: `premiumStore`, `iapService`, the `paywall` feature, `UpgradeBanner`, the header PRO badge, and the locked "Your Plan" preview. Ads never gated on entitlement — `AdBanner` checks `MONETIZATION_ENABLED` and ad availability only — so ad behaviour is unchanged. **Do not reintroduce `react-native-iap` without first checking the Play Billing minimum**, which Google raises periodically.
 
-**Yearly price cut (App Store, Canada only, from 2026-12-30):** CA$24.99 → CA$19.99, set 2026-12-28; existing
-Canadian subscribers renew at the lower price. Every other country and Google Play are unchanged. The paywall shows
+**Yearly price cut (App Store, Canada and the US only, from 2026-12-30):** CA$24.99 → CA$19.99 and US$19.99 →
+US$15.99, set 2026-12-28; existing subscribers there renew at the lower price. Every other country and Google Play are unchanged. The paywall shows
 "20% OFF" from `YEARLY_BEFORE` in `features/pro/plans.ts` (per currency, only while the store charges less than the
 old price), else "SAVE n%" against 12 monthly payments. Remove the entry once the cut is old news. Simulators show
 sample Canadian prices (`SAMPLE` in `ProScreen.tsx`), not the store's.
