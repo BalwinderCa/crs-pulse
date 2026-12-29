@@ -642,7 +642,7 @@ export async function queueNewTimeline(
 
 type DigestRow = { id: string; program: string; aor_month: string | null };
 const PROGRAM_NAMES: Record<string, string> = {
-  cec: 'CEC', fsw: 'FSW', fst: 'FST', pnp_ee: 'PNP (Express Entry)', pnp: 'PNP', aip: 'AIP', other: 'Other program',
+  cec: 'CEC', fsw: 'FSW', fst: 'FST', pnp_ee: 'PNP Express Entry', pnp: 'PNP', aip: 'AIP', other: 'Other program',
 };
 const monthName = (ym: string) => {
   const [y, m] = ym.split('-');
@@ -806,7 +806,7 @@ export async function flushViewMilestones(
   for (const [reached, owners] of groups) {
     const tokens = owners.map((o) => o.token);
     const n = reached.toLocaleString('en-CA');
-    const r = await send(tokens, `Your timeline reached ${n} views 🎉`, `${n} people have looked at your timeline. Tap to see it.`, { type: 'community_views' });
+    const r = await send(tokens, `${n} people saw your timeline 🎉`, 'Tap to see where you stand.', { type: 'community_views' });
     if (r.unregistered.length > 0) await revokeTokens(kv, r.unregistered);
     if (r.receipts.length > 0) await storeReceipts(kv, r.receipts);
     // Expo never took these: undo the mark, so the next hour tries again.

@@ -397,7 +397,7 @@ test('view alerts: once per milestone, by day, only to owners who asked, and the
   await views(id, 60); // passed 10, 25 and 50 at once
   assert.deepEqual(await flushViewMilestones(kv, db, noon + 11 * 3600_000, send), { sent: 0 }); // 23:00
   assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 1 });
-  assert.deepEqual(sent, [{ tokens: [A], title: 'Your timeline reached 50 views 🎉', type: 'community_views' }]);
+  assert.deepEqual(sent, [{ tokens: [A], title: '50 people saw your timeline 🎉', type: 'community_views' }]);
   assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 0 });
   await call(db, 'PUT', '/community/me', { ...share, body: timeline({ alias: 'Moose' }) }); // an edit doesn't repeat it
   assert.deepEqual(await flushViewMilestones(kv, db, noon, send), { sent: 0 });
