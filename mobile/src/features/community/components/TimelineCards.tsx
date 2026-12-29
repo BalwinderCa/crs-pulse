@@ -96,7 +96,10 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
   const aor = timeline.aorMonth
     ? t('community.aorIn', { month: format(parseISO(`${timeline.aorMonth}-01`), 'MMM yyyy', { locale: i18n.language?.startsWith('fr') ? fr : enUS }) })
     : null;
-  const meta = [programLabel(timeline.program), aor].filter(Boolean).join(' · ');
+  const meta = [
+    { icon: 'briefcase-outline' as const, text: programLabel(timeline.program) },
+    ...(aor ? [{ icon: 'calendar-outline' as const, text: aor }] : []),
+  ];
   const stages = reachedIndex(timeline) + 1;
   const title = t(MILESTONE_META[now.type].labelKey);
   // A step with no stage of its own (ADR) keeps the colour of the stage they are in.
@@ -113,7 +116,7 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
   const waitText = longest
     ? t('community.longestWait', { from: nameOf(longest.from, longest.to), to: nameOf(longest.to, longest.from) }) : '';
   const waitDays = longest ? t('community.waitDays', { count: longest.days }) : '';
-  const label = [title, t('community.dayN', { n: now.day }), meta,
+  const label = [title, t('community.dayN', { n: now.day }), ...meta.map((m) => m.text),
     stages > 0 ? t('community.stageOf', { n: stages, total: STOPS.length }) : '', waitText && `${waitText}, ${waitDays}`]
     .filter(Boolean).join(', ');
 
@@ -130,7 +133,14 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
           </View>
           <View style={s.mid}>
             <Text style={[s.title, { color: c.textPrimary }]} numberOfLines={1}>{title}</Text>
-              <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
+              <View style={s.metaRow}>
+              {meta.map((m) => (
+                <View key={m.icon} style={s.metaItem}>
+                  <Ionicons name={m.icon} size={13} color={c.textMuted} />
+                  <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{m.text}</Text>
+                </View>
+              ))}
+            </View>
           </View>
           {/* With no wait to draw yet, the avatar has no bar to ride on. */}
           {!longest && <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />}
@@ -176,7 +186,9 @@ const s = StyleSheet.create({
   tileDayLong: { fontSize: 18 },
   mid: { flex: 1, minWidth: 0, gap: 6 },
   title: { fontSize: typography.md, fontWeight: typography.bold },
-  meta: { fontSize: typography.xs, fontWeight: typography.medium },
+  metaRow: { flexDirection: 'row', gap: spacing.md },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  meta: { flexShrink: 1, fontSize: typography.xs, fontWeight: typography.medium },
   track: { height: PIN + 2, marginRight: PIN / 2 },
   seg: { position: 'absolute', top: 12, height: 12, paddingRight: 2 },
   segFill: { flex: 1, borderRadius: 4 },
