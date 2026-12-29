@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '@/components/common/Logo';
+import { ProCrown } from '@/features/pro/components/ProCrown';
 import { SideMenu } from '@/features/dashboard/components/SideMenu';
 import { useNotificationsStore } from '@/features/notifications/store/notificationsStore';
 import { useHasUnseenDraw } from '@/features/notifications/useHasUnseenDraw';
@@ -129,7 +130,7 @@ export function AppHeader({ title, variant = 'tab', onBackPress, right }: Props)
             {!proPaid && purchasesAvailable() && (
               <TouchableOpacity ph-label="header-go-pro" onPress={() => navigation.navigate('Pro', { source: 'header' })} hitSlop={8}
                 style={[s.iconBtn, s.crownBtn]} accessibilityRole="button" accessibilityLabel={t('pro.goPro')}>
-                <MaterialCommunityIcons name="crown" size={30} color={accent} />
+                <ProCrown color={accent} />
                 <View style={[s.proTag, { backgroundColor: accent, borderColor: c.surfacePrimary }]}>
                   <Text style={s.proTagTxt}>{t('pro.proBadge')}</Text>
                 </View>

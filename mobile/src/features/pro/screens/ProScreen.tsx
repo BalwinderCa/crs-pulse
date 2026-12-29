@@ -15,6 +15,7 @@ import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants';
 import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, purchasesModule, restorePro, useProStore } from '@/store/proStore';
 import * as Device from 'expo-device';
 import { track } from '@/services/analyticsService';
+import { useProSeenStore } from '../proSeenStore';
 import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
 import type { RootStackParamList } from '@/types';
 
@@ -47,7 +48,7 @@ export default function ProScreen() {
 
   const source = useRoute<RouteProp<RootStackParamList, 'Pro'>>().params?.source ?? 'other';
   // Once per visit.
-  useEffect(() => { track('paywall_viewed', { source }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { track('paywall_viewed', { source }); void useProSeenStore.getState().markSeen(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (active) return;
