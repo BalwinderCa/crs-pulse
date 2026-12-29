@@ -603,3 +603,35 @@ test('the timeline digest runs on one 15-minute tick an hour', async () => {
   const { isHourlyTick } = await import('./index.ts');
   assert.deepEqual([0, 15, 30, 45].map((m) => isHourlyTick(Date.UTC(2026, 11, 28, 5, m))), [true, false, false, false]);
 });
+
+test('sendExpoPush retries a busy or unreachable Expo, and one lost chunk does not stop the rest', async () => {
+  const { sendExpoPush } = await import('./index.ts');
+  const real = globalThis.fetch;
+  const tokens = Array.from({ length: 150 }, (_, i) => `ExpoPushToken[${i}]`);
+  const ok = (init: RequestInit) => new Response(JSON.stringify({
+    data: (JSON.parse(String(init.body)) as { to: string }[]).map((m) => ({ status: 'ok', id: m.to })),
+  }));
+  let calls = 0;
+  try {
+    // Unreachable, then busy, then fine.
+    globalThis.fetch = (async (_u: string, init: RequestInit) => {
+      calls++;
+      if (calls === 1) throw new Error('network');
+      return calls === 2 ? new Response('', { status: 503 }) : ok(init);
+    }) as unknown as typeof fetch;
+    const healed = await sendExpoPush(tokens, 't', 'b', {});
+    assert.equal(calls, 4);
+    assert.equal(healed.receipts.length, 150);
+    assert.deepEqual(healed.failed, []);
+
+    // The first chunk is refused outright: not retried, and the second still goes.
+    calls = 0;
+    globalThis.fetch = (async (_u: string, init: RequestInit) => (++calls === 1 ? new Response('', { status: 400 }) : ok(init))) as unknown as typeof fetch;
+    const partial = await sendExpoPush(tokens, 't', 'b', {});
+    assert.equal(calls, 2);
+    assert.equal(partial.failed?.length, 100);
+    assert.equal(partial.receipts.length, 50);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

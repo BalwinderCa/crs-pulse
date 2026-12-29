@@ -43,7 +43,7 @@ Draw history is fetched directly from the official public JSON feed at `canada.c
 
 If you turn on any alert (new draws, processing times, shared timelines or views on your timeline), the app registers an anonymous Expo push token with our Cloudflare Worker so we can send it to you. We store the device token, the platform (iOS/Android) and which alerts you turned on. No CRS profile data is included.
 
-If you turn on the shared-timelines alert, the app also sends your device's current offset from UTC (for example, 5 hours behind), so we don't send that alert at night. It is a number of minutes, not your location or the name of your time zone. The alert lists the programs and AOR months of newly shared Community timelines, never display names.
+If you turn on the shared-timelines alert or the alert for views on your timeline, the app also sends your device's current offset from UTC (for example, 5 hours behind), so we don't send those alerts at night. It is a number of minutes, not your location or the name of your time zone. The shared-timelines alert lists the programs and AOR months of newly shared Community timelines, never display names.
 
 Earlier versions of the app had a same-AOR-month alert instead. If you turned it on, they send your AOR month (never the day), and on iOS RevenueCat's random purchase ID, so the server can check for Pro. Current versions send neither for alerts.
 
@@ -95,7 +95,7 @@ You can turn off personalised advertising in [Google's Ads Settings](https://ads
 
 ### Google AdMob (ads)
 
-The app shows banner ads served by Google AdMob. AdMob may collect device identifiers and ad-interaction data to serve and measure ads, as described in [Google's privacy policy](https://policies.google.com/privacy). On iOS, the app first asks for App Tracking Transparency permission; if you decline, ads are still shown but are not personalised using your device identifier.
+The app shows ads served by Google AdMob: cards within a page, and full-screen ads when the app opens and at some points while you use it. AdMob may collect device identifiers and ad-interaction data to serve and measure ads, as described in [Google's privacy policy](https://policies.google.com/privacy). On iOS, the app first asks for App Tracking Transparency permission; if you decline, ads are still shown but are not personalised using your device identifier.
 
 ## What we do not collect
 

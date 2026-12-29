@@ -415,3 +415,18 @@ test('view alerts: once per milestone, by day, only to owners who asked, and the
   await call(db, 'PUT', '/community/me', { ...share, viewAlerts: false }); // switched off in Settings
   assert.equal(await link(id), null);
 });
+
+test('a view alert Expo never took goes out the next hour', async () => {
+  const { flushViewMilestones } = await import('./index.ts');
+  const db = makeDb();
+  const A = 'ExpoPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
+  const kv = { getWithMetadata: async () => ({ value: 'ios', metadata: { v: 1, z: 0 } }) } as unknown as KVNamespace;
+  const noon = Date.UTC(2026, 11, 28, 12);
+  const { id } = (await call(db, 'PUT', '/community/me', { key: KEY_A, body: timeline(), push: A, viewAlerts: true })).body;
+  await db.prepare('UPDATE community_timelines SET views = 12 WHERE id = ?').bind(id).run();
+  const down = async (tokens: string[]) => ({ unregistered: [], receipts: [], failed: tokens });
+  const up = async () => ({ unregistered: [], receipts: [] });
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, down), { sent: 0 });
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, up), { sent: 1 });
+  assert.deepEqual(await flushViewMilestones(kv, db, noon, up), { sent: 0 });
+});

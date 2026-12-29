@@ -101,7 +101,7 @@ export function DrawCard({ draw, userScore }: Props) {
 
         <View style={styles.inner}>
           <View style={styles.headerRow}>
-            <Text style={styles.date}>{format(parseISO(draw.date.slice(0, 10)), 'MMMM d, yyyy')}</Text>
+            <Text style={styles.date} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{format(parseISO(draw.date.slice(0, 10)), 'MMMM d, yyyy')}</Text>
             <View style={styles.headerRight}>
               <Badge label={draw.category} variant={CATEGORY_BADGE[draw.category] ?? 'neutral'} />
               <Ionicons name="open-outline" size={14} style={styles.arrow} />

@@ -95,15 +95,36 @@ describe('usePushPrefs', () => {
     expect(await AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS)).toBe('false');
   });
 
-  it('ignores a second tap while the first is still in flight', async () => {
+  it('sends every switch tapped while the first is still in flight, together', async () => {
     const pending = deferred<{ ok: true }>();
-    register.mockReturnValue(pending.promise);
-    const first = set({ draws: true });
-    await set({ draws: false });
-    expect(register).toHaveBeenCalledTimes(1);
-    expect(unregister).not.toHaveBeenCalled();
+    register.mockReturnValueOnce(pending.promise).mockResolvedValue({ ok: true });
+    const done = set({ draws: true });
+    void set({ times: true });
+    void set({ timelines: true });
+    expect(prefs()).toEqual({ draws: true, times: true, timelines: true, views: false });
     pending.resolve({ ok: true });
-    await first;
-    expect(prefs().draws).toBe(true);
+    await done;
+    expect(register).toHaveBeenLastCalledWith(expect.objectContaining({ draws: true, times: true, timelines: true }));
+    expect(JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.PUSH_PREFS))!)).toEqual({ times: true, timelines: true, views: false });
+  });
+
+  it('ends off when a switch is turned on and straight off again', async () => {
+    register.mockResolvedValue({ ok: true });
+    const done = set({ draws: true });
+    void set({ draws: false });
+    await done;
+    expect(prefs()).toEqual(ALL_OFF);
+    expect(await AsyncStorage.getItem(STORAGE_KEYS.DRAW_NOTIFICATIONS)).not.toBe('true');
+  });
+
+  it('tells the server at the next launch about a turn-off it missed', async () => {
+    register.mockResolvedValue({ ok: true });
+    await set(ALL_ON);
+    unregister.mockResolvedValue(false); // offline
+    await set(ALL_OFF);
+    expect(prefs()).toEqual(ALL_OFF);
+    unregister.mockClear();
+    await usePushPrefs.getState().load();
+    expect(unregister).toHaveBeenCalledTimes(1);
   });
 });

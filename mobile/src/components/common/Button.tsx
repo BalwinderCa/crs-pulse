@@ -48,9 +48,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
   },
-  content: { flexDirection: 'row', alignItems: 'center' },
+  content: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
   iconWrap: { marginRight: spacing.sm },
-  text: { fontWeight: typography.bold, letterSpacing: 0.3 },
+  text: { flexShrink: 1, fontWeight: typography.bold, letterSpacing: 0.3 },
 });
 
 export function Button({
@@ -95,7 +95,8 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {icon && <View style={styles.iconWrap}>{icon}</View>}
-          <Text style={[styles.text, { color: v.text, fontSize: s.fontSize }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.4}
+            style={[styles.text, { color: v.text, fontSize: s.fontSize }]}>
             {title}
           </Text>
         </View>

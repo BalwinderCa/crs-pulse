@@ -118,11 +118,13 @@ export async function unregisterPushNotifications(): Promise<boolean> {
   try {
     const token = await AsyncStorage.getItem(STORAGE_KEYS.PUSH_TOKEN);
     if (token) {
-      await fetch(`${pushUrl}/revoke`, {
+      const res = await fetch(`${pushUrl}/revoke`, {
         method: 'DELETE',
         headers: buildPushHeaders(),
         body: JSON.stringify({ token }),
       });
+      // Keep the token, so it can be tried again: forgetting it now would leave the alerts coming.
+      if (!res.ok) throw new Error(`revoke ${res.status}`);
       await AsyncStorage.removeItem(STORAGE_KEYS.PUSH_TOKEN);
     }
     return true;

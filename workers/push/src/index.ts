@@ -262,6 +262,25 @@ interface SendResult {
   unregistered: string[];
   /** Ticket ids for accepted messages, mapped to their token, for later receipt polling. */
   receipts: { id: string; token: string }[];
+  /** Tokens whose request to Expo failed even after retries. */
+  failed?: string[];
+}
+
+/** One request to Expo, tried up to three times. Null when it never went through. */
+async function postToExpo(messages: unknown[]): Promise<Response | null> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch(EXPO_PUSH_URL, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(messages),
+    }).catch(() => null);
+    if (res?.ok) return res;
+    console.log(`expo_push_failed attempt=${attempt} status=${res?.status ?? 'network'}`);
+    // A bad request stays bad; only a busy or unreachable Expo is worth another try.
+    if (res && res.status !== 429 && res.status < 500) return null;
+    if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 500));
+  }
+  return null;
 }
 
 /**
@@ -271,7 +290,7 @@ interface SendResult {
  * (the common `DeviceNotRegistered` case) only surface later in the receipt and
  * are pruned by the receipt poll.
  */
-async function sendExpoPush(
+export async function sendExpoPush(
   tokens: string[],
   title: string,
   body: string,
@@ -279,6 +298,7 @@ async function sendExpoPush(
 ): Promise<SendResult> {
   const unregistered: string[] = [];
   const receipts: { id: string; token: string }[] = [];
+  const failed: string[] = [];
 
   for (let i = 0; i < tokens.length; i += 100) {
     const chunk = tokens.slice(i, i + 100);
@@ -291,13 +311,12 @@ async function sendExpoPush(
       priority: 'high',
     }));
 
-    const res = await fetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(messages),
-    });
-
-    if (!res.ok) continue;
+    // One failed chunk must not cost everyone after it their alert.
+    const res = await postToExpo(messages);
+    if (!res) {
+      failed.push(...chunk);
+      continue;
+    }
 
     try {
       const payload = (await res.json()) as { data?: ExpoTicket[] };
@@ -316,7 +335,7 @@ async function sendExpoPush(
     }
   }
 
-  return { unregistered, receipts };
+  return { unregistered, receipts, failed };
 }
 
 /**
@@ -767,7 +786,7 @@ export async function flushViewMilestones(
     .prepare('SELECT id, views, views_notified, push_token FROM community_timelines WHERE push_token IS NOT NULL AND hidden = 0 AND views >= ? AND views > views_notified')
     .bind(VIEW_MILESTONES[0]!).all<{ id: string; views: number; views_notified: number; push_token: string }>();
   // Owners reaching the same milestone share one send: the text is the same.
-  const groups = new Map<number, string[]>();
+  const groups = new Map<number, { id: string; before: number; token: string }[]>();
   for (const r of results) {
     const reached = viewMilestone(r.views);
     if (reached <= r.views_notified) continue;
@@ -780,17 +799,22 @@ export async function flushViewMilestones(
     if (device.prefs?.v !== 1 || !isAwake(now, device.prefs.z)) continue;
     // Marked before sending, so a failure part-way can't send the same one twice.
     await db.prepare('UPDATE community_timelines SET views_notified = ? WHERE id = ?').bind(reached, r.id).run();
-    groups.set(reached, [...(groups.get(reached) ?? []), r.push_token]);
+    groups.set(reached, [...(groups.get(reached) ?? []), { id: r.id, before: r.views_notified, token: r.push_token }]);
   }
 
   let sent = 0;
-  for (const [reached, tokens] of groups) {
+  for (const [reached, owners] of groups) {
+    const tokens = owners.map((o) => o.token);
     const n = reached.toLocaleString('en-CA');
     const r = await send(tokens, `Your timeline reached ${n} views 🎉`, `${n} people have looked at your timeline. Tap to see it.`, { type: 'community_views' });
     if (r.unregistered.length > 0) await revokeTokens(kv, r.unregistered);
     if (r.receipts.length > 0) await storeReceipts(kv, r.receipts);
+    // Expo never took these: undo the mark, so the next hour tries again.
+    for (const o of owners.filter((x) => r.failed?.includes(x.token))) {
+      await db.prepare('UPDATE community_timelines SET views_notified = ? WHERE id = ?').bind(o.before, o.id).run();
+    }
     await logPush(db, { kind: 'community', label: `Reached ${n} views`, targeted: tokens.length, accepted: r.receipts.length, rejected: r.unregistered.length });
-    sent += tokens.length;
+    sent += tokens.length - (r.failed?.length ?? 0);
   }
   return { sent };
 }

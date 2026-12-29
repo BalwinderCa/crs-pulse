@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Text } from '@/components/common/AppText';
+import { FONT_SCALE_CAP, Text } from '@/components/common/AppText';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -207,6 +207,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
             <>
               <Text style={[s.fieldLabel, { color: c.textMuted, marginTop: spacing.lg }]}>{t('timeline.fieldLabel')}</Text>
               <TextInput
+                maxFontSizeMultiplier={FONT_SCALE_CAP}
                 style={[s.input, { backgroundColor: c.surfaceCard, borderColor: c.border, color: c.textPrimary }]}
                 placeholder={t('timeline.labelPlaceholder')}
                 placeholderTextColor={c.textMuted}
@@ -221,6 +222,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
                 onPress={() => emojiInputRef.current?.focus()}
               >
                 <TextInput
+                  maxFontSizeMultiplier={FONT_SCALE_CAP}
                   ref={emojiInputRef}
                   style={[s.emojiPickerInput, { color: c.textPrimary, borderColor: customEmoji ? accent : c.border }]}
                   value={customEmoji}
@@ -289,6 +291,7 @@ function AddMilestoneModal({ visible, onClose, editing }: {
           {/* Note */}
           <Text style={[s.fieldLabel, { color: c.textMuted, marginTop: spacing.lg }]}>{t('timeline.fieldNote')}</Text>
           <TextInput
+            maxFontSizeMultiplier={FONT_SCALE_CAP}
             style={[s.noteInput, { backgroundColor: c.surfaceCard, borderColor: c.border, color: c.textPrimary }]}
             placeholder={t('timeline.notePlaceholder')}
             placeholderTextColor={c.textMuted}

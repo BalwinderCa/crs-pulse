@@ -944,8 +944,8 @@ Removed with it: `premiumStore`, `iapService`, the `paywall` feature, `UpgradeBa
 
 **Yearly price cut (App Store, Canada and the US only, from 2026-12-30):** CA$24.99 → CA$19.99 and US$19.99 →
 US$15.99, set 2026-12-28; existing subscribers there renew at the lower price. Every other country and Google Play are unchanged. The paywall shows
-"20% OFF" from `YEARLY_BEFORE` in `features/pro/plans.ts` (per currency, only while the store charges less than the
-old price), else "SAVE n%" against 12 monthly payments. Remove the entry once the cut is old news. Simulators show
+"20% OFF" from `YEARLY_CUT` in `features/pro/plans.ts` (per currency, only while the store charges exactly
+the new price), else "SAVE n%" against 12 monthly payments. Remove the entry once the cut is old news. Simulators show
 sample Canadian prices (`SAMPLE` in `ProScreen.tsx`), not the store's.
 
 ### Testing

@@ -80,7 +80,7 @@ export function AppHeader({ title, variant = 'tab', onBackPress, right }: Props)
           >
             <Ionicons name="chevron-back" size={26} color={c.textPrimary} />
           </TouchableOpacity>
-          <Text style={[s.stackTitle, { color: c.textPrimary }]} numberOfLines={1}>
+          <Text style={[s.stackTitle, { color: c.textPrimary }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {title}
           </Text>
           <View style={[s.stackSide, s.stackRight]}>{right}</View>
@@ -101,7 +101,7 @@ export function AppHeader({ title, variant = 'tab', onBackPress, right }: Props)
                 <View style={[s.badge, s.menuBadge, { backgroundColor: palette.danger }]} />
               )}
             </TouchableOpacity>
-            <Text style={[s.titleText, { color: c.textMuted }]} numberOfLines={1}>
+            <Text style={[s.titleText, { color: c.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
               {t('common.menu')}
             </Text>
           </View>
@@ -132,7 +132,7 @@ export function AppHeader({ title, variant = 'tab', onBackPress, right }: Props)
                 style={[s.iconBtn, s.crownBtn]} accessibilityRole="button" accessibilityLabel={t('pro.goPro')}>
                 <ProCrown color={accent} />
                 <View style={[s.proTag, { backgroundColor: accent, borderColor: c.surfacePrimary }]}>
-                  <Text style={s.proTagTxt}>{t('pro.proBadge')}</Text>
+                  <Text style={s.proTagTxt} maxFontSizeMultiplier={1}>{t('pro.proBadge')}</Text>
                 </View>
               </TouchableOpacity>
             )}

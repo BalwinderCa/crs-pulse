@@ -29,7 +29,7 @@ const fr: TranslationKeys = {
     alertDrawFallback: 'Voyez la catégorie et le seuil',
     alertTimes: 'Délais mis à jour',
     alertTimesBody: 'Voyez votre dernière estimation',
-    alertTimeline: '3 chronologies partagées',
+    alertTimeline: '3 chronologies',
     alertTimelineBody: 'CEC, PCP et 1 autre',
     alertNow: 'maintenant',
     alertHours: 'il y a 2 h',
@@ -167,7 +167,7 @@ const fr: TranslationKeys = {
     // [REVIEW]
     resetHint: 'Efface tout ce que vous avez saisi dans l’application, désactive vos alertes et retire votre chronologie partagée de la communauté. Cette action est irréversible.',
     resetTitle: 'Réinitialiser toutes les données',
-    resetMsg: 'Ceci efface définitivement votre profil CRS, la demande suivie, les jalons de la chronologie, la progression des listes de contrôle et les paramètres de notification sur cet appareil. Cette action est irréversible.',
+    resetMsg: 'Ceci efface définitivement votre profil CRS, la demande suivie, les jalons de la chronologie, la progression des listes de contrôle et les paramètres de notification sur cet appareil, et retire votre chronologie partagée de la communauté. Cette action est irréversible.',
     cancel: 'Annuler',
     resetEverything: 'Tout réinitialiser',
     resetSuccess: 'Toutes les données ont été réinitialisées.',
@@ -1170,11 +1170,11 @@ Merci de faire confiance à CRS Pulse dans votre parcours d’immigration. Conti
 
 Toutes les données que vous saisissez (âge, études, résultats linguistiques, expérience de travail) sont stockées localement sur votre appareil uniquement. Nous ne collectons, ne transmettons ni ne partageons jamais avec qui que ce soit les informations de profil que vous saisissez.
 
-Les notifications push (si activées) enregistrent votre appareil auprès de notre serveur afin de vous envoyer les alertes que vous avez activées. Aucune donnée de profil personnelle n’est envoyée — seulement un jeton d’appareil anonyme, vos choix d’alertes et, pour l’alerte des chronologies partagées, votre décalage par rapport à l’UTC afin qu’elle reste silencieuse la nuit.
+Les notifications push (si activées) enregistrent votre appareil auprès de notre serveur afin de vous envoyer les alertes que vous avez activées. Aucune donnée de profil personnelle n’est envoyée — seulement un jeton d’appareil anonyme, vos choix d’alertes et, pour les deux alertes de chronologie, votre décalage par rapport à l’UTC afin qu’elles restent silencieuses la nuit. Si vous partagez une chronologie et gardez l’alerte de ses vues activée, ce jeton est conservé avec votre chronologie partagée afin de vous prévenir lorsqu’elle atteint un certain nombre de vues.
 
 L’historique des tirages est récupéré directement du flux de données public officiel d’IRCC (canada.ca) et mis en cache sur l’appareil pour une utilisation hors ligne.
 
-CRS Pulse est gratuit et financé par la publicité : les bannières sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Sur iPhone, Pro, facultatif (abonnement ou achat unique), retire les publicités; Pro n’est pas encore offert sur Android.
+CRS Pulse est gratuit et financé par la publicité, parfois en plein écran : les annonces sont diffusées par Google AdMob, qui peut utiliser un identifiant d’appareil pour diffuser et mesurer les publicités (sur iOS, uniquement avec votre consentement via App Tracking Transparency). Sur iPhone, Pro, facultatif (abonnement ou achat unique), retire les publicités; Pro n’est pas encore offert sur Android.
 
 Des statistiques d’utilisation anonymes (PostHog) nous indiquent quels écrans et fonctionnalités sont utilisés, jamais vos scores ni votre profil.
 

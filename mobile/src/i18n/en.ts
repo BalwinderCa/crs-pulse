@@ -158,7 +158,7 @@ const en = {
     resetAllData: 'Reset All Data',
     resetHint: 'Erases everything you’ve entered in the app, turns off your alerts and removes your shared timeline from Community. This can’t be undone.',
     resetTitle: 'Reset All Data',
-    resetMsg: 'This permanently erases your CRS profile, tracked application, timeline milestones, checklist progress, and notification settings on this device. This cannot be undone.',
+    resetMsg: 'This permanently erases your CRS profile, tracked application, timeline milestones, checklist progress, and notification settings on this device, and removes your shared timeline from Community. This cannot be undone.',
     cancel: 'Cancel',
     resetEverything: 'Reset Everything',
     resetSuccess: 'All data reset.',
@@ -1157,11 +1157,11 @@ Thank you for trusting CRS Pulse on your immigration journey. Keep going — Can
 
 All data you enter (age, education, language scores, work experience) is stored locally on your device only. We never collect, transmit, or share the profile information you enter with anyone.
 
-Push notifications (if enabled) register your device with our server so we can send the alerts you turned on. No personal profile data is sent — only an anonymous device token, your alert choices and, for the shared-timelines alert, your offset from UTC so it stays quiet at night.
+Push notifications (if enabled) register your device with our server so we can send the alerts you turned on. No personal profile data is sent — only an anonymous device token, your alert choices and, for the two timeline alerts, your offset from UTC so they stay quiet at night. If you share a timeline and keep its views alert on, that token is stored with your shared timeline so we can tell you when it reaches a number of views.
 
 Draw history is fetched directly from the official IRCC public data feed (canada.ca) and cached on-device for offline use.
 
-CRS Pulse is free and supported by banner ads: ads are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). On iPhone, an optional Pro subscription or one-time purchase removes ads; Android has no Pro yet.
+CRS Pulse is free and supported by ads, some of them full screen: they are served by Google AdMob, which may use a device identifier to deliver and measure ads (on iOS, only with your App Tracking Transparency consent). On iPhone, an optional Pro subscription or one-time purchase removes ads; Android has no Pro yet.
 
 Anonymous usage analytics (PostHog) show us which screens and features are used, never your scores or profile.
 

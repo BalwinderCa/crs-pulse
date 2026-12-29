@@ -47,15 +47,19 @@ export function trialDays(p: PlanPackage['product']): number | null {
 }
 
 /**
- * What a year cost before the price cut of December 30, 2026, in each currency that was cut. A currency that isn't
- * here, or a store still charging this price, shows no "% OFF". Remove an entry once its old price is old news.
+ * The yearly price cut of December 30, 2026 (Canada and the United States). Only a store charging exactly the new
+ * price shows "% OFF", since many other countries are billed in US dollars at prices of their own. Remove an entry
+ * once its old price is old news.
  */
-const YEARLY_BEFORE: Record<string, number> = { CAD: 24.99, USD: 19.99 };
+const YEARLY_CUT: Record<string, { before: number; now: number }> = {
+  CAD: { before: 24.99, now: 19.99 },
+  USD: { before: 19.99, now: 15.99 },
+};
 
 function offPercent({ price, currencyCode }: PlanPackage['product']): number | null {
-  const before = YEARLY_BEFORE[currencyCode ?? ''];
-  if (!before || price <= 0 || price >= before) return null;
-  return Math.round((1 - price / before) * 100) || null;
+  const cut = YEARLY_CUT[currencyCode ?? ''];
+  if (!cut || Math.abs(price - cut.now) > 0.001) return null;
+  return Math.round((1 - cut.now / cut.before) * 100);
 }
 
 /** Always worked out from the store's own prices, so the badge can never claim a discount that isn't there. */

@@ -91,7 +91,38 @@ type PushPrefsStore = {
   set: (change: Partial<PushPrefs>) => Promise<void>;
 };
 
-let busy = false;
+/** The change being sent, if any. */
+let running: Promise<void> | null = null;
+/** The launch-time sync. A change waits for it, so a late revoke can't undo a switch just turned on. */
+let launchSync: Promise<unknown> = Promise.resolve();
+
+/** Sends one set of choices to the server and saves it. False when it was refused, after saying why. */
+async function apply(next: PushPrefs, prev: PushPrefs): Promise<boolean> {
+  if (anyOn(next)) {
+    const result = await register(next);
+    if (!result.ok) {
+      track('push_enable_failed', { reason: result.reason });
+      if (result.reason === 'permission_denied') {
+        Alert.alert(i18n.t('common.notificationsDisabled'), i18n.t('common.notifPermissionDenied'), [
+          { text: i18n.t('common.cancel'), style: 'cancel' },
+          { text: i18n.t('common.openSettings'), onPress: () => Linking.openSettings() },
+        ]);
+      } else {
+        Alert.alert(i18n.t('common.notificationsUnavailable'), i18n.t(failureKey(result.reason)));
+      }
+      return false;
+    }
+  } else {
+    // Off is always respected. If the server couldn't be told (offline), the token is kept and `load` tells it later.
+    await unregisterPushNotifications();
+  }
+  if (anyOn(next) !== anyOn(prev)) track(anyOn(next) ? 'push_enabled' : 'push_disabled');
+  await AsyncStorage.multiSet([
+    [STORAGE_KEYS.DRAW_NOTIFICATIONS, next.draws ? 'true' : 'false'],
+    [STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: next.times, timelines: next.timelines, views: next.views })],
+  ]);
+  return true;
+}
 
 export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
   prefs: ALL_OFF,
@@ -102,7 +133,9 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
     try {
       const prefs = await readPrefs();
       setState({ prefs, savedViews: prefs.views });
-      if (anyOn(prefs)) await register(prefs);
+      // Off: finishes a turn-off the server never heard about. Does nothing when there is no token.
+      launchSync = Promise.resolve(anyOn(prefs) ? register(prefs) : unregisterPushNotifications()).catch(() => {});
+      await launchSync;
     } catch {
       // keep ALL_OFF
     } finally {
@@ -111,44 +144,32 @@ export const usePushPrefs = create<PushPrefsStore>((setState, get) => ({
   },
 
   // Flip at once and do the push (un)registration behind it: the token fetch +
-  // worker round trip took long enough that the toggle seemed to hang. A failed
-  // enable flips back and explains why.
-  set: async (change) => {
-    if (busy) return;
-    busy = true;
-    const prev = get().prefs;
-    const next = { ...prev, ...change };
-    setState({ prefs: next });
-    try {
-      if (anyOn(next)) {
-        const result = await register(next);
-        if (!result.ok) {
-          setState({ prefs: prev });
-          track('push_enable_failed', { reason: result.reason });
-          if (result.reason === 'permission_denied') {
-            Alert.alert(i18n.t('common.notificationsDisabled'), i18n.t('common.notifPermissionDenied'), [
-              { text: i18n.t('common.cancel'), style: 'cancel' },
-              { text: i18n.t('common.openSettings'), onPress: () => Linking.openSettings() },
-            ]);
-          } else {
-            Alert.alert(i18n.t('common.notificationsUnavailable'), i18n.t(failureKey(result.reason)));
+  // worker round trip took long enough that the toggle seemed to hang. Taps made
+  // meanwhile are sent together afterwards. A failed enable flips back to what
+  // the server last accepted and explains why.
+  set: (change) => {
+    let accepted = get().prefs;
+    setState({ prefs: { ...accepted, ...change } });
+    running ??= (async () => {
+      try {
+        await launchSync;
+        let next: PushPrefs;
+        do {
+          next = get().prefs;
+          if (!(await apply(next, accepted))) {
+            setState({ prefs: accepted });
+            return;
           }
-          return;
-        }
-      } else {
-        await unregisterPushNotifications();
+          accepted = next;
+          setState({ savedViews: next.views });
+        } while (get().prefs !== next);
+      } catch {
+        setState({ prefs: accepted }); // unexpected throw: show the state we actually have
+      } finally {
+        running = null;
       }
-      if (anyOn(next) !== anyOn(prev)) track(anyOn(next) ? 'push_enabled' : 'push_disabled');
-      await AsyncStorage.multiSet([
-        [STORAGE_KEYS.DRAW_NOTIFICATIONS, next.draws ? 'true' : 'false'],
-        [STORAGE_KEYS.PUSH_PREFS, JSON.stringify({ times: next.times, timelines: next.timelines, views: next.views })],
-      ]);
-      setState({ savedViews: next.views });
-    } catch {
-      setState({ prefs: prev }); // unexpected throw: show the state we actually have
-    } finally {
-      busy = false;
-    }
+    })();
+    return running;
   },
 }));
 

@@ -7,7 +7,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Text } from '@/components/common/AppText';
+import { FONT_SCALE_CAP, Text } from '@/components/common/AppText';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { palette, borderRadius, typography, spacing } from '@/theme';
@@ -79,6 +79,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         )}
 
         <TextInput
+          maxFontSizeMultiplier={FONT_SCALE_CAP}
           ref={ref}
           style={[styles.input, style]}
           placeholderTextColor={palette.gray400}

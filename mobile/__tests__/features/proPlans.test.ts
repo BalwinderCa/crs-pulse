@@ -29,6 +29,7 @@ describe('Pro plans', () => {
     expect(at(24.99, 'CAD')).toBeNull(); // the old price: Android, or before December 30
     expect(at(15.99, 'USD')).toBe(20);
     expect(at(19.99, 'USD')).toBeNull(); // other countries billed in US dollars, where nothing changed
+    expect(at(17.99, 'USD')).toBeNull();
     expect(at(15.99, 'EUR')).toBeNull();
   });
 
