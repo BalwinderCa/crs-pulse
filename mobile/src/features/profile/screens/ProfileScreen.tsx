@@ -15,6 +15,7 @@ import { resetAllData } from '@/utils/resetAllData';
 import { prepareResetAd, showResetAd } from '@/services/adsService';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
+import { AdBanner } from '@/components/common/AdBanner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { SkeletonCard } from '@/components/common/SkeletonCard';
 import { ScreenWrapper } from '@/components/layout/ScreenWrapper';
@@ -438,6 +439,9 @@ export default function ProfileScreen() {
           fullWidth
         />
       </Card>
+
+      {/* Last on the page, below Reset All Data. */}
+      <AdBanner />
 
       <ConfirmDialog
         visible={confirmReset}
