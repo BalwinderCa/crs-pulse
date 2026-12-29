@@ -961,8 +961,10 @@ replacement is **build 82**, tag `ios-build-1.0.22-b2` (GitHub run 52593369034, 
 `crspulse_pro_lifetime` (purchase option `lifetime`, CA$29.99, US$20.99 by Google's conversion, against US$22.99 on the App Store), imported
 in RevenueCat as non-consumable, attached to `pro` and to `$rc_lifetime`; Play yearly cut to CA$19.99 / US$15.99, other
 countries unchanged. The "20% OFF" badge is iOS only, since nobody on Android was ever charged the old price. Android store
-build: versionCode **39** (EAS `3606c38c`, from `c8b686c`), sent to Alpha with the `alpha` submit profile and in Google's review from 2026-12-29. No Android purchase
-has been tested yet. `eas build --profile device-test --platform android` makes
+build: versionCode **39** (EAS `3606c38c`, from `c8b686c`), sent to Alpha with the `alpha` submit profile and in Google's review from 2026-12-29. **Lifetime was
+bought on 39 from Alpha on the developer's S23 on 2026-12-29 (licence-tester test purchase): it worked and the ads went away.** Monthly,
+yearly and restore are untested on Android. Builds from `09be536`: iOS **83** (tag `ios-build-1.0.22-b3`, in TestFlight) and Android **40**
+(EAS `5164f707`, for Alpha). `eas build --profile device-test --platform android` makes
 an APK with Google's test ads and no analytics (one is on the developer's Galaxy S23, sideloaded).
 
 ### Testing
