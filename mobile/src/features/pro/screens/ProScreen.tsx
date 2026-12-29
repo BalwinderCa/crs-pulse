@@ -13,6 +13,7 @@ import { palette, spacing, typography } from '@/theme';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/constants';
 import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable, purchasesModule, restorePro, useProStore } from '@/store/proStore';
+import * as Device from 'expo-device';
 import { track } from '@/services/analyticsService';
 import { purchaseFailure, toPlans, type PlanPackage } from '../plans';
 import type { RootStackParamList } from '@/types';
@@ -20,7 +21,7 @@ import type { RootStackParamList } from '@/types';
 /** Always dark, in both themes: the giant "Ads OFF" switch is the page. The user's accent marks the plan and the button. */
 const INK = { bg: '#18141A', card: '#262027', line: '#4A404B', close: '#352D36', muted: '#BDB2B9' };
 
-// Development builds have no RevenueCat key: sample plans so the design can be reviewed. Never in a release build.
+// The real Canadian prices, for simulators and builds without a RevenueCat key. Never in a release build.
 const SAMPLE: PlanPackage[] = [
   { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'm', price: 3.99, priceString: 'CA$3.99' } },
   { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'y', price: 24.99, priceString: 'CA$24.99',
@@ -51,7 +52,9 @@ export default function ProScreen() {
   useEffect(() => {
     if (active) return;
     const P = purchasesModule();
-    if (!P) { if (__DEV__) setPackages(SAMPLE); return; }
+    // A simulator has no Apple account, so the App Store would quote it US prices.
+    if (__DEV__ && (!P || !Device.isDevice)) { setPackages(SAMPLE); return; }
+    if (!P) return;
     P.getOfferings()
       .then(async (o) => {
         const list = (o.current?.availablePackages ?? []) as unknown as PlanPackage[];
