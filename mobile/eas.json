@@ -71,6 +71,17 @@
         "buildType": "apk"
       }
     },
+    "device-test": {
+      "extends": "production-apk",
+      "env": {
+        "GOOGLE_ADMOB_ANDROID_APP_ID": "ca-app-pub-3940256099942544~3347511713",
+        "EXPO_PUBLIC_ADMOB_BANNER_ANDROID": "ca-app-pub-3940256099942544/9214589741",
+        "EXPO_PUBLIC_ADMOB_NATIVE_ANDROID": "ca-app-pub-3940256099942544/2247696110",
+        "EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID": "ca-app-pub-3940256099942544/9257395921",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID": "ca-app-pub-3940256099942544/1033173712",
+        "EXPO_PUBLIC_POSTHOG_KEY": " "
+      }
+    },
     "preview-simulator": {
       "extends": "preview",
       "ios": {
