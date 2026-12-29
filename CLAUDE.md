@@ -822,12 +822,13 @@ device (`recordTimelineView`; the list of ids stays on the phone, `COMMUNITY_VIE
 Views column. Never store or log who viewed. **Release order:** D1 migration `0005_community_views.sql`, then the worker, then
 the policy and dashboard (merge to main), then the app: a view sent to an older worker gets a 404 and is lost.
 
-**View alerts (built 2026-12-28, not deployed):** "Your timeline reached 50 views" to the owner at 10, 25, 50, 100, 200, 500,
+**View alerts (built 2026-12-28; migration and worker live 2026-12-29 UTC, version `24e25375` from `da4bc46`, previous
+`59a30168`; app and policy still on the branch):** "Your timeline reached 50 views" to the owner at 10, 25, 50, 100, 200, 500,
 1,000, 2,000, then every 1,000 (`flushViewMilestones`, hourly, never 22:00-08:00, only the highest when several passed). The
 fourth Settings alert `views` (KV metadata `v`; on by default for anyone with an alert on). `PUT /community/me` with
 `X-View-Alerts: 1` stores the push token in `community_timelines.push_token`; any PUT without it, `/revoke` or Stop sharing
-clears it. Never return that column from any route, dashboard included. **Run D1 migration `0006_view_alerts.sql` before deploying
-the worker** (its PUT writes the new column, so sharing breaks without it). Then the policy, then the app.
+clears it. Never return that column from any route, dashboard included. The policy must be live before
+the app release.
 
 **COPR on the wire:** builds without the COPR type crash on an unknown step, so the worker returns `COPR`
 only to requests with `?copr=1` and sends it as `Final Decision` to everyone else. Any new milestone type
@@ -868,7 +869,7 @@ only 1.0.21 installs; 1.0.20 installs need a checkout of 1.0.20.
   `xcrun devicectl device install app`; it installs beside the real app and Pro purchases don't work in it.
 
 **Free timeline digest + new onboarding (built 2026-12-27 on branch `feature/onboarding-timeline-digest`; app not merged or
-released; worker live 2026-12-28 UTC as version `80f6b6ee`, deployed from the branch at `f892b59`, previous `8d0bc67c`; now `59a30168`, from `19a0e94`).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
+released; worker live 2026-12-28 UTC as version `80f6b6ee`, deployed from the branch at `f892b59`, previous `8d0bc67c`; now `24e25375`, from `da4bc46`).** The Settings alert "Same AOR month" (Pro) became **Shared timelines**, free: a digest of every first share, sent by
 `flushTimelineDigest` on the first cron tick of each hour, never 22:00-08:00 on the device's clock (the 08:00 one covers the night).
 The app registers `{ draws, times, timelines, utcOffset }` (KV metadata `c`, `z`); builds that send `aorMonth` keep the old
 AOR-month digest. Until the branch is merged, a worker deploy from `main` would remove the digest. The policy and Terms go
