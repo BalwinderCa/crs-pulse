@@ -143,7 +143,10 @@ export default function ProfileScreen() {
     }
     // Not awaited, so the dialog is never left busy behind the ad; the message follows the ad.
     afterReset.current = () => {
-      void showResetAd().then(() => Toast.show({ type: 'success', text1: i18n.t('profile.resetSuccess') }));
+      void showResetAd().then(() => Toast.show({
+        type: 'success', text1: i18n.t('profile.resetSuccess'),
+        ...(anyOn(usePushPrefs.getState().prefs) ? { text2: i18n.t('profile.resetAlertsKept') } : {}),
+      }));
     };
     // Android has no dismiss event and doesn't need one; on iOS this is only a fallback.
     setTimeout(runAfterReset, Platform.OS === 'ios' ? 3000 : 300);

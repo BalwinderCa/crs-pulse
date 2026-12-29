@@ -108,7 +108,7 @@ The app shows ads served by Google AdMob: cards within a page, and full-screen a
 
 ## Data retention
 
-Local data persists until you uninstall the app or use Reset in Settings. Push tokens are removed when you disable notifications or revoke via the worker API. Anonymous analytics events, including the IP address and approximate location stored with them, are retained by PostHog under its standard retention. A shared Community timeline, and any reports about it, are kept until you stop sharing or reset the app. We do not retain any other off-device data.
+Local data persists until you uninstall the app or use Reset in Settings. Reset keeps your notification choices; turn alerts off in Settings to remove your push token. Push tokens are removed when you disable notifications or revoke via the worker API. Anonymous analytics events, including the IP address and approximate location stored with them, are retained by PostHog under its standard retention. A shared Community timeline, and any reports about it, are kept until you stop sharing or reset the app. We do not retain any other off-device data.
 
 ## Children's privacy
 

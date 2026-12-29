@@ -953,7 +953,11 @@ after an independent pre-release test. Worker live 2026-12-29 UTC as `66679052` 
 requests are retried and view alerts read "50 people saw your timeline 🎉". **Before releasing the app:** open the build on
 a device, buy Lifetime with a sandbox account (it must show CA$29.99), merge the branch to main so the policy, Terms and
 dashboard are live, and submit `crspulse_pro_lifetime` with the version. Store text is in
-`mobile/store/app-store-metadata.md`. No Android 1.0.22 build exists.
+`mobile/store/app-store-metadata.md`. iOS **build 81** (from tag
+`ios-build-1.0.22`) is in TestFlight but **predates two later changes, so don't submit it**: Home opens by itself after alerts
+are turned on in onboarding, and Reset All Data keeps the alert choices and push registration (its message says so). The next
+tag is `ios-build-1.0.22-b2`. No Android 1.0.22 store build exists; `eas build --profile device-test --platform android` makes
+an APK with Google's test ads and no analytics (one is on the developer's Galaxy S23, sideloaded).
 
 ### Testing
 
