@@ -215,7 +215,7 @@ export function CommunityFeed({ contentContainerStyle, fromAlert }: {
   );
 }
 
-function Gap() { return <View style={{ height: 10 }} />; }
+function Gap() { return <View style={{ height: spacing.sm }} />; }
 
 const s = StyleSheet.create({
   wrap: { paddingTop: spacing.sm },

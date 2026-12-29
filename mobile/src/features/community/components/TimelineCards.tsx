@@ -69,7 +69,7 @@ export function Avatar({ alias, avatar, size = 42 }: { alias: string; avatar?: s
   );
 }
 
-// Solid stage colours for the wait bar; they read on both light and dark cards.
+// Solid stage colours for the wait bar and the card's left edge; they read on both light and dark cards.
 const BAR: Record<Stop, string> = {
   ita: '#3B82F6', aor: '#3B82F6', bio: '#22A559', medical: '#22A559', ppr: '#E08A00', decision: '#DC2626',
 };
@@ -77,12 +77,12 @@ const BAR: Record<Stop, string> = {
 /** Every card's bar shares this scale, so lengths compare; later days sit at its end. */
 const SCALE_DAYS = 200;
 const PIN = 34;
-const CARD_PAD = 12;
 const at = (day: number) => (Math.min(day, SCALE_DAYS) / SCALE_DAYS) * 100;
 
 /**
  * One shared timeline as a card: the day they are on, their latest step and who they
  * are, then their waits on the shared day scale with the longest one picked out.
+ * The frame matches DrawCard, with the left edge in the colour of their stage.
  */
 export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; onPress?: () => void }) {
   const c = useColors();
@@ -100,7 +100,8 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
   const stages = reachedIndex(timeline) + 1;
   const title = t(MILESTONE_META[now.type].labelKey);
   // A step with no stage of its own (ADR) keeps the colour of the stage they are in.
-  const st = tone(stopOf(now.type) ? now.type : [...timeline.steps].reverse().find((x) => stopOf(x.type))?.type ?? now.type);
+  const stageType = stopOf(now.type) ? now.type : [...timeline.steps].reverse().find((x) => stopOf(x.type))?.type ?? now.type;
+  const st = tone(stageType);
 
   const waits = stageWaits(timeline);
   const longest = longestWait(waits);
@@ -118,44 +119,47 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
 
   return (
     <TouchableOpacity ph-label="community-row" activeOpacity={0.8} onPress={onPress} disabled={!onPress}
-      style={[s.card, { backgroundColor: c.surfaceCard }]} accessibilityRole={onPress ? 'button' : undefined}
+      style={[s.card, { backgroundColor: c.surfaceCard, borderColor: c.border }]} accessibilityRole={onPress ? 'button' : undefined}
       accessible accessibilityLabel={label} accessibilityHint={onPress ? t('community.openTimelineHint') : undefined}>
-      <View style={s.row}>
-        <View style={[s.tile, { backgroundColor: st.tint }]}>
-          <Text style={[s.tileUnit, { color: st.ink }]}>{t('community.dayCap')}</Text>
-          <Text style={[s.tileDay, now.day > 999 && s.tileDayLong, { color: st.ink }]} numberOfLines={1} adjustsFontSizeToFit>{now.day}</Text>
+      <View style={[s.edge, { backgroundColor: BAR[stopOf(stageType) ?? 'ita'] }]} />
+      <View style={s.inner}>
+        <View style={s.row}>
+          <View style={[s.tile, { backgroundColor: st.tint }]}>
+            <Text style={[s.tileUnit, { color: st.ink }]}>{t('community.dayCap')}</Text>
+            <Text style={[s.tileDay, now.day > 999 && s.tileDayLong, { color: st.ink }]} numberOfLines={1} adjustsFontSizeToFit>{now.day}</Text>
+          </View>
+          <View style={s.mid}>
+            <Text style={[s.title, { color: c.textPrimary }]} numberOfLines={1}>{title}</Text>
+            <Text style={[s.name, { color: c.textPrimary }]} numberOfLines={1}>{alias}</Text>
+            <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
+          </View>
+          {/* With no wait to draw yet, the avatar has no bar to ride on. */}
+          {!longest && <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />}
         </View>
-        <View style={s.mid}>
-          <Text style={[s.title, { color: c.textPrimary }]} numberOfLines={1}>{title}</Text>
-          <Text style={[s.name, { color: c.textPrimary }]} numberOfLines={1}>{alias}</Text>
-          <Text style={[s.meta, { color: c.textMuted }]} numberOfLines={1}>{meta}</Text>
-        </View>
-        {/* With no wait to draw yet, the avatar has no bar to ride on. */}
-        {!longest && <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />}
-      </View>
-      {longest && (
-        <>
-          <View style={s.track}>
-            {waits.map((w) => {
-              const left = at(w.from.day);
-              const stop = stopOf(w.to.type) ?? stopOf(w.from.type) ?? 'ita';
-              return (
-                <View key={`${w.from.type}-${w.to.type}`} style={[s.seg, { left: `${left}%`, width: `${at(w.to.day) - left}%`, backgroundColor: c.surfaceCard }]}>
-                  <View style={[s.segFill, { backgroundColor: BAR[stop], opacity: w === longest ? 1 : 0.4 }]} />
-                </View>
-              );
-            })}
-            {/* Kept inside the card for someone only a few days in. */}
-            <View style={[s.pin, { left: `${Math.max(at(now.day), 6)}%`, backgroundColor: c.surfaceCard }]}>
-              <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />
+        {longest && (
+          <>
+            <View style={s.track}>
+              {waits.map((w) => {
+                const left = at(w.from.day);
+                const stop = stopOf(w.to.type) ?? stopOf(w.from.type) ?? 'ita';
+                return (
+                  <View key={`${w.from.type}-${w.to.type}`} style={[s.seg, { left: `${left}%`, width: `${at(w.to.day) - left}%`, backgroundColor: c.surfaceCard }]}>
+                    <View style={[s.segFill, { backgroundColor: BAR[stop], opacity: w === longest ? 1 : 0.4 }]} />
+                  </View>
+                );
+              })}
+              {/* Kept inside the card for someone only a few days in. */}
+              <View style={[s.pin, { left: `${Math.max(at(now.day), 6)}%`, backgroundColor: c.surfaceCard }]}>
+                <Avatar alias={alias} avatar={timeline.avatar} size={PIN} />
+              </View>
             </View>
-          </View>
-          <View style={s.wait}>
-            <Text style={[s.waitTxt, { color: c.textMuted }]} numberOfLines={1}>{waitText}</Text>
-            <Text style={[s.waitDays, { color: c.textPrimary }]}>{waitDays}</Text>
-          </View>
-        </>
-      )}
+            <View style={s.wait}>
+              <Text style={[s.waitTxt, { color: c.textMuted }]} numberOfLines={1}>{waitText}</Text>
+              <Text style={[s.waitDays, { color: c.textPrimary }]}>{waitDays}</Text>
+            </View>
+          </>
+        )}
+      </View>
     </TouchableOpacity>
   );
 }
@@ -163,8 +167,9 @@ export function PersonCard({ timeline, onPress }: { timeline: SharedTimeline; on
 const s = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarTxt: { fontWeight: typography.bold },
-  card: { borderRadius: borderRadius.lg, padding: CARD_PAD, gap: spacing.sm,
-          shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  card: { flexDirection: 'row', borderRadius: borderRadius.md, borderWidth: 0.3, overflow: 'hidden' },
+  edge: { width: 3 },
+  inner: { flex: 1, padding: spacing.base, gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   tile: { width: 58, minHeight: 50, borderRadius: borderRadius.md, paddingHorizontal: 4, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   tileUnit: { fontSize: typography.xs, lineHeight: 14, fontWeight: typography.bold },

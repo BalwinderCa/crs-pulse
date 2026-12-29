@@ -956,7 +956,7 @@ dashboard are live, and submit `crspulse_pro_lifetime` with the version. Store t
 `mobile/store/app-store-metadata.md`. iOS **build 81** (from tag
 `ios-build-1.0.22`) is in TestFlight but **predates two later changes, so don't submit it**: Home opens by itself after alerts
 are turned on in onboarding, and Reset All Data keeps the alert choices and push registration (its message says so). Its
-replacement is **build 82**, tag `ios-build-1.0.22-b2` (GitHub run 52593369034, from `17b2528`), uploaded to TestFlight on 2026-12-29. **Android Pro ships with 1.0.22** (`feature/android-pro` was merged into this branch in `c8b686c`; the website text no longer says
+replacement is **build 82**, tag `ios-build-1.0.22-b2` (GitHub run 52593369034, from `17b2528`), uploaded to TestFlight on 2026-12-29. Build 82 and Android 39 both lack the later Community card restyle (DrawCard's frame, left edge in the stage colour). **Android Pro ships with 1.0.22** (`feature/android-pro` was merged into this branch in `c8b686c`; the website text no longer says
 "Android has no Pro yet", so main must not get it before the Android release). Set up 2026-12-29: Play one-time product
 `crspulse_pro_lifetime` (purchase option `lifetime`, CA$29.99, US$20.99 by Google's conversion, against US$22.99 on the App Store), imported
 in RevenueCat as non-consumable, attached to `pro` and to `$rc_lifetime`; Play yearly cut to CA$19.99 / US$15.99, other
