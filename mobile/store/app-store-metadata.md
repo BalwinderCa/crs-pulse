@@ -150,9 +150,9 @@ Based on this app's actual behavior:
 
 ---
 
-## 1.0.22 (drafted 2026-12-28, not built yet)
+## 1.0.22 (iOS build 84, texts entered in App Store Connect 2026-12-29)
 
-Submit the new in-app purchase `crspulse_pro_lifetime` **together with this version**. Manual release. Before submitting: the push worker and the privacy policy (merge to main) must be live, and the description must match "Description edits" under 1.0.21.
+Submit the new in-app purchase `crspulse_pro_lifetime` **together with this version**. Automatic release (developer's choice, 2026-12-29). The fr-CA description has room for one short Pro sentence only (28 characters left). New screenshots (goldie, `mobile/goldie/`, demo score 530, sample Community timelines, ads off) and a 25 s preview were uploaded to the large iPhone slot; tile 10 (My Profile) was kept from the earlier set. Before submitting: the push worker and the privacy policy (merge to main) must be live, and the description must match "Description edits" under 1.0.21.
 
 ### What's New in This Version  (1.0.22)
 ```

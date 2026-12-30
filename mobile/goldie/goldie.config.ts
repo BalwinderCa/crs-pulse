@@ -73,6 +73,7 @@ const config = {
     {
       kind: "screenshot",
       id: "draws",
+      layout: "panorama",
       flow: "store-01-draws",
       headline: { "en-US": "Every IRCC draw, the moment it lands" },
       subhead: { "en-US": "Live results, category filters and push alerts." },
@@ -84,6 +85,7 @@ const config = {
     {
       kind: "screenshot",
       id: "crs",
+      layout: "panorama",
       flow: "store-02-crs",
       headline: { "en-US": "Know exactly where you stand" },
       subhead: { "en-US": "The official IRCC CRS formula, recalculated as you type." },
@@ -91,6 +93,7 @@ const config = {
 {
       kind: "screenshot",
       id: "home",
+      layout: "hero",
       flow: "store-05-home",
       headline: { "en-US": "Your whole application, one screen" },
       subhead: { "en-US": "Score, latest draw and progress the moment you open it." },
@@ -98,6 +101,7 @@ const config = {
 {
       kind: "screenshot",
       id: "timeline",
+      layout: "offset",
       flow: "store-06-timeline-ios",
       headline: { "en-US": "Every milestone, dated" },
       subhead: { "en-US": "ITA, AOR, biometrics, medical - logged as you go." },
@@ -105,6 +109,7 @@ const config = {
 {
       kind: "screenshot",
       id: "calculators",
+      layout: "minimal",
       flow: "store-04-calculators",
       headline: { "en-US": "Four calculators, one app" },
       subhead: { "en-US": "CRS, FSW 67-point, BC PNP SIRS and Saskatchewan EOI." },
@@ -112,6 +117,7 @@ const config = {
 {
       kind: "screenshot",
       id: "analytics",
+      layout: "tilt",
       flow: "store-03-analytics",
       headline: { "en-US": "See your odds before the next draw" },
       subhead: { "en-US": "Your score against real cutoffs, and what would move it." },
@@ -120,16 +126,10 @@ const config = {
     {
       kind: "screenshot",
       id: "community",
+      layout: "classic",
       flow: "store-07-community",
       headline: { "en-US": "See where others are in line" },
       subhead: { "en-US": "Anonymous timelines from applicants with your program." },
-    },
-    {
-      kind: "screenshot",
-      id: "profile",
-      flow: "store-08-profile",
-      headline: { "en-US": "Your details stay on your phone" },
-      subhead: { "en-US": "Saved once, used by every calculator." },
     },
 
     // Exactly one preview scene. Clips are joined as recorded: Apple requires an

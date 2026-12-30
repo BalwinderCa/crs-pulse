@@ -6,11 +6,10 @@
     "draws",
     "home",
     "timeline",
+    "community",
     "calculators",
     "analytics",
-    "crs",
-    "community",
-    "profile"
+    "crs"
   ],
   "template": "editorial",
   "layout": "classic",
