@@ -757,6 +757,10 @@ Timelines sort runs on the worker through `sort=<name|program|progress|updated|s
   promises they stay separate. **Paid** = a successful purchase or restore event, or any event with
   `pro_active = true`; it undercounts installs that bought on a build that sent no purchase events (RevenueCat is
   the real count; on 2026-12-20 it showed 2 active subscriptions).
+- **1.0.22 on the dashboard (2026-12-29, `0a44e8a`):** a `details` query in `ops-stats.mjs` breaks custom events down by their
+  enum properties (ads by place, pushes by type, draws, calculators, onboarding, update check, plans, Pro page source); Users
+  shows the plan bought; view alerts are told apart from shared-timeline pushes by their "Reached N views" label, so keep that
+  label in `flushViewMilestones`. Worker `be40057b` (previous `66679052`) adds `subscribers.views` and total timeline `views`.
 - **Expenses (`EXPENSES` array in `api/ops.mjs`):** Apple Developer Program C$132.09 (C$119 + tax, paid 2026-06-26,
   auto-renew on, order W1415137420), Google Play registration US$25 (2026-06-09, one-time), crspulse.com US$11.17 +
   tax a year at Cloudflare (expires 2027-06-19; **auto-renew was OFF** on 2026-12-20, turn it on in Cloudflare →
