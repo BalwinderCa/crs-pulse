@@ -504,7 +504,7 @@ const WEEK_MS = 7 * DAY_MS;
 export async function adminStats(db: D1Database, now = Date.now()) {
   const since = now - WEEK_MS;
   const [totals, reports7, programs, stages, reasons, review] = await Promise.all([
-    db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(hidden), 0) AS hidden,
+    db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(hidden), 0) AS hidden, COALESCE(SUM(views), 0) AS views,
         COALESCE(SUM(CASE WHEN updated_at >= ? THEN 1 ELSE 0 END), 0) AS active7,
         COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM community_reports r WHERE r.timeline_id = t.id) THEN 1 ELSE 0 END), 0) AS reported,
         (SELECT COUNT(*) FROM community_reports) AS reportsTotal
@@ -519,7 +519,7 @@ export async function adminStats(db: D1Database, now = Date.now()) {
   const t = totals ?? {};
   return {
     total: t.total ?? 0, hidden: t.hidden ?? 0, visible: (t.total ?? 0) - (t.hidden ?? 0),
-    active7: t.active7 ?? 0, reported: t.reported ?? 0, reportsTotal: t.reportsTotal ?? 0, reports7: reports7?.n ?? 0,
+    views: t.views ?? 0, active7: t.active7 ?? 0, reported: t.reported ?? 0, reportsTotal: t.reportsTotal ?? 0, reports7: reports7?.n ?? 0,
     byProgram: programs.results.map((r) => ({ key: r.k, n: r.n })),
     byStage: stages.results.map((r) => ({ key: STOPS[r.k] ?? 'none', n: r.n })),
     byReason: reasons.results.map((r) => ({ key: r.k, n: r.n })),

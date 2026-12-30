@@ -703,7 +703,7 @@ card('By app','Last 7 days'+(a.other7.earnings?' · other apps on the account ea
 '<div class="grid">'+daily+'</div>';}
 
 var RC={cur:localStorage.getItem('curPick')==='USD'?'USD':'CAD',data:null,err:''};
-function subsSection(rc,err){
+function subsSection(rc,err,u){
 if(rc){RC.data=rc;RC.err=err}
 rc=RC.data;err=RC.err;
 if(!rc)return '<div class="card msg" style="margin-bottom:12px">'+esc(err||'RevenueCat not connected')+'. Run <code>node scripts/revenuecat-setup.mjs</code> to connect it.</div>';
@@ -715,11 +715,11 @@ const asof=k=>M[k]&&M[k].updated?' · as of '+fmtT(M[k].updated):' · fetched '+
 const tiles=cu.order.map(k=>mini(M[k].name,val(k),sub(k)+asof(k))).join('');
 return '<div class="kpis">'+kpi('dollar','MRR',val('mrr'),'<span class="d">monthly recurring revenue</span>')+
 kpi('users','Active subscriptions',val('active_subscriptions'),'<span class="d">paying now</span>')+
-kpi('calendar','Active trials',val('active_trials'),'<span class="d">in a free period</span>')+
+kpi('key','Lifetime bought',u?fmt(dlist(u,'purchase_result').filter(r=>r.key==='lifetime|success').reduce((x,r)=>x+r.n,0)):'–','<span class="d">one-time, '+(PLOW[PER]||'7 days')+' · app events</span>')+
 kpi('dollar','Revenue, '+(PLOW[PER]||'7 days'),rc.periods&&rc.periods[RC.cur]?m(rc.periods[RC.cur][PER]):'–','<span class="d">selected period</span>')+
 kpi('target','New customers',val('new_customers'),'<span class="d">'+esc(M.new_customers?M.new_customers.description:'')+'</span>')+'</div>'+
-'<div class="minis">'+tiles+'</div>'+
-'<div class="card msg" style="margin-top:12px">Totals include the developer purchases and any sandbox ones RevenueCat counts. Amounts are RevenueCat\u2019s own conversion; Apple and Google payouts differ (fees, taxes).</div>'}
+'<div class="minis">'+tiles+'</div>'+plansSection(u)+
+'<div class="card msg" style="margin-top:12px">Lifetime is a one-time purchase: it counts in revenue, not in MRR or active subscriptions. Totals include the developer purchases and any sandbox ones RevenueCat counts. Amounts are RevenueCat\u2019s own conversion; Apple and Google payouts differ (fees, taxes).</div>'}
 // AdMob reports in CAD; in USD mode its money fields are divided by RevenueCat's CAD-per-USD rate.
 function admobIn(a){if(!a||RC.cur==='CAD'||!RC.data||!RC.data.rate)return a;const r=RC.data.rate;
 const sc=o=>Array.isArray(o)?o.map(sc):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,(k==='earnings'||k==='ios'||k==='android'||k==='ecpm')&&typeof v==='number'?v/r:(k==='cur'||k==='prev')&&Array.isArray(v)?v.map(x=>x/r):sc(v)])):o;
@@ -750,7 +750,7 @@ kpi('users','Earned so far',mny(earned),'<span class="d">ads + subscriptions, li
 function buildMoney(){const d=LAST;if(!d)return;const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
 const a=admobIn(d.admob),note=d.admob&&RC.cur==='USD'&&!(RC.data&&RC.data.rate)?' · CAD (no USD rate yet)':'';
 views.expenses={title:'Expenses',meta:'Developer accounts and domain · '+RC.cur+' · from your receipts',html:expensesSection(a)};
-views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError)};
+views.subs={title:'Subscriptions',meta:'RevenueCat · all stores · '+upd,html:subsSection(d.revenuecat,d.revenuecatError,PER==='d7'?d:USAGE[PER])};
 views.admob={title:'Revenue',meta:'AdMob · CRS Pulse apps only · estimated'+(a?' · '+a.currency+(a.currency!==d.admob.currency?' (converted from '+d.admob.currency+' at '+RC.data.rate.toFixed(3)+')':'')+' · days in '+a.timeZone:'')+note+' · '+upd,html:admobSection(a,d.admobError,d.summary.users_7)};
 buildOverview(a,d)}
 var OVCM=null,PER=localStorage.getItem('per')||'d30';
@@ -810,7 +810,7 @@ const dTot=prevTot>0?delta(tot,prevTot,{prev:m(prevTot),vs:vs}):'<span class="d"
 const dAd=prevAd>0?delta(ad,prevAd,{prev:m(prevAd),vs:vs}):'<span class="d">'+fmt(imp)+' impressions</span>';
 views.summary={title:'Dashboard',meta:'All dashboards · '+(RC.cur==='USD'?'US dollars':'Canadian dollars')+' · updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}),html:
 '<div class="kpis">'+kpi('dollar','Total earned · '+plow,m(tot),dTot)+kpi('trend','Ads (AdMob)',m(ad),dAd)+kpi('dollar','Subscriptions',m(rc),'<span class="d">revenue, '+plow+'</span>')+
-kpi('calendar','MRR',m(mrr),'<span class="d">'+fmt(subs)+' paying · '+fmt(trials)+' in trial</span>')+kpi('users','Active users, 7 days',fmt(sm.users_7),delta(sm.users_7,sm.users_prev,{prev:fmt(sm.users_prev)}))+'</div>'+
+kpi('calendar','MRR',m(mrr),'<span class="d">'+fmt(subs)+' paying'+(trials?' · '+fmt(trials)+' in trial':'')+'</span>')+kpi('users','Active users, 7 days',fmt(sm.users_7),delta(sm.users_7,sm.users_prev,{prev:fmt(sm.users_prev)}))+'</div>'+
 '<div class="hero2"><section class="card"><div class="chead"><div><h2>Ads, this month against last month</h2><div class="sub">Daily AdMob earnings · dashed line is last month</div></div>'+
 '<div class="pairs"><div><div class="pl"><i style="background:var(--s1)"></i>This month</div><div class="pv">'+m(sumC)+pill(sumC,sumP)+'</div></div><div><div class="pl"><i style="background:var(--ink3)"></i>Last month</div><div class="pv">'+m(sc(pv))+'</div></div></div></div>'+cmp+'</section>'+
 '<section class="card"><div class="chead"><div><h2>Back in week 1</h2><div class="sub">Installed 8–30 days ago, opened again within a week</div></div></div>'+arc(wk1,Math.round(wk1)+'%',fmt(rt.week1)+' of '+fmt(rt.cohort)+' came back')+
@@ -831,13 +831,33 @@ var LAST=null;
 
 var USAGE={},USAGE_LOADING={};
 var PLOW={today:'today',d7:'7 days',d30:'30 days',month:'this month',lastMonth:'last month',lifetime:'lifetime'};
+// Labels for the enum properties in u.details (see the details query in ops-stats.mjs).
+var PUSH_T={new_draw:'New draw',processing_times:'Processing times',community:'Shared timelines',community_views:'Timeline views',app_update:'App update',other:'Other'};
+var UPD_T={none:'Already up to date',updated:'Updated and restarted',held:'Downloaded, applied next start',timeout:'Took too long',error:'Check failed'};
+var SRC_T={header:'Header crown',settings:'Profile',lock:'Locked feature (older versions)',notice:'Free-week notice (older versions)',ended:'End of free week (older versions)',other:'Other'};
+var PLANS=[['monthly','Monthly'],['yearly','Yearly'],['lifetime','Lifetime']];
+function adPlace(k){var p=k.split('|'),f=p[0],w=p[1]||'';
+if(f==='native')return 'Native · '+({Dashboard:'Home',Settings:'Profile'}[w]||w.replace(/([a-z])([A-Z])/g,'$1 $2')||'Unknown screen');
+if(f==='interstitial')return 'Full screen · '+({plan:'Your Plan tab',reset:'After Reset Everything'}[w]||'Community timelines');
+if(f==='app_open')return 'App open · '+({launch:'at launch',resume:'on return'}[w]||'older versions');return f||'Unknown'}
+function dlist(u,ev){return u&&u.details&&u.details[ev]||[]}
+function dbars(u,ev,lab,limit,unit){var m={};dlist(u,ev).forEach(function(r){var k=lab(r.key)||'Unknown';m[k]=(m[k]||0)+r.n});
+var l=Object.keys(m).map(function(k){return {key:k,n:m[k]}}).sort(function(a,b){return b.n-a.n});return l.length?hbars(l,limit,unit):'<div class="msg">Nothing in this period.</div>'}
+function calcBars(u){var l=dlist(u,'calculator_used').map(function(r){return {key:({fsw:'FSW 67-point',sinp:'SINP',bcpnp:'BC PNP'})[r.key]||r.key,n:r.n}}),c=u.events.find(function(e){return e.key==='crs_calculated'});
+if(c)l.push({key:'CRS',n:c.n});l.sort(function(a,b){return b.n-a.n});return l.length?hbars(l,4,'uses'):'<div class="msg">Nothing in this period.</div>'}
+function plansSection(u){if(!u)return '<div class="grid">'+card('Plans','App events','<div class="msg">Loading…</div>','wide')+'</div>';
+var pl=PLOW[PER]||'7 days',n=function(ev,k){return dlist(u,ev).filter(function(r){return r.key===k}).reduce(function(a,r){return a+r.n},0)};
+var t='<table><thead><tr><th>Plan</th><th class="num">Tapped buy</th><th class="num">Bought</th><th class="num">Cancelled</th><th class="num">Failed</th></tr></thead><tbody>'+PLANS.map(function(p){
+return '<tr><td>'+p[1]+'</td><td class="num">'+fmt(n('purchase_started',p[0]))+'</td><td class="num">'+['success','cancelled','failed'].map(function(o){return fmt(n('purchase_result',p[0]+'|'+o))}).join('</td><td class="num">')+'</td></tr>'}).join('')+'</tbody></table>';
+return '<div class="grid">'+card('Plans','What people chose on the Pro page, '+pl+' · from app events, includes your own test purchases',t)+
+card('Pro page opened from',pl,dbars(u,'paywall_viewed',function(k){return SRC_T[k]||k},5,'views'))+'</div>'}
 function buildUsage(){const d=LAST;if(!d)return;
 const u=PER==='d7'?d:USAGE[PER];
 const upd='updated '+new Date(d.generatedAt).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'});
 if(!u){views.posthog={title:'App usage',meta:'PostHog · '+upd,html:'<div class="msg">Loading…</div>'};
 if(!USAGE_LOADING[PER]){const want=PER;USAGE_LOADING[want]=1;
 fetch('/api/ops-stats?range='+want,{credentials:'same-origin'}).then(async r=>{if(r.status===401){location.reload();return}
-if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);USAGE[want]=await r.json();delete USAGE_LOADING[want];buildUsage();show()})
+if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);USAGE[want]=await r.json();delete USAGE_LOADING[want];buildUsage();buildMoney();show()})
 .catch(e=>{delete USAGE_LOADING[want];views.posthog.html='<div class="msg">Could not load this period: '+esc(e.message)+'</div>';show()})}
 return}
 const s=u.summary,r=d.retention,ss=u.sessions,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–',pl=PLOW[PER]||'7 days';
@@ -858,12 +878,18 @@ kpi('activity','Sessions',fmt(s.sessions_7),dl(s.sessions_7,s.sessions_prev))+'<
 mini('Back in week 1',pct(r.week1,r.cohort),fmt(r.week1)+' of '+fmt(r.cohort)+' installed 8–30 days ago')+
 mini('Active after day 7',pct(r.later,r.cohort),fmt(r.later)+' users')+'</div>'+
 '<div class="grid">'+card('Installs per day','First launch after install · last 30 days',columns(d.daily,['installs'],['Installs']))+
-card('Ads loaded per day','ad_shown fires on load, not on an impression · last 30 days',columns(d.daily,['ads_native','ads_app_open'],['Native','App open']))+
+card('Ads loaded per day','ad_shown fires on load, not on an impression · last 30 days',columns(d.daily,['ads_native','ads_app_open','ads_interstitial'],['Native','App open','Full screen']))+
 card('Milestones added per day','The action most tied to coming back · last 30 days',columns(d.daily,['milestones'],['Milestones']))+
 card('Pushes opened per day','Taps on any push; spikes follow a new-draw push · last 30 days',columns(d.daily,['push_opened'],['Push opens']))+'</div>'+
 '<h2 class="sec">Engagement</h2><div class="sub sec-sub">PostHog, '+pl+'.</div>'+
 '<div class="grid">'+card('Screens','Users who viewed each screen, '+pl,hbars(u.screen,12,'users'))+
 card('Custom events',pl,evs)+'</div>'+
+'<div class="grid">'+card('Ads loaded by place','Which screen or moment loaded the ad, '+pl,dbars(u,'ad_shown',adPlace,14,'ads'))+
+card('Pushes opened by type',pl,dbars(u,'push_opened',k=>PUSH_T[k]||k,8,'taps'))+
+card('Draws opened','Draw rows tapped to open the IRCC page, by category, '+pl,dbars(u,'draw_opened',k=>k,10,'taps'))+'</div>'+
+'<div class="grid">'+card('Calculators used','Visits where someone changed an input; CRS counts scores calculated, '+pl,calcBars(u))+
+card('Onboarding','How new installs finished it, '+pl,dbars(u,'onboarding_completed',k=>k==='true'?'Skipped':'Went through it',2,'installs'))+
+card('Update check at launch','Cold starts on versions with the launch check, '+pl,dbars(u,'update_wait',k=>UPD_T[k]||k,5,'starts'))+'</div>'+
 '<div class="grid">'+card('Countries','Users, '+pl,hbars(u.country,10,'users'))+
 card('App version','Version each user was last seen on',hbars(u.version,6,'users'))+
 card('Days active','How many days each user opened the app, '+pl,hbars(u.daysActive.map(x=>({key:x.key+(x.key==='1'?' day':' days'),n:x.n})),7,'users'))+'</div>'}}
@@ -910,14 +936,15 @@ var CD_REASON={spam:'Spam or advertising',offensive:'Offensive name',misleading:
 // ---- Worker: notifications sent (per period) + push registry (via /api/ops-worker) ----
 var WPER=localStorage.getItem('wper')||'today',WKD=null;
 var WOPTS=[['today','Today'],['yesterday','Yesterday'],['d7','Last 7 days'],['d30','Last 30 days'],['month','This month'],['lastMonth','Last month'],['lifetime','Lifetime']];
-var WKINDS=[['new_draw','New draws'],['processing_times','Processing times'],['community','Community']];
+var WKINDS=[['new_draw','New draws'],['processing_times','Processing times'],['community','Shared timelines'],['views','Timeline views']];
 function wkRange(k){var n=new Date(),D=864e5,t=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),m=new Date(n.getFullYear(),n.getMonth(),1).getTime(),lm=new Date(n.getFullYear(),n.getMonth()-1,1).getTime();
 return {today:[t,Infinity],yesterday:[t-D,t],d7:[t-6*D,Infinity],d30:[t-29*D,Infinity],month:[m,Infinity],lastMonth:[lm,m],lifetime:[0,Infinity]}[k]}
 function wkFill(){var ps=document.getElementById('persel');if(!ps||!WOPTS)return;var w=current()==='worker',list=w?WOPTS:PERS,sel=w?WPER:PER;
 ps.innerHTML=list.map(function(x){return '<option value="'+x[0]+'"'+(sel===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')}
 function wkMount(){wkFill();$('#meta').textContent='Push notifications sent to devices · counts only';$('#app').innerHTML='<div id="wk"><div class="msg">Loading…</div></div>';
 fetch('/api/ops-worker',{credentials:'same-origin'}).then(function(r){if(r.status===401){location.reload();throw new Error('Signed out')}return r.json()})
-.then(function(d){WKD=d;wkRender(d)}).catch(function(e){var el=document.getElementById('wk');if(el)el.innerHTML='<div class="msg">Could not load the worker details: '+esc(e.message)+'</div>'})}
+.then(function(d){// The worker logs view alerts as community sends labelled "Reached N views"; give them their own type.
+(d.pushLog||[]).forEach(function(r){if(r.kind==='community'&&r.label.indexOf('Reached ')===0)r.kind='views'});WKD=d;wkRender(d)}).catch(function(e){var el=document.getElementById('wk');if(el)el.innerHTML='<div class="msg">Could not load the worker details: '+esc(e.message)+'</div>'})}
 function wkYmd(ms){var d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function wkRender(d){var el=document.getElementById('wk');if(!el)return;var rg=d.registry,log=d.pushLog,out='';
 if(log){var rr=wkRange(WPER),rows=log.filter(function(r){return r.at>=rr[0]&&r.at<rr[1]}),sum=function(k){return rows.reduce(function(a,r){return a+r[k]},0)};
@@ -932,17 +959,17 @@ var list=rows.length?'<div class="rows">'+rows.slice().reverse().slice(0,12).map
 return '<div class="row"><span>'+esc(r.label)+' <small style="color:var(--ink3)">· '+esc(k)+' · '+new Date(r.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</small></span><b>'+fmt(r.targeted)+'</b><span class="d" style="flex:none">devices</span></div>'}).join('')+'</div>':'<div class="msg">No notifications were sent '+(WPER==='today'?'today':'in this period')+'.</div>';
 var chart='';
 if(['today','yesterday'].indexOf(WPER)<0&&rows.length){var lo=Math.max(rr[0],first||rr[0],Date.now()-30*864e5),hi=Math.min(rr[1]-1,Date.now()),days=[],map={};
-for(var t=new Date(new Date(lo).getFullYear(),new Date(lo).getMonth(),new Date(lo).getDate()).getTime();t<=hi;t+=864e5){var key=wkYmd(t),o={d:key,new_draw:0,processing_times:0,community:0};days.push(o);map[key]=o}
+for(var t=new Date(new Date(lo).getFullYear(),new Date(lo).getMonth(),new Date(lo).getDate()).getTime();t<=hi;t+=864e5){var key=wkYmd(t),o={d:key,new_draw:0,processing_times:0,community:0,views:0};days.push(o);map[key]=o}
 rows.forEach(function(r){var o=map[wkYmd(r.at)];if(o)o[r.kind]+=r.targeted});
-chart=card('Notifications per day','Devices reached, by type',columns(days,['new_draw','processing_times','community'],['New draws','Processing times','Community'],{wide:true}),'wide')}
+chart=card('Notifications per day','Devices reached, by type',columns(days,['new_draw','processing_times','community','views'],['New draws','Processing times','Shared timelines','Timeline views'],{wide:true}),'wide')}
 out+=chart?'<div class="grid">'+chart+'</div>':'';
 out+='<div class="grid">'+card('By type',lab,kinds)+card('Sends','Newest first',list)+'</div>';
 out+='<div class="wk-note">'+(first?'Counting since '+new Date(first).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'})+'. Sends before that were not recorded.':'Counting started 2026-12-21. Nothing has been sent since, so there is nothing to show yet.')+'</div>'}
 else out+='<div class="grid">'+card('Notifications sent','Could not load','<div class="msg">'+esc(d.pushLogError||'No data.')+'</div>','wide')+'</div>';
 var reg=rg?'<div class="rows">'+[['Devices registered',rg.tokens.total],['iOS',rg.tokens.ios],['Android',rg.tokens.android],['Unknown platform',rg.tokens.unknown],['Email subscribers',rg.emails],['Pending delivery receipts',rg.pending_receipts],['Last draw sent','#'+(rg.last_draw_number==null?'–':rg.last_draw_number)]].map(function(r){return '<div class="row"><span>'+r[0]+'</span><b>'+(r[1]==null?'–':(typeof r[1]==='number'?fmt(r[1]):esc(r[1])))+'</b></div>'}).join('')+'</div>':'<div class="msg">'+esc(d.registryError||'No data.')+'</div>';
 var sb=rg&&rg.subscribers,tot=rg?rg.tokens.total:0,pc=function(n){return tot?Math.round(n/tot*100)+'%':'–'};
-var subs=sb?'<div class="rows">'+[['New draws',sb.draws,null],['Processing times',sb.times,sb.times_now],['Shared timelines',sb.timelines||0,null],['AOR month alerts (older versions)',sb.aor,sb.aor_now]].map(function(r){return '<div class="row"><span>'+r[0]+'</span><b>'+fmt(r[1])+'</b><span class="d" style="flex:none">'+pc(r[1])+' of devices</span></div>'+
-(r[2]!=null&&r[2]!==r[1]?'<div class="row" style="margin-top:-6px"><span style="color:var(--ink3);font-size:12px">'+fmt(r[2])+' can receive it now (free week or Pro)</span></div>':'')}).join('')+'</div>':'<div class="msg">'+esc(d.registryError||'Deploy the worker update to see this.')+'</div>';
+var subs=sb?'<div class="rows">'+[['New draws',sb.draws,null],['Processing times',sb.times,sb.times_now],['Shared timelines',sb.timelines||0,null]].concat(sb.views==null?[]:[['Timeline views',sb.views,null]],[['AOR month alerts (older versions)',sb.aor,sb.aor_now]]).map(function(r){return '<div class="row"><span>'+r[0]+'</span><b>'+fmt(r[1])+'</b><span class="d" style="flex:none">'+pc(r[1])+' of devices</span></div>'+
+(r[2]!=null&&r[2]!==r[1]?'<div class="row" style="margin-top:-6px"><span style="color:var(--ink3);font-size:12px">'+fmt(r[2])+' can receive it now (1.0.20 limits it to the free week or Pro)</span></div>':'')}).join('')+'</div>':'<div class="msg">'+esc(d.registryError||'Deploy the worker update to see this.')+'</div>';
 out+='<div class="grid">'+card('Alerts turned on','Devices with each notification type on · right now',subs)+card('Push registry','Counts only, never a token or an address · right now',reg)+'</div>';
 el.innerHTML=out}
 function cdMount(){$('#meta').textContent='Cloudflare D1 · live';$('#app').innerHTML='<div id="cd"><div class="msg">Loading…</div></div>';
@@ -962,12 +989,16 @@ return '<div class="rv-row'+(t.hidden?' is-hidden':'')+'" data-cd-open="'+esc(t.
 el.innerHTML='<div class="kpis">'+kpi('chat','Shared timelines',fmt(d.total),'<span class="d">'+fmt(d.active7)+' updated in the last 7 days</span>')+
 kpi('users','Visible in the app',fmt(d.visible),'<span class="d">'+pct(d.visible,d.total)+' of all</span>')+
 kpi('key','Hidden',fmt(d.hidden),'<span class="d">by reports or by you</span>')+
-kpi('target','Reported',fmt(d.reported),'<span class="d">'+fmt(d.reports7)+' new reports in 7 days</span>')+'</div>'+
+kpi('target','Reported',fmt(d.reported),'<span class="d">'+fmt(d.reports7)+' new reports in 7 days</span>')+(d.views==null?'':kpi('users','Timeline views',fmt(d.views),'<span class="d">all shared timelines</span>'))+'</div>'+
 '<div class="grid">'+card('Needs review','Most-reported timelines first · 3 reports hide one automatically',review,'wide')+'</div>'+
+'<div class="grid">'+card('Most viewed','Devices that opened each timeline (app 1.0.22 and later)','<div id="cd-top"><div class="msg">Loading…</div></div>','wide')+'</div>'+
 '<div class="grid">'+card('By program','All shared timelines',bars(d.byProgram))+
 card('By stage','Furthest step reached',bars(d.byStage,CD_STAGE))+
 card('Report reasons',fmt(d.reportsTotal)+' reports in total',d.byReason.length?hbars(d.byReason.map(function(x){return {key:CD_REASON[x.key]||x.key,n:x.n}}),4,'reports'):none)+'</div>'+
 '<div style="margin-top:12px"><a class="btn pri" href="#community-timelines" style="text-decoration:none;display:inline-block">Manage timelines</a></div>';
+cmApi('GET','sort=views&dir=desc&limit=8').then(function(r){var b=document.getElementById('cd-top');if(!b)return;var l=r.items.filter(function(t){return t.views>0});
+b.innerHTML=l.length?'<table><thead><tr><th>Person</th><th>Program</th><th class="num">Views</th></tr></thead><tbody>'+l.map(function(t){return '<tr data-cd-open="'+esc(t.id)+'" role="button" tabindex="0" style="cursor:pointer"><td>'+esc(t.alias||'Anonymous')+'</td><td>'+esc(CM_PROGRAM_LABELS[t.program]||t.program)+'</td><td class="num">'+fmt(t.views)+'</td></tr>'}).join('')+'</tbody></table>':none})
+.catch(function(e){var b=document.getElementById('cd-top');if(b)b.innerHTML='<div class="msg">Could not load: '+esc(e.message)+'</div>'});
 el.addEventListener('keydown',function(ev){if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('[data-cd-open]')){ev.preventDefault();ev.target.click()}});
 el.addEventListener('click',function(ev){var b=ev.target.closest('[data-cd-open]');if(!b)return;
 CM.q=b.dataset.cdOpen;CM.status='all';CM.offset=0;CM.f={program:'',aor:'',stage:'',sort:''};var old=document.getElementById('cm');if(old)old.remove();location.hash='#community-timelines'})}
@@ -1338,7 +1369,7 @@ function usKeep(){var q=document.getElementById('us-q');if(!q)return;var pos=q.s
 function usList(){var el=document.getElementById('us');if(!el||!USD)return;
 var q=USQ.trim().toLowerCase(),lo=0,hi=Infinity;
 if(USR==='custom'){lo=USF?new Date(USF+'T00:00:00').getTime():0;hi=UST?new Date(UST+'T00:00:00').getTime()+864e5:Infinity}else{var rg=wkRange(USR);lo=rg[0];hi=rg[1]}
-var rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';if(USP!=='all'&&USP!==plat)return false;if(USPL==='paid'&&!r.paid)return false;if(USPL==='free'&&r.paid)return false;if(USCM==='shared'&&!r.shared)return false;if(USCM==='none'&&r.shared)return false;if(UST2==='unknown'&&r.theme)return false;if(UST2!=='all'&&UST2!=='unknown'&&r.theme!==UST2)return false;if(q&&r.name.toLowerCase().indexOf(q)<0)return false;
+var rows=USD.installs.filter(function(r){var plat=/android/i.test(r.os)?'android':'ios';if(USP!=='all'&&USP!==plat)return false;if(USPL==='paid'&&!r.paid)return false;if(USPL==='free'&&r.paid)return false;if(USPL==='lifetime'&&r.plan!=='lifetime')return false;if(USCM==='shared'&&!r.shared)return false;if(USCM==='none'&&r.shared)return false;if(UST2==='unknown'&&r.theme)return false;if(UST2!=='all'&&UST2!=='unknown'&&r.theme!==UST2)return false;if(q&&r.name.toLowerCase().indexOf(q)<0)return false;
 var t=(USB==='seen'?usDate(r.lastSeen):usDate(r.installed||r.firstSeen)).getTime();return t>=lo&&t<hi});
 var week=Date.now()-7*864e5,fresh=USD.installs.filter(function(r){return usDate(r.installed||r.firstSeen).getTime()>=week}).length,
 active=USD.installs.filter(function(r){return usDate(r.lastSeen).getTime()>=Date.now()-864e5}).length,
@@ -1354,11 +1385,11 @@ var pages=Math.max(1,Math.ceil(rows.length/USN));if(USPG>pages)USPG=pages;var fr
 var opt=function(v,l,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+l+'</option>'};
 var bar='<div class="us-bar"><input id="us-q" type="search" placeholder="Search a name, e.g. Swift Otter" value="'+esc(USQ)+'">'+
 '<select id="us-p">'+opt('all','All platforms',USP)+opt('ios','iPhone / iPad',USP)+opt('android','Android',USP)+'</select>'+
-'<select id="us-pl">'+opt('all','Paid and free',USPL)+opt('paid','Paid',USPL)+opt('free','Free',USPL)+'</select><select id="us-b">'+opt('installed','Installed',USB)+opt('seen','Last seen',USB)+'</select>'+
+'<select id="us-pl">'+opt('all','Paid and free',USPL)+opt('paid','Paid',USPL)+opt('lifetime','Lifetime',USPL)+opt('free','Free',USPL)+'</select><select id="us-b">'+opt('installed','Installed',USB)+opt('seen','Last seen',USB)+'</select>'+
 '<select id="us-r">'+WOPTS.map(function(x){return opt(x[0],x[0]==='lifetime'?'Any date':x[1],USR)}).join('')+opt('custom','Custom range…',USR)+'</select>'+
 (USR==='custom'?'<input id="us-f" type="date" value="'+esc(USF)+'" aria-label="From"><input id="us-t" type="date" value="'+esc(UST)+'" aria-label="To">':'')+'</div>';
 var body=bar+'<div class="us-t"><div class="tl-head">'+thS('Install','name',USS)+thS('Plan','paid',USS)+thS('Community','shared',USS)+thS('Days','days',USS)+thS('Events','events',USS)+thS('Est. ad earnings','earn',USS)+thS('Installed','installed',USS)+thS('Last seen','seen',USS)+'</div><div class="tl-list">'+
-(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+(r.paid?'<span class="pill paid">Paid</span>':'<span class="pill free">Free</span>')+'</span><span>'+(r.shared?'<span class="pill paid">Shared</span>':'<span class="us-no">–</span>')+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span><span>'+(r.earn==null?'–':usAmt(r.earn,USD.currency,true))+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
+(rows.length?rows.slice(from,from+USN).map(function(r){return '<div class="tl-row" tabindex="0" role="button" data-id="'+esc(r.id)+'"><span><b>'+esc(r.name)+'</b><small>'+esc(usPlat(r)+' · '+(r.version||'?'))+'</small></span><span>'+(r.paid?'<span class="pill paid">'+(({monthly:'Monthly',yearly:'Yearly',lifetime:'Lifetime'})[r.plan]||'Paid')+'</span>':'<span class="pill free">Free</span>')+'</span><span>'+(r.shared?'<span class="pill paid">Shared</span>':'<span class="us-no">–</span>')+'</span><span>'+fmt(r.days)+'</span><span>'+fmt(r.events)+'</span><span>'+(r.earn==null?'–':usAmt(r.earn,USD.currency,true))+'</span><span>'+(r.installed?usDay(r.installed):'<small>first seen '+usDay(r.firstSeen)+'</small>')+'</span><span>'+usAgo(r.lastSeen)+'</span></div>'}).join(''):'<div class="msg">No installs match.</div>')+'</div></div>'+
 '<div class="us-pg"><span>'+(rows.length?'Showing '+(from+1)+'–'+Math.min(rows.length,from+USN)+' of '+fmt(rows.length):'0 results')+'</span><span class="us-pgb"><button id="us-prev"'+(USPG<=1?' disabled':'')+'>← Prev</button><span>Page '+USPG+' of '+pages+'</span><button id="us-next"'+(USPG>=pages?' disabled':'')+'>Next →</button></span></div>';
 out+=card('Installs',fmt(rows.length)+' match · click one to see what it did',body,'wide');
 el.innerHTML=out;
@@ -1379,7 +1410,8 @@ function usOpen(id){var el=document.getElementById('us');if(!el)return;el.innerH
 usGet('?id='+encodeURIComponent(id)).then(function(d){var a=d.about,plat=/android/i.test(a.os)?'Android':a.os;
 var out='<button class="us-back" id="us-back">← All users</button>';
 var isPaid=d.pro.now===true||d.pro.ever||d.purchases.some(function(b){return b.event==='purchase_result'&&b.outcome==='success'||b.event==='restore_result'&&b.outcome==='restored'});
-var planSub=d.pro.now===true?'Pro subscription active':d.pro.ever?'Pro was active':isPaid?'Purchase recorded':'No Pro subscription';
+var bought=d.purchases.filter(function(b){return b.event==='purchase_result'&&b.outcome==='success'})[0],pname=bought?({monthly:'Monthly',yearly:'Yearly',lifetime:'Lifetime'})[bought.plan]||'':'';
+var planSub=(d.pro.now===true?'Pro is active':d.pro.ever?'Pro was active':isPaid?'Purchase recorded':'No Pro plan')+(pname?' · '+pname:'');
 var planCard='<div class="kpi us-plan '+(isPaid?'is-paid':'is-free')+'"><div class="l">Plan</div><div class="v">'+(isPaid?'Paid':'Free')+'</div><div class="d">'+planSub+'</div></div>';
 out+='<div class="kpis">'+planCard+kpi('person','Install',esc(d.name),'<span class="d">'+esc((plat||'')+' · '+(a.version||'?')+' · '+(a.country||'?'))+'</span>')+
 kpi('target',a.installed?'Installed':'First seen',usDay(a.installed||a.firstSeen),'<span class="d">last seen '+usAgo(a.lastSeen)+'</span>')+
@@ -1403,7 +1435,7 @@ var loadedAll=ad.formats.reduce(function(x,f){return x+f.loaded},0);
 var buy=d.purchases,had=function(ev,oc){return buy.filter(function(b){return b.event===ev&&(!oc||b.outcome===oc)}).reduce(function(x,b){return x+b.n},0)};
 var paid=buy.filter(function(b){return b.event==='purchase_result'&&b.outcome==='success'});
 var plan=paid.length?paid[0].plan:'';
-var proRow=usRow('Pro subscription',d.pro.now===true?'Active now':d.pro.ever?'Was active':d.pro.now===false?'Not active':'Not reported yet');
+var proRow=usRow('Pro',d.pro.now===true?'Active now':d.pro.ever?'Was active':d.pro.now===false?'Not active':'Not reported yet');
 var buyRows=proRow+usRow('Paywall views',fmt(had('paywall_viewed')))+usRow('Purchase attempts',fmt(had('purchase_started')))+usRow('Successful purchases',paid.length?fmt(had('purchase_result','success'))+(plan?' · '+plan:''):'None')+usRow('Restores',fmt(had('restore_result')));
 out+='<div class="grid">'+card('Ads and earnings','Ads this install loaded · earnings are an estimate',(loadedAll?adRows+usRow('<b>Estimated ad earnings</b>',known?'about '+amt(tot):'not available'):'<div class="msg">No ads loaded yet.</div>'))+
 card('Purchases','Pro status and purchase events the app reported · purchases made before this tracking was added may show as none · no money amounts are linked to an install',buyRows)+'</div>';

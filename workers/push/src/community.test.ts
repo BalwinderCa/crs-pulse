@@ -231,9 +231,11 @@ test('admin stats: totals, breakdowns and the most-reported first', async () => 
   await admin(db, 'PATCH', `/admin/community/${c}`, { hidden: true });
   for (const ip of ['1', '2']) await call(db, 'POST', `/community/${a}/report`, { ip, body: { reason: 'spam' } });
   await call(db, 'POST', `/community/${c}/report`, { ip: '1', body: { reason: 'offensive' } });
+  await call(db, 'POST', `/community/${a}/view`, { ip: '1' });
 
   const st = (await admin(db, 'GET', '/admin/community/stats')).body;
   assert.equal(st.total, 3);
+  assert.equal(st.views, 1);
   assert.equal(st.hidden, 1);
   assert.equal(st.visible, 2);
   assert.equal(st.active7, 3);

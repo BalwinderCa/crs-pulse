@@ -1083,7 +1083,7 @@ export interface PushStats {
    * Devices with each alert turned on. `times_now` / `aor_now` are the ones that can actually
    * receive it today: processing-time and AOR-month alerts need Pro (or the free first week).
    */
-  subscribers: { draws: number; times: number; times_now: number; aor: number; aor_now: number; timelines: number };
+  subscribers: { draws: number; times: number; times_now: number; aor: number; aor_now: number; timelines: number; views: number };
   emails: number;
   pending_receipts: number;
   last_draw_number: number | null;
@@ -1096,7 +1096,7 @@ export interface PushStats {
  */
 export async function collectStats(kv: KVNamespace): Promise<PushStats> {
   // One KV list pass counts every alert type: the prefs live in each token key's metadata.
-  const subscribers = { draws: 0, times: 0, times_now: 0, aor: 0, aor_now: 0, timelines: 0 };
+  const subscribers = { draws: 0, times: 0, times_now: 0, aor: 0, aor_now: 0, timelines: 0, views: 0 };
   const countPrefs = async () => {
     const now = Date.now();
     await listTokens(kv, (p) => {
@@ -1106,6 +1106,7 @@ export async function collectStats(kv: KVNamespace): Promise<PushStats> {
         if (proOk(p, now)) subscribers.times_now++;
       }
       if (wantsTimelines(p)) subscribers.timelines++;
+      if (p?.v === 1) subscribers.views++;
       if (p?.a) {
         subscribers.aor++;
         if (proOk(p, now)) subscribers.aor_now++;

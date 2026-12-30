@@ -285,7 +285,7 @@ test('collectStats counts tokens by platform without exposing any of them', asyn
 
   assert.deepEqual(stats, {
     tokens: { total: 3, ios: 2, android: 1, unknown: 0 },
-    subscribers: { draws: 3, times: 3, times_now: 3, aor: 0, aor_now: 0, timelines: 0 },
+    subscribers: { draws: 3, times: 3, times_now: 3, aor: 0, aor_now: 0, timelines: 0, views: 0 },
     emails: 1,
     pending_receipts: 0,
     last_draw_number: 433,
@@ -297,7 +297,7 @@ test('collectStats counts who has each alert on, from the token prefs', async ()
   const store = new MockKV();
   const now = Date.now();
   store.store.set('token:ExponentPushToken[a]', 'ios'); // no prefs: draws and times only
-  store.metadata.set('token:ExponentPushToken[b]', { d: 1, t: 0 }); // draws only
+  store.metadata.set('token:ExponentPushToken[b]', { d: 1, t: 0, v: 1 }); // draws and timeline views
   store.store.set('token:ExponentPushToken[b]', 'ios');
   store.metadata.set('token:ExponentPushToken[c]', { d: 0, t: 1, a: '2026-11', g: now }); // in the free week
   store.store.set('token:ExponentPushToken[c]', 'android');
@@ -306,7 +306,7 @@ test('collectStats counts who has each alert on, from the token prefs', async ()
 
   const stats = await collectStats(store as unknown as KVNamespace);
 
-  assert.deepEqual(stats.subscribers, { draws: 3, times: 3, times_now: 2, aor: 2, aor_now: 1, timelines: 0 });
+  assert.deepEqual(stats.subscribers, { draws: 3, times: 3, times_now: 2, aor: 2, aor_now: 1, timelines: 0, views: 1 });
 });
 
 // Past the per-invocation KV budget the split is dropped, not the whole answer.

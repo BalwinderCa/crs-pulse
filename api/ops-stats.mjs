@@ -30,7 +30,10 @@ const WINDOWS = {
   lifetime: { cur: `timestamp > toDateTime('2020-01-01 00:00:00')`, prev: '1 = 0' },
 };
 
-/** The three period-dependent queries (summary, breakdown, sessions) for a range. */
+const DETAIL_EVENTS = ['ad_shown', 'push_opened', 'paywall_viewed', 'purchase_started', 'purchase_result', 'draw_opened', 'calculator_used', 'onboarding_completed', 'update_wait'];
+const S = (p) => `coalesce(toString(properties.${p}), '')`;
+
+/** The period-dependent queries (summary, breakdown, sessions, details) for a range. */
 export function periodQueries(range = 'd7') {
   const { cur, prev } = WINDOWS[range] ?? WINDOWS.d7;
   const C = `(${cur})`, P = `(${prev})`;
@@ -69,6 +72,21 @@ export function periodQueries(range = 'd7') {
     sessions: `SELECT count() n, round(quantile(0.5)(dur)) median_s, round(avg(dur)) mean_s FROM
       (SELECT $session_id, dateDiff('second', min(timestamp), max(timestamp)) dur
          FROM events WHERE ${APP} AND ${C} AND $session_id IS NOT NULL GROUP BY $session_id)`,
+
+    // What the custom events say about themselves: enum properties only, one key per combination ("a|b").
+    details: `SELECT event, multiIf(
+        event = 'ad_shown', concat(${S('format')}, '|', if(${S('format')} = 'native', ${S('$screen_name')}, ${S('placement')})),
+        event = 'push_opened', ${S('type')},
+        event = 'paywall_viewed', ${S('source')},
+        event = 'purchase_started', ${S('plan')},
+        event = 'purchase_result', concat(${S('plan')}, '|', ${S('outcome')}),
+        event = 'draw_opened', ${S('category')},
+        event = 'calculator_used', ${S('calculator')},
+        event = 'onboarding_completed', ${S('skipped')},
+        event = 'update_wait', ${S('outcome')}, '') k,
+        count() n, count(DISTINCT person_id) users
+      FROM events WHERE ${APP} AND ${C} AND event IN (${DETAIL_EVENTS.map((e) => `'${e}'`).join(', ')})
+      GROUP BY event, k ORDER BY n DESC LIMIT 1000`,
   };
 }
 
@@ -79,6 +97,7 @@ export const QUERIES = {
       countIf(event = 'Application Installed') installs,
       countIf(event = 'ad_shown' AND properties.format = 'native') ads_native,
       countIf(event = 'ad_shown' AND properties.format = 'app_open') ads_app_open,
+      countIf(event = 'ad_shown' AND properties.format = 'interstitial') ads_interstitial,
       countIf(event = 'push_opened') push_opened,
       countIf(event = 'milestone_added') milestones,
       countIf(event = 'crs_calculated') crs
@@ -124,6 +143,8 @@ export function shape(raw) {
     version: by('version'),
     screen: by('screen'),
     events: by('event').map((r) => ({ ...r, users: eventUsers[r.key] ?? 0 })),
+    details: Object.fromEntries(DETAIL_EVENTS.map((e) => [e, (raw.details ?? [])
+      .filter((r) => r.event === e).map((r) => ({ key: r.k ?? '', n: Number(r.n), users: Number(r.users) }))])),
     daysActive: by('days_active').sort((a, b) => Number(a.key) - Number(b.key)),
     sessions: Object.fromEntries(Object.entries(raw.sessions[0] ?? {}).map(([k, v]) => [k, Number(v)])),
     retention: Object.fromEntries(Object.entries(raw.retention?.[0] ?? {}).map(([k, v]) => [k, Number(v)])),

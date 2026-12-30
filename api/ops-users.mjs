@@ -41,7 +41,8 @@ async function list(key) {
       countIf(event = 'ad_shown' AND properties.format = 'app_open') ads_app_open,
       countIf(event = 'ad_shown' AND properties.format = 'interstitial') ads_interstitial,
       countIf((event = 'community_share_result' AND properties.action = 'share' AND properties.outcome = 'ok') OR toString(properties.shared_timeline) = 'true') shared,
-      countIf((event = 'purchase_result' AND properties.outcome = 'success') OR (event = 'restore_result' AND properties.outcome = 'restored') OR toString(properties.pro_active) = 'true') paid
+      countIf((event = 'purchase_result' AND properties.outcome = 'success') OR (event = 'restore_result' AND properties.outcome = 'restored') OR toString(properties.pro_active) = 'true') paid,
+      argMaxIf(toString(properties.plan), timestamp, event = 'purchase_result' AND properties.outcome = 'success') plan
     FROM events WHERE ${APP} AND timestamp > now() - INTERVAL 180 DAY
     GROUP BY person_id ORDER BY last_seen DESC LIMIT 1000`)]);
   const earn = (r) => (rates ? (r.ads_native * (rates.per.native ?? rates.all)) + (r.ads_app_open * (rates.per.app_open ?? rates.all)) + (r.ads_interstitial * (rates.per.interstitial ?? rates.all)) : null);
@@ -54,7 +55,7 @@ async function list(key) {
       installed: r.installed && !String(r.installed).startsWith('1970') ? r.installed : null,
       firstSeen: r.first_seen, lastSeen: r.last_seen,
       os: r.os || '', version: r.version || '', country: r.country || '',
-      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, shared: r.shared > 0, theme: ['light', 'dark', 'system'].includes(r.theme) ? r.theme : '', earn: earn(r),
+      events: r.events, days: r.days, sessions: r.sessions, ads: r.ads, paid: r.paid > 0, plan: ['monthly', 'yearly', 'lifetime'].includes(r.plan) ? r.plan : '', shared: r.shared > 0, theme: ['light', 'dark', 'system'].includes(r.theme) ? r.theme : '', earn: earn(r),
     })),
   };
 }
@@ -101,11 +102,13 @@ async function detail(key, id) {
     hogql(key, `SELECT timestamp, event, toString($session_id) session,
         toString(properties.$screen_name) screen, toString(properties.placement) placement,
         toString(properties.type) type, toString(properties.outcome) outcome,
-        toString(properties.trigger) trigger, toString(properties.source) source
+        toString(properties.trigger) trigger, toString(properties.source) source,
+        toString(properties.plan) plan, toString(properties.category) category,
+        toString(properties.calculator) calculator, toString(properties.action) action
       FROM events WHERE ${W} ORDER BY timestamp DESC LIMIT 300`),
     hogql(key, `SELECT toString(properties.format) format, count() n FROM events WHERE ${W} AND event = 'ad_shown' GROUP BY format ORDER BY n DESC`),
-    hogql(key, `SELECT event, toString(properties.outcome) outcome, toString(properties.plan) plan, count() n FROM events
-      WHERE ${W} AND event IN ('paywall_viewed', 'purchase_started', 'purchase_result', 'restore_result') GROUP BY event, outcome, plan`),
+    hogql(key, `SELECT event, toString(properties.outcome) outcome, toString(properties.plan) plan, count() n, max(timestamp) last_at FROM events
+      WHERE ${W} AND event IN ('paywall_viewed', 'purchase_started', 'purchase_result', 'restore_result') GROUP BY event, outcome, plan ORDER BY last_at DESC`),
     adRates(),
     hogql(key, `SELECT
         argMaxIf(toString(properties.theme), timestamp, isNotNull(properties.theme)) theme,
@@ -161,7 +164,7 @@ async function detail(key, id) {
     sessions: sessions.map((r) => ({ id: r.session, started: r.started, ended: r.ended, events: r.n })),
     events: timeline.map((r) => ({
       at: r.timestamp, event: r.event, session: r.session || '',
-      detail: [r.screen, r.placement, r.type, r.outcome, r.trigger, r.source].filter(Boolean).join(' · '),
+      detail: [r.screen, r.placement, r.type, r.action, r.plan, r.outcome, r.trigger, r.source, r.category, r.calculator].filter(Boolean).join(' · '),
     })),
   };
 }
