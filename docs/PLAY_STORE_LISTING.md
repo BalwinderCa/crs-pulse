@@ -4,11 +4,10 @@ Mirrors the live App Store listing (id 6784619403) so both stores describe the
 same app. When the iOS copy changes, update this file from it — the App Store
 text is the source of truth, since that is the version that has passed review.
 
-**Ads-only.** The app ships with AdMob banners and no purchasable product, so
-this listing must not mention an unlock, upgrade, subscription or Premium tier.
-The `react-native-iap` code is dormant: the paywall needs `billingAvailable`,
-which stays false while no product exists in Play Console. Declare
-**In-app purchases: No** and **Contains ads: Yes**.
+**Ads plus optional Pro (from 1.0.22).** Pro only removes ads: monthly, yearly or a one-time Lifetime
+purchase, through Google Play and RevenueCat. Every feature is free. Declare **In-app purchases: Yes** and
+**Contains ads: Yes**. Data safety lists **Financial info -> Purchase history**: collected, not shared, not
+ephemeral, required (the yes/no Pro flag is on every analytics event), for App functionality and Analytics.
 
 ## App name (max 30 chars)
 CRS Tracker: Score & Draws

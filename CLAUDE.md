@@ -963,8 +963,8 @@ in RevenueCat as non-consumable, attached to `pro` and to `$rc_lifetime`; Play y
 countries unchanged. The "20% OFF" badge is iOS only, since nobody on Android was ever charged the old price. Android store
 build: versionCode **39** (EAS `3606c38c`, from `c8b686c`), sent to Alpha with the `alpha` submit profile and in Google's review from 2026-12-29. **A Monthly test purchase worked
 on 39 from Alpha on the developer's S23 on 2026-12-29 (RevenueCat shows it renewing 5 times and expiring about 40 minutes later, which is how Play test
-subscriptions behave; ads and the crown then came back correctly). It was first recorded here as Lifetime, wrongly.** Lifetime, yearly and
-restore are untested on Android; 41 was installed on the S23 the same night. Builds from `09be536`: iOS **83** (tag `ios-build-1.0.22-b3`, in TestFlight) and Android **40**
+subscriptions behave; ads and the crown then came back correctly). It was first recorded here as Lifetime, wrongly.** **Lifetime was then bought on 41 on the S23 the same night: RevenueCat shows
+`crspulse_pro_lifetime` active with unlimited duration, and the crown and ads went away.** Yearly and restore are untested on Android. Builds from `09be536`: iOS **83** (tag `ios-build-1.0.22-b3`, in TestFlight) and Android **40**
 (EAS `5164f707`, never submitted), both replaced by the final pair from `1f04be9`: iOS tag `ios-build-1.0.22-b4` (expected build 84) and
 Android **41** (EAS `f75f0fe7`, for Alpha). **iOS 1.0.22 build 84 was opened on the developer's iPhone and submitted for review with
 Pro Lifetime on 2026-12-29, AUTOMATIC release, no phased release**, with new What's New, description, 10 screenshots and preview video. The
