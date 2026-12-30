@@ -967,8 +967,9 @@ subscriptions behave; ads and the crown then came back correctly). It was first 
 `crspulse_pro_lifetime` active with unlimited duration, and the crown and ads went away.** Yearly and restore are untested on Android. Builds from `09be536`: iOS **83** (tag `ios-build-1.0.22-b3`, in TestFlight) and Android **40**
 (EAS `5164f707`, never submitted), both replaced by the final pair from `1f04be9`: iOS tag `ios-build-1.0.22-b4` (expected build 84) and
 Android **41** (EAS `f75f0fe7`, for Alpha). **iOS 1.0.22 build 84 was opened on the developer's iPhone and submitted for review with
-Pro Lifetime on 2026-12-29, AUTOMATIC release, no phased release**, with new What's New, description, 10 screenshots and preview video. The
-privacy policy, Terms and FAQ on this branch must reach main before Apple approves. Android 41 was uploaded to Alpha the same night.
+Pro Lifetime on 2026-12-29, AUTOMATIC release, no phased release**, with new What's New, description, 10 screenshots and preview video.  Android 41 was uploaded to Alpha the same night, then **submitted to Production on 2026-12-29** (full rollout,
+all targeted countries, notes in en-GB, fr-CA, fr-FR) with the Data safety form (Purchase history added); managed publishing is off, so it goes live on
+approval. The branch was merged to main the same day (`f285007`), so the policy, Terms and FAQ are live.
 `eas build --profile device-test --platform android` makes
 an APK with Google's test ads and no analytics (one is on the developer's Galaxy S23, sideloaded).
 
